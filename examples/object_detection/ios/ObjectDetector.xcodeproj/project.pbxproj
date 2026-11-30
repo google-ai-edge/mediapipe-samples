@@ -8,25 +8,23 @@
 
 /* Begin PBXBuildFile section */
 		E6F1825FEB6D112E26530FFF /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 3A96B51F372B6E577D148292 /* MediaPipeTasksVision */; };
-		7F2ED5E52A97CEFD0044C53E /* coupleanddog.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = BFCF18232A41476D00D64FA6 /* coupleanddog.jpeg */; };
-		7F7641A62A74803D00DDCE4E /* download_models.sh in Resources */ = {isa = PBXBuildFile; fileRef = 7F7641A52A74803D00DDCE4E /* download_models.sh */; };
-		7FEC31BF2AA97EF20074D3D3 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FEC31BE2AA97EF20074D3D3 /* SceneDelegate.swift */; };
-		AAF981DB2A80D27500C7121A /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF981DA2A80D27500C7121A /* CameraViewController.swift */; };
-		AAF981DD2A80D28B00C7121A /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF981DC2A80D28B00C7121A /* MediaLibraryViewController.swift */; };
-		AAF981DF2A81330700C7121A /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF981DE2A81330700C7121A /* InferenceConfigurationManager.swift */; };
-		AAF981E52A85156500C7121A /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF981E42A85156500C7121A /* DefaultConstants.swift */; };
-		BF2B2D2F2A3C09E200589A11 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2D2E2A3C09E200589A11 /* AppDelegate.swift */; };
-		BF2B2D332A3C09E200589A11 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2D322A3C09E200589A11 /* RootViewController.swift */; };
-		BF2B2D362A3C09E200589A11 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2D342A3C09E200589A11 /* Main.storyboard */; };
+		4B0000010000000000000001 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4B0000020000000000000001 /* MediaPipeSampleUI */; };
+		4B0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 4B0000020000000000000002 /* MediaPipeSampleTesting */; };
+		4B0000030000000000000001 /* ObjectDetectorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000001 /* ObjectDetectorApp.swift */; };
+		4B0000030000000000000002 /* ObjectDetectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000002 /* ObjectDetectorView.swift */; };
+		4B0000030000000000000003 /* ObjectDetectorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000003 /* ObjectDetectorViewModel.swift */; };
+		4B0000030000000000000004 /* ObjectDetectorHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000004 /* ObjectDetectorHelper.swift */; };
+		4B0000030000000000000011 /* efficientdet_lite0_float32.tflite in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000011 /* efficientdet_lite0_float32.tflite */; };
+		4B0000030000000000000012 /* efficientdet_lite0_int8.tflite in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000012 /* efficientdet_lite0_int8.tflite */; };
+		4B0000030000000000000013 /* efficientdet_lite2_float32.tflite in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000013 /* efficientdet_lite2_float32.tflite */; };
+		4B0000030000000000000014 /* ssd_mobilenet_v2_float32.tflite in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000014 /* ssd_mobilenet_v2_float32.tflite */; };
+		4B0000030000000000000015 /* ssd_mobilenet_v2_float16.tflite in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000015 /* ssd_mobilenet_v2_float16.tflite */; };
+		4B0000030000000000000021 /* coupleanddog.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000021 /* coupleanddog.jpeg */; };
+		4B0000030000000000000022 /* cat_and_dog.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000022 /* cat_and_dog.jpg */; };
+		4B0000030000000000000023 /* sample_objects.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000023 /* sample_objects.jpg */; };
+		4B0000030000000000000024 /* cats_and_dogs.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000024 /* cats_and_dogs.jpg */; };
 		BF2B2D382A3C09E300589A11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2D372A3C09E300589A11 /* Assets.xcassets */; };
-		BF2B2D3B2A3C09E300589A11 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2D392A3C09E300589A11 /* LaunchScreen.storyboard */; };
 		BF2B2D462A3C09E300589A11 /* ObjectDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2D452A3C09E300589A11 /* ObjectDetectorTests.swift */; };
-		BF2B2D642A3C0C2900589A11 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2D602A3C0C2900589A11 /* CameraFeedService.swift */; };
-		BF2B2D6B2A3C0C3F00589A11 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2D692A3C0C3F00589A11 /* BottomSheetViewController.swift */; };
-		BF2B2D6D2A3C0EF900589A11 /* ObjectDetectorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2D6C2A3C0EF900589A11 /* ObjectDetectorService.swift */; };
-		BFCF181A2A405D3600D64FA6 /* OverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCF18192A405D3600D64FA6 /* OverlayView.swift */; };
-		BFCF18202A405F4300D64FA6 /* efficientdet_lite0.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BFCF181E2A405F4300D64FA6 /* efficientdet_lite0.tflite */; };
-		BFCF18222A4066C900D64FA6 /* efficientdet_lite2.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BFCF18212A40663700D64FA6 /* efficientdet_lite2.tflite */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,28 +38,24 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		7F7641A52A74803D00DDCE4E /* download_models.sh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.script.sh; path = download_models.sh; sourceTree = "<group>"; };
-		7FEC31BE2AA97EF20074D3D3 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		AAF981DA2A80D27500C7121A /* CameraViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		AAF981DC2A80D28B00C7121A /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		AAF981DE2A81330700C7121A /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		AAF981E42A85156500C7121A /* DefaultConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
+		4B0000040000000000000001 /* ObjectDetectorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectDetectorApp.swift; sourceTree = "<group>"; };
+		4B0000040000000000000002 /* ObjectDetectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectDetectorView.swift; sourceTree = "<group>"; };
+		4B0000040000000000000003 /* ObjectDetectorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectDetectorViewModel.swift; sourceTree = "<group>"; };
+		4B0000040000000000000004 /* ObjectDetectorHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectDetectorHelper.swift; sourceTree = "<group>"; };
+		4B0000040000000000000011 /* efficientdet_lite0_float32.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientdet_lite0_float32.tflite; sourceTree = "<group>"; };
+		4B0000040000000000000012 /* efficientdet_lite0_int8.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientdet_lite0_int8.tflite; sourceTree = "<group>"; };
+		4B0000040000000000000013 /* efficientdet_lite2_float32.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientdet_lite2_float32.tflite; sourceTree = "<group>"; };
+		4B0000040000000000000014 /* ssd_mobilenet_v2_float32.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = ssd_mobilenet_v2_float32.tflite; sourceTree = "<group>"; };
+		4B0000040000000000000015 /* ssd_mobilenet_v2_float16.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = ssd_mobilenet_v2_float16.tflite; sourceTree = "<group>"; };
+		4B0000040000000000000021 /* coupleanddog.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = coupleanddog.jpeg; sourceTree = "<group>"; };
+		4B0000040000000000000022 /* cat_and_dog.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cat_and_dog.jpg; sourceTree = "<group>"; };
+		4B0000040000000000000023 /* sample_objects.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = sample_objects.jpg; sourceTree = "<group>"; };
+		4B0000040000000000000024 /* cats_and_dogs.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cats_and_dogs.jpg; sourceTree = "<group>"; };
 		BF2B2D2B2A3C09E200589A11 /* ObjectDetector.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ObjectDetector.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF2B2D2E2A3C09E200589A11 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BF2B2D322A3C09E200589A11 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BF2B2D352A3C09E200589A11 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		BF2B2D372A3C09E300589A11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BF2B2D3A2A3C09E300589A11 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		BF2B2D3C2A3C09E300589A11 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BF2B2D412A3C09E300589A11 /* ObjectDetectorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ObjectDetectorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF2B2D452A3C09E300589A11 /* ObjectDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectDetectorTests.swift; sourceTree = "<group>"; };
-		BF2B2D602A3C0C2900589A11 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BF2B2D692A3C0C3F00589A11 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BF2B2D6C2A3C0EF900589A11 /* ObjectDetectorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectDetectorService.swift; sourceTree = "<group>"; };
-		BFCF18192A405D3600D64FA6 /* OverlayView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OverlayView.swift; sourceTree = "<group>"; };
-		BFCF181E2A405F4300D64FA6 /* efficientdet_lite0.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientdet_lite0.tflite; sourceTree = "<group>"; };
-		BFCF18212A40663700D64FA6 /* efficientdet_lite2.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientdet_lite2.tflite; sourceTree = "<group>"; };
-		BFCF18232A41476D00D64FA6 /* coupleanddog.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = coupleanddog.jpeg; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +64,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E6F1825FEB6D112E26530FFF /* MediaPipeTasksVision in Frameworks */,
+				4B0000010000000000000001 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,44 +72,22 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4B0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		7F7641A42A74803D00DDCE4E /* RunScripts */ = {
+		4B0000060000000000000001 /* Samples */ = {
 			isa = PBXGroup;
 			children = (
-				7F7641A52A74803D00DDCE4E /* download_models.sh */,
+				4B0000040000000000000021 /* coupleanddog.jpeg */,
+				4B0000040000000000000022 /* cat_and_dog.jpg */,
+				4B0000040000000000000023 /* sample_objects.jpg */,
+				4B0000040000000000000024 /* cats_and_dogs.jpg */,
 			);
-			path = RunScripts;
-			sourceTree = SOURCE_ROOT;
-		};
-		AA92E4272A86A7F2005A7145 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BFCF18192A405D3600D64FA6 /* OverlayView.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		AA92E4292A86A822005A7145 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BF2B2D6C2A3C0EF900589A11 /* ObjectDetectorService.swift */,
-				BF2B2D602A3C0C2900589A11 /* CameraFeedService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		AA92E42A2A86A852005A7145 /* Configs */ = {
-			isa = PBXGroup;
-			children = (
-				AAF981E42A85156500C7121A /* DefaultConstants.swift */,
-				AAF981DE2A81330700C7121A /* InferenceConfigurationManager.swift */,
-			);
-			path = Configs;
+			path = Samples;
 			sourceTree = "<group>";
 		};
 		BF2B2D222A3C09E200589A11 = {
@@ -138,19 +111,18 @@
 		BF2B2D2D2A3C09E200589A11 /* ObjectDetector */ = {
 			isa = PBXGroup;
 			children = (
-				AA92E42A2A86A852005A7145 /* Configs */,
-				AA92E4292A86A822005A7145 /* Services */,
-				AA92E4272A86A7F2005A7145 /* Views */,
-				BF2B2D672A3C0C3F00589A11 /* ViewControllers */,
-				7F7641A42A74803D00DDCE4E /* RunScripts */,
-				BF2B2D2E2A3C09E200589A11 /* AppDelegate.swift */,
-				7FEC31BE2AA97EF20074D3D3 /* SceneDelegate.swift */,
-				BF2B2D342A3C09E200589A11 /* Main.storyboard */,
+				4B0000040000000000000001 /* ObjectDetectorApp.swift */,
+				4B0000040000000000000002 /* ObjectDetectorView.swift */,
+				4B0000040000000000000003 /* ObjectDetectorViewModel.swift */,
+				4B0000040000000000000004 /* ObjectDetectorHelper.swift */,
+				4B0000060000000000000001 /* Samples */,
 				BF2B2D372A3C09E300589A11 /* Assets.xcassets */,
-				BF2B2D392A3C09E300589A11 /* LaunchScreen.storyboard */,
 				BF2B2D3C2A3C09E300589A11 /* Info.plist */,
-				BFCF181E2A405F4300D64FA6 /* efficientdet_lite0.tflite */,
-				BFCF18212A40663700D64FA6 /* efficientdet_lite2.tflite */,
+				4B0000040000000000000011 /* efficientdet_lite0_float32.tflite */,
+				4B0000040000000000000012 /* efficientdet_lite0_int8.tflite */,
+				4B0000040000000000000013 /* efficientdet_lite2_float32.tflite */,
+				4B0000040000000000000014 /* ssd_mobilenet_v2_float32.tflite */,
+				4B0000040000000000000015 /* ssd_mobilenet_v2_float16.tflite */,
 			);
 			path = ObjectDetector;
 			sourceTree = "<group>";
@@ -158,21 +130,9 @@
 		BF2B2D442A3C09E300589A11 /* ObjectDetectorTests */ = {
 			isa = PBXGroup;
 			children = (
-				BFCF18232A41476D00D64FA6 /* coupleanddog.jpeg */,
 				BF2B2D452A3C09E300589A11 /* ObjectDetectorTests.swift */,
 			);
 			path = ObjectDetectorTests;
-			sourceTree = "<group>";
-		};
-		BF2B2D672A3C0C3F00589A11 /* ViewControllers */ = {
-			isa = PBXGroup;
-			children = (
-				BF2B2D322A3C09E200589A11 /* RootViewController.swift */,
-				BF2B2D692A3C0C3F00589A11 /* BottomSheetViewController.swift */,
-				AAF981DA2A80D27500C7121A /* CameraViewController.swift */,
-				AAF981DC2A80D28B00C7121A /* MediaLibraryViewController.swift */,
-			);
-			path = ViewControllers;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -182,7 +142,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BF2B2D552A3C09E300589A11 /* Build configuration list for PBXNativeTarget "ObjectDetector" */;
 			buildPhases = (
-				7F7641A12A747F5D00DDCE4E /* Download models */,
+				7F7641A12A747F5D00DDCE4E /* Download Models */,
 				BF2B2D272A3C09E200589A11 /* Sources */,
 				BF2B2D282A3C09E200589A11 /* Frameworks */,
 				BF2B2D292A3C09E200589A11 /* Resources */,
@@ -192,10 +152,11 @@
 			dependencies = (
 			);
 			name = ObjectDetector;
-			productName = ObjectDetector;
 			packageProductDependencies = (
 				3A96B51F372B6E577D148292 /* MediaPipeTasksVision */,
+				4B0000020000000000000001 /* MediaPipeSampleUI */,
 			);
+			productName = ObjectDetector;
 			productReference = BF2B2D2B2A3C09E200589A11 /* ObjectDetector.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -213,6 +174,9 @@
 				BF2B2D432A3C09E300589A11 /* PBXTargetDependency */,
 			);
 			name = ObjectDetectorTests;
+			packageProductDependencies = (
+				4B0000020000000000000002 /* MediaPipeSampleTesting */,
+			);
 			productName = ObjectDetectorTests;
 			productReference = BF2B2D412A3C09E300589A11 /* ObjectDetectorTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -224,20 +188,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BF2B2D2A2A3C09E200589A11 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 					};
 					BF2B2D402A3C09E300589A11 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 						TestTargetID = BF2B2D2A2A3C09E200589A11;
 					};
 				};
 			};
 			buildConfigurationList = BF2B2D262A3C09E200589A11 /* Build configuration list for PBXProject "ObjectDetector" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -247,6 +211,7 @@
 			mainGroup = BF2B2D222A3C09E200589A11;
 			packageReferences = (
 				9C9C4974C6DA3FC7A726406A /* XCRemoteSwiftPackageReference "mediapipe" */,
+				4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = BF2B2D2C2A3C09E200589A11 /* Products */;
 			projectDirPath = "";
@@ -263,12 +228,16 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BFCF18222A4066C900D64FA6 /* efficientdet_lite2.tflite in Resources */,
-				BF2B2D3B2A3C09E300589A11 /* LaunchScreen.storyboard in Resources */,
+				4B0000030000000000000011 /* efficientdet_lite0_float32.tflite in Resources */,
+				4B0000030000000000000012 /* efficientdet_lite0_int8.tflite in Resources */,
+				4B0000030000000000000013 /* efficientdet_lite2_float32.tflite in Resources */,
+				4B0000030000000000000014 /* ssd_mobilenet_v2_float32.tflite in Resources */,
+				4B0000030000000000000015 /* ssd_mobilenet_v2_float16.tflite in Resources */,
+				4B0000030000000000000021 /* coupleanddog.jpeg in Resources */,
+				4B0000030000000000000022 /* cat_and_dog.jpg in Resources */,
+				4B0000030000000000000023 /* sample_objects.jpg in Resources */,
+				4B0000030000000000000024 /* cats_and_dogs.jpg in Resources */,
 				BF2B2D382A3C09E300589A11 /* Assets.xcassets in Resources */,
-				BF2B2D362A3C09E200589A11 /* Main.storyboard in Resources */,
-				7F7641A62A74803D00DDCE4E /* download_models.sh in Resources */,
-				BFCF18202A405F4300D64FA6 /* efficientdet_lite0.tflite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -276,14 +245,13 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7F2ED5E52A97CEFD0044C53E /* coupleanddog.jpeg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		7F7641A12A747F5D00DDCE4E /* Download models */ = {
+		7F7641A12A747F5D00DDCE4E /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -293,7 +261,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -309,17 +277,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BFCF181A2A405D3600D64FA6 /* OverlayView.swift in Sources */,
-				BF2B2D332A3C09E200589A11 /* RootViewController.swift in Sources */,
-				AAF981E52A85156500C7121A /* DefaultConstants.swift in Sources */,
-				BF2B2D6B2A3C0C3F00589A11 /* BottomSheetViewController.swift in Sources */,
-				AAF981DF2A81330700C7121A /* InferenceConfigurationManager.swift in Sources */,
-				BF2B2D642A3C0C2900589A11 /* CameraFeedService.swift in Sources */,
-				BF2B2D2F2A3C09E200589A11 /* AppDelegate.swift in Sources */,
-				7FEC31BF2AA97EF20074D3D3 /* SceneDelegate.swift in Sources */,
-				BF2B2D6D2A3C0EF900589A11 /* ObjectDetectorService.swift in Sources */,
-				AAF981DD2A80D28B00C7121A /* MediaLibraryViewController.swift in Sources */,
-				AAF981DB2A80D27500C7121A /* CameraViewController.swift in Sources */,
+				4B0000030000000000000001 /* ObjectDetectorApp.swift in Sources */,
+				4B0000030000000000000002 /* ObjectDetectorView.swift in Sources */,
+				4B0000030000000000000003 /* ObjectDetectorViewModel.swift in Sources */,
+				4B0000030000000000000004 /* ObjectDetectorHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,25 +301,6 @@
 			targetProxy = BF2B2D422A3C09E300589A11 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		BF2B2D342A3C09E200589A11 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF2B2D352A3C09E200589A11 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BF2B2D392A3C09E300589A11 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF2B2D3A2A3C09E300589A11 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		BF2B2D532A3C09E300589A11 /* Debug */ = {
@@ -397,6 +339,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -411,7 +354,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -457,6 +400,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -465,7 +409,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -480,19 +424,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ObjectDetector/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to detection the objects that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -500,9 +442,8 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.objectdetector;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -512,19 +453,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ObjectDetector/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to detection the objects that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -532,9 +471,8 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.objectdetector;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -548,12 +486,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ObjectDetectorTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.objectdetectorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ObjectDetector.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ObjectDetector";
 			};
@@ -568,12 +506,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ObjectDetectorTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.objectdetectorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ObjectDetector.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ObjectDetector";
 			};
@@ -611,6 +549,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		9C9C4974C6DA3FC7A726406A /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -627,6 +572,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 9C9C4974C6DA3FC7A726406A /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		4B0000020000000000000001 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		4B0000020000000000000002 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,4 +1,4 @@
-// Copyright 2023 The MediaPipe Authors.
+// Copyright 2026 The MediaPipe Authors.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,166 +12,479 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import AVFoundation
+import MediaPipeSampleTesting
+import MediaPipeSampleUI
+import UIKit
 import XCTest
+import os
 @testable import ObjectDetector
-import MediaPipeTasksVision
 
 final class ObjectDetectorTests: XCTestCase {
-  static let efficientdetLite0 = Model.efficientdetLite0
-  static let efficientdetLite2 = Model.efficientdetLite2
+  /// Spec reference boxes from `.github/scripts/release_validate/spec/vision/object_detector.json`
+  /// for `cat_and_dog.jpg`.
+  private static let specCatBox = CGRect(x: 0.12, y: 0.40, width: 0.38, height: 0.45)
+  private static let specDogBox = CGRect(x: 0.49, y: 0.07, width: 0.36, height: 0.82)
 
-  static let testImage = UIImage(named: "coupleanddog.jpeg",
-                                 in: Bundle(for: ObjectDetectorTests.self),
-                                 compatibleWith: nil)!
-
-  static let efficientnetLite0Results: [Detection] = [
-    Detection(
-      categories: [ResultCategory(index: -1, score: 0.941339, categoryName: "person", displayName: nil)],
-      boundingBox: CGRect(x: 213.0, y: 11.0, width: 120.0, height: 261.0),
-      keypoints: nil),
-    Detection(
-      categories: [ResultCategory(index: -1, score: 0.77810854, categoryName: "dog", displayName: nil)],
-      boundingBox: CGRect(x: 67.0, y: 254.0, width: 56.0, height: 76.0),
-      keypoints: nil),
-    Detection(
-      categories: [ResultCategory(index: -1, score: 0.6601211, categoryName: "person", displayName: nil)],
-      boundingBox: CGRect(x: 144.0, y: 18.0, width: 82.0, height: 242.0),
-      keypoints: nil)
-  ]
-
-  static let efficientnetLite2Results: [Detection] = [
-    Detection(
-      categories: [ResultCategory(index: -1, score: 0.92731416, categoryName: "dog", displayName: nil)],
-      boundingBox: CGRect(x: 71.0, y: 254.0, width: 52.0, height: 74.0),
-      keypoints: nil),
-    Detection(
-      categories: [ResultCategory(index: -1, score: 0.9009373, categoryName: "person", displayName: nil)],
-      boundingBox: CGRect(x: 207.0, y: 7.0, width: 126.0, height: 264.0),
-      keypoints: nil),
-    Detection(
-      categories: [ResultCategory(index: -1, score: 0.8202129, categoryName: "person", displayName: nil)],
-      boundingBox: CGRect(x: 147.0, y: 13.0, width: 81.0, height: 255.0),
-      keypoints: nil)
-  ]
-
-  func objectDetectorWithModel(
-    _ model: Model
-  ) throws -> ObjectDetectorService {
-    let objectDetectorHelper = ObjectDetectorService.stillImageDetectorService(
-      model: model,
-      maxResults: 3,
-      scoreThreshold: 0,
-      delegate: .CPU
+  private func loadBundledSample(_ sample: BundledObjectSamplePhoto) throws -> UIImage {
+    let url = try XCTUnwrap(
+      sample.url(in: .main),
+      "Expected bundled sample '\(sample.resourceName).\(sample.fileExtension)' in app bundle."
     )
-    return try XCTUnwrap(objectDetectorHelper)
+    return try XCTUnwrap(
+      UIImage(contentsOfFile: url.path),
+      "Failed to decode sample image at \(url.path)"
+    )
   }
 
-  func assertObjecDetectionResultHasOneHead(
-    _ objectDetectorResult: ObjectDetectorResult
+  private func assertCoupleAndDogDetections(
+    _ frame: ObjectDetectionFrame,
+    context: String
   ) {
-    XCTAssertEqual(objectDetectorResult.detections.count, 3)
-  }
+    XCTAssertGreaterThan(frame.imageWidth, 0, context)
+    XCTAssertGreaterThan(frame.imageHeight, 0, context)
+    XCTAssertGreaterThanOrEqual(frame.inferenceTimeMs, 0, context)
 
-  func assertDetectionAreEqual(
-    detection: Detection,
-    expectedDetection: Detection,
-    indexInDetectionList: Int
-  ) {
-    XCTAssertEqual(
-      detection.keypoints,
-      expectedDetection.keypoints,
-      String(
-        format: """
-                    detection[%d].keypoints and expectedDetection[%d].keypoints are not equal.
-              """, indexInDetectionList))
-    XCTAssertEqual(
-      detection.boundingBox,
-      expectedDetection.boundingBox,
-      String(
-        format: """
-                    detection[%d].boundingBox and expectedDetection[%d].boundingBox are not equal.
-              """, indexInDetectionList))
-    for (category, expectedCategory) in zip(detection.categories, expectedDetection.categories) {
-      XCTAssertEqual(
-        category.index,
-        expectedCategory.index,
-        String(
-          format: """
-                category[%d].index and expectedCategory[%d].index are not equal.
-                """, indexInDetectionList))
-      XCTAssertEqual(
-        category.score,
-        expectedCategory.score,
-        accuracy: 1e-3,
-        String(
-          format: """
-                category[%d].score and expectedCategory[%d].score are not equal.
-                """, indexInDetectionList))
-      XCTAssertEqual(
-        category.categoryName,
-        expectedCategory.categoryName,
-        String(
-          format: """
-                category[%d].categoryName and expectedCategory[%d].categoryName are \
-                not equal.
-                """, indexInDetectionList))
-      XCTAssertEqual(
-        category.displayName,
-        expectedCategory.displayName,
-        String(
-          format: """
-                category[%d].displayName and expectedCategory[%d].displayName are \
-                not equal.
-                """, indexInDetectionList))
+    let labels = Set(frame.detections.map { $0.label.lowercased() })
+    XCTAssertTrue(
+      labels.contains("person"),
+      "[\(context)] Expected 'person' in detections, got \(frame.detections.map(\.label))"
+    )
+    XCTAssertTrue(
+      labels.contains("dog"),
+      "[\(context)] Expected 'dog' in detections, got \(frame.detections.map(\.label))"
+    )
+
+    for item in frame.detections {
+      XCTAssertGreaterThanOrEqual(item.normalizedRect.minX, 0.0, context)
+      XCTAssertGreaterThanOrEqual(item.normalizedRect.minY, 0.0, context)
+      XCTAssertLessThanOrEqual(item.normalizedRect.maxX, 1.0001, context)
+      XCTAssertLessThanOrEqual(item.normalizedRect.maxY, 1.0001, context)
+      XCTAssertGreaterThan(item.normalizedRect.width, 0.0, context)
+      XCTAssertGreaterThan(item.normalizedRect.height, 0.0, context)
     }
   }
 
-  func assertEqualDetectionArrays(
-    detectionArray: [Detection],
-    expecteddetectionArray: [Detection]
+  private func assertSpecCatAndDogDetections(
+    _ frame: ObjectDetectionFrame,
+    context: String
   ) {
-    XCTAssertEqual(
-      detectionArray.count,
-      expecteddetectionArray.count)
+    let allowedLabels: Set<String> = ["cat", "dog"]
+    for item in frame.detections {
+      XCTAssertTrue(
+        allowedLabels.contains(item.label.lowercased()),
+        "[\(context)] Unexpected label '\(item.label)' in cat_and_dog.jpg"
+      )
+    }
 
-    for (index, (detection, expectedDetection)) in zip(detectionArray, expecteddetectionArray)
-      .enumerated()
-    {
-      assertDetectionAreEqual(
-        detection: detection,
-        expectedDetection: expectedDetection,
-        indexInDetectionList: index)
+    let bestCat = frame.detections
+      .filter { $0.label.lowercased() == "cat" }
+      .max(by: { $0.score < $1.score })
+    let bestDog = frame.detections
+      .filter { $0.label.lowercased() == "dog" }
+      .max(by: { $0.score < $1.score })
+
+    guard let cat = bestCat else {
+      XCTFail("[\(context)] Missing 'cat' detection on cat_and_dog.jpg")
+      return
+    }
+    guard let dog = bestDog else {
+      XCTFail("[\(context)] Missing 'dog' detection on cat_and_dog.jpg")
+      return
+    }
+
+    XCTAssertGreaterThanOrEqual(cat.score, 0.5, context)
+    XCTAssertGreaterThanOrEqual(dog.score, 0.5, context)
+    XCTAssertGreaterThanOrEqual(
+      cat.iou(with: Self.specCatBox),
+      0.5,
+      "[\(context)] Cat IoU too low: \(cat.iou(with: Self.specCatBox)) box=\(cat.normalizedRect)"
+    )
+    XCTAssertGreaterThanOrEqual(
+      dog.iou(with: Self.specDogBox),
+      0.5,
+      "[\(context)] Dog IoU too low: \(dog.iou(with: Self.specDogBox)) box=\(dog.normalizedRect)"
+    )
+  }
+
+  // MARK: - 1. All 5 Spec Models on CPU in IMAGE Mode
+
+  func testAllFiveSpecModelsOnCpuImageMode() async throws {
+    let coupleImage = try loadBundledSample(.coupleAndDog)
+    let catAndDogImage = try loadBundledSample(.catAndDog)
+    let helper = ObjectDetectorHelper()
+
+    for model in ObjectDetectorModelOption.allCases {
+      let loadMs = try await helper.load(
+        model: model,
+        delegate: .cpu,
+        maxResults: 5,
+        scoreThreshold: 0.5,
+        runningMode: .image
+      )
+      XCTAssertGreaterThanOrEqual(loadMs, 0, "Load time negative for \(model.rawValue)")
+
+      let coupleFrame = try await helper.detect(image: coupleImage)
+      assertCoupleAndDogDetections(coupleFrame, context: "\(model.rawValue)/CPU/coupleanddog")
+
+      let catDogFrame = try await helper.detect(image: catAndDogImage)
+      assertSpecCatAndDogDetections(catDogFrame, context: "\(model.rawValue)/CPU/cat_and_dog")
     }
   }
 
-  func assertResultsForDetection(
-    image: UIImage,
-    using objectDetector: ObjectDetectorService,
-    equals expectedDetections: [Detection]
-  ) throws {
-    let objectDetectorResult =
-    try XCTUnwrap(
-      objectDetector.detect(image: image)!.objectDetectorResults[0])
-    assertObjecDetectionResultHasOneHead(objectDetectorResult)
-    assertEqualDetectionArrays(
-      detectionArray: objectDetectorResult.detections,
-      expecteddetectionArray: expectedDetections)
+  // MARK: - 2. All 5 Spec Models in VIDEO Mode
+
+  func testAllFiveSpecModelsOnCpuVideoMode() async throws {
+    let coupleImage = try loadBundledSample(.coupleAndDog)
+    let catAndDogImage = try loadBundledSample(.catAndDog)
+    let helper = ObjectDetectorHelper()
+
+    for model in ObjectDetectorModelOption.allCases {
+      _ = try await helper.load(
+        model: model,
+        delegate: .cpu,
+        maxResults: 5,
+        scoreThreshold: 0.5,
+        runningMode: .video
+      )
+
+      let frame0 = try await helper.detect(videoFrame: coupleImage, timestampMs: 0)
+      XCTAssertEqual(frame0.timestampMs, 0)
+      assertCoupleAndDogDetections(frame0, context: "\(model.rawValue)/VIDEO/frame0")
+
+      let frame1 = try await helper.detect(videoFrame: catAndDogImage, timestampMs: 300)
+      XCTAssertEqual(frame1.timestampMs, 300)
+      assertSpecCatAndDogDetections(frame1, context: "\(model.rawValue)/VIDEO/frame1")
+
+      let frame2 = try await helper.detect(videoFrame: coupleImage, timestampMs: 600)
+      XCTAssertEqual(frame2.timestampMs, 600)
+      assertCoupleAndDogDetections(frame2, context: "\(model.rawValue)/VIDEO/frame2")
+    }
   }
-  func testDetectionWithEfficientnetLite0Succeeds() throws {
 
-    let objectDetector = try objectDetectorWithModel(ObjectDetectorTests.efficientdetLite0)
-    try assertResultsForDetection(
-      image: ObjectDetectorTests.testImage,
-      using: objectDetector,
-      equals: ObjectDetectorTests.efficientnetLite0Results)
+  // MARK: - 3. LIVE_STREAM Mode (detectAsync + Delegate Delivery)
+
+  func testLiveStreamModeDeliversAsyncDetections() async throws {
+    let coupleImage = try loadBundledSample(.coupleAndDog)
+    let catAndDogImage = try loadBundledSample(.catAndDog)
+    let helper = ObjectDetectorHelper()
+
+    let collector = OSAllocatedUnfairLock<
+      (
+        frames: [ObjectDetectionFrame],
+        errors: [ObjectDetectorError],
+        waiter: CheckedContinuation<Void, Never>?
+      )
+    >(initialState: (frames: [], errors: [], waiter: nil))
+
+    _ = try await helper.load(
+      model: .efficientDetLite0Float32,
+      delegate: .cpu,
+      maxResults: 5,
+      scoreThreshold: 0.5,
+      runningMode: .liveStream,
+      onLiveStreamResult: { outcome in
+        let waiterToResume: CheckedContinuation<Void, Never>? = collector.withLock { state in
+          switch outcome {
+          case .success(let frame):
+            state.frames.append(frame)
+          case .failure(let error):
+            state.errors.append(error)
+          }
+          let waiter = state.waiter
+          state.waiter = nil
+          return waiter
+        }
+        waiterToResume?.resume()
+      }
+    )
+
+    func sendAndAwait(_ image: UIImage, ts: Int) async throws -> ObjectDetectionFrame {
+      let expectedCount = collector.withLock { $0.frames.count + $0.errors.count } + 1
+      try await helper.detectAsync(image: image, timestampMs: ts)
+
+      let receivedAlready = collector.withLock { $0.frames.count + $0.errors.count >= expectedCount }
+      if !receivedAlready {
+        await withCheckedContinuation { continuation in
+          let shouldResumeNow = collector.withLock { state -> Bool in
+            if state.frames.count + state.errors.count >= expectedCount {
+              return true
+            }
+            state.waiter = continuation
+            return false
+          }
+          if shouldResumeNow {
+            continuation.resume()
+          }
+        }
+      }
+
+      let errors = collector.withLock { $0.errors }
+      XCTAssertTrue(errors.isEmpty, "Unexpected live stream errors: \(errors)")
+      return try XCTUnwrap(collector.withLock { $0.frames.last })
+    }
+
+    let liveFrame0 = try await sendAndAwait(coupleImage, ts: 100)
+    assertCoupleAndDogDetections(liveFrame0, context: "LIVE_STREAM/frame0")
+
+    let liveFrame1 = try await sendAndAwait(catAndDogImage, ts: 400)
+    assertSpecCatAndDogDetections(liveFrame1, context: "LIVE_STREAM/frame1")
+
+    await helper.close()
   }
 
-  func testDetectionWithEfficientnetLite2Succeeds() throws {
+  // MARK: - 4. All 5 Models GPU Probe & Strict Int8 GPU Rejection
 
-    let objectDetector = try objectDetectorWithModel(ObjectDetectorTests.efficientdetLite2)
-    try assertResultsForDetection(
-      image: ObjectDetectorTests.testImage,
-      using: objectDetector,
-      equals: ObjectDetectorTests.efficientnetLite2Results)
+  func testAllFiveModelsGpuDelegateBehavior() async throws {
+    let coupleImage = try loadBundledSample(.coupleAndDog)
+    let helper = ObjectDetectorHelper()
+
+    for model in ObjectDetectorModelOption.allCases {
+      if model.supportsGpu {
+        let loadMs = try await helper.load(
+          model: model,
+          delegate: .gpu,
+          maxResults: 5,
+          scoreThreshold: 0.5,
+          runningMode: .image
+        )
+        XCTAssertGreaterThanOrEqual(loadMs, 0)
+        let frame = try await helper.detect(image: coupleImage)
+        assertCoupleAndDogDetections(frame, context: "\(model.rawValue)/GPU/coupleanddog")
+      } else {
+        do {
+          _ = try await helper.load(
+            model: model,
+            delegate: .gpu,
+            maxResults: 5,
+            scoreThreshold: 0.5,
+            runningMode: .image
+          )
+          // If initialization didn't throw, running inference must fail rather than silently run CPU.
+          _ = try await helper.detect(image: coupleImage)
+          XCTFail(
+            "Expected GPU delegate to reject CPU-only model '\(model.rawValue)' without silent fallback."
+          )
+        } catch let error as ObjectDetectorError {
+          XCTAssertTrue(
+            error.isGpuError,
+            "Expected gpuUnsupported error for \(model.rawValue), got: \(error)"
+          )
+        }
+      }
+    }
+  }
+
+  // MARK: - 5. Exhaustive User-Selectable Settings Combinations
+
+  @MainActor
+  func testEveryUserSelectableOptionCombinationSucceedsWithoutError() async throws {
+    let viewModel = ObjectDetectorViewModel(autoLoad: false)
+    let thresholds: [Float] = [0.3, 0.5]
+    let maxResultCounts = [1, 3, 5]
+
+    for model in ObjectDetectorModelOption.allCases {
+      let uiDelegates: [ObjectDetectorDelegateOption] =
+        model.supportsGpu ? [.cpu, .gpu] : [.cpu]
+
+      for delegate in uiDelegates {
+        for threshold in thresholds {
+          for maxResults in maxResultCounts {
+            let loaded = await viewModel.configure(
+              model: model,
+              delegate: delegate,
+              maxResults: maxResults,
+              scoreThreshold: threshold,
+              runningMode: .image
+            )
+            XCTAssertTrue(
+              loaded,
+              "Failed to load \(model.rawValue) delegate=\(delegate.rawValue) threshold=\(threshold) max=\(maxResults): \(viewModel.errorMessage ?? "")"
+            )
+            XCTAssertTrue(viewModel.isReady)
+            XCTAssertNil(viewModel.errorMessage)
+
+            let frame = await viewModel.detectBundledSample(.coupleAndDog)
+            let unwrapped = try XCTUnwrap(
+              frame,
+              "Detection failed for \(model.rawValue) delegate=\(delegate.rawValue): \(viewModel.errorMessage ?? "")"
+            )
+            XCTAssertLessThanOrEqual(unwrapped.detections.count, maxResults)
+            XCTAssertGreaterThanOrEqual(unwrapped.detections.count, 1)
+            for item in unwrapped.detections {
+              XCTAssertGreaterThanOrEqual(item.score, threshold - 1e-4)
+            }
+            XCTAssertNil(viewModel.errorMessage)
+          }
+        }
+      }
+    }
+  }
+
+  // MARK: - 6. ViewModel State Transitions, Sample Switching & Int8 UI Safety
+
+  @MainActor
+  func testViewModelBundledSamplesAndInt8UiGuard() async throws {
+    let viewModel = ObjectDetectorViewModel(
+      model: .efficientDetLite0Float32,
+      delegate: .cpu,
+      maxResults: 5,
+      scoreThreshold: 0.4,
+      autoLoad: false
+    )
+
+    let loaded = await viewModel.loadDetector()
+    XCTAssertTrue(loaded, "Initial load failed: \(viewModel.errorMessage ?? "")")
+
+    // Verify all 4 bundled sample photos load, decode, and detect at least one object.
+    for sample in BundledObjectSamplePhoto.all {
+      XCTAssertNotNil(viewModel.thumbnail(for: sample), "Missing thumbnail for \(sample.id)")
+      let frame = await viewModel.detectBundledSample(sample)
+      let unwrapped = try XCTUnwrap(frame, "No frame returned for sample \(sample.id)")
+      XCTAssertFalse(
+        unwrapped.detections.isEmpty,
+        "Expected detections on bundled sample '\(sample.label)'"
+      )
+      XCTAssertEqual(viewModel.selectedSamplePhoto, sample)
+      XCTAssertFalse(viewModel.isUsingCustomMedia)
+    }
+
+    // Verify programmatic GPU on int8 surfaces an explicit GPU error.
+    let int8GpuLoaded = await viewModel.configure(
+      model: .efficientDetLite0Int8,
+      delegate: .gpu,
+      runningMode: .image
+    )
+    XCTAssertFalse(int8GpuLoaded)
+    XCTAssertTrue(viewModel.isGpuError)
+    XCTAssertNotNil(viewModel.errorMessage)
+    XCTAssertFalse(viewModel.isReady)
+
+    // Verify UI model selection auto-switches GPU -> CPU when picking int8.
+    let fp32GpuLoaded = await viewModel.configure(
+      model: .efficientDetLite0Float32,
+      delegate: .gpu,
+      runningMode: .image
+    )
+    if ObjectDetectorModelOption.efficientDetLite0Float32.supportsGpu {
+      XCTAssertTrue(fp32GpuLoaded)
+      XCTAssertEqual(viewModel.selectedDelegate, .gpu)
+      viewModel.selectModel(.efficientDetLite0Int8)
+      XCTAssertEqual(viewModel.selectedModel, .efficientDetLite0Int8)
+      XCTAssertEqual(viewModel.selectedDelegate, .cpu)
+    }
+
+    // Verify custom picked image data normalization works cleanly.
+    let coupleImage = try loadBundledSample(.coupleAndDog)
+    let jpegData = try XCTUnwrap(coupleImage.jpegData(compressionQuality: 0.9))
+    XCTAssertTrue(viewModel.handlePickedImageData(jpegData, label: "Test Photo"))
+    XCTAssertTrue(viewModel.isUsingCustomMedia)
+    XCTAssertEqual(viewModel.galleryMediaLabel, "Test Photo")
+  }
+
+  // MARK: - 7. End-to-End Video File Detection via AVAssetWriter
+
+  @MainActor
+  func testEndToEndVideoFileDetection() async throws {
+    let coupleImage = try loadBundledSample(.coupleAndDog)
+    let catAndDogImage = try loadBundledSample(.catAndDog)
+    let tempURL = FileManager.default.temporaryDirectory
+      .appendingPathComponent("object_detector_test_\(UUID().uuidString).mov")
+    defer { try? FileManager.default.removeItem(at: tempURL) }
+
+    try writeTestVideo(
+      frames: [coupleImage, coupleImage, catAndDogImage, catAndDogImage],
+      fps: 2,
+      to: tempURL
+    )
+
+    let viewModel = ObjectDetectorViewModel(
+      model: .efficientDetLite0Float32,
+      delegate: .cpu,
+      maxResults: 5,
+      scoreThreshold: 0.5,
+      autoLoad: false
+    )
+
+    let videoResult = await viewModel.detect(videoURL: tempURL, sampleIntervalMs: 500)
+    let unwrapped = try XCTUnwrap(
+      videoResult,
+      "Video detection failed: \(viewModel.errorMessage ?? "")"
+    )
+    XCTAssertGreaterThanOrEqual(unwrapped.frames.count, 2)
+    XCTAssertGreaterThan(unwrapped.durationMs, 0)
+    XCTAssertNotNil(unwrapped.frame(atMilliseconds: 0))
+    XCTAssertNotNil(unwrapped.frame(atMilliseconds: 1000))
+    XCTAssertNil(viewModel.errorMessage)
+  }
+
+  private func writeTestVideo(frames: [UIImage], fps: Int32, to url: URL) throws {
+    let size = CGSize(width: 320, height: 240)
+    let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+    let settings: [String: Any] = [
+      AVVideoCodecKey: AVVideoCodecType.h264,
+      AVVideoWidthKey: Int(size.width),
+      AVVideoHeightKey: Int(size.height),
+    ]
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+    let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+      assetWriterInput: input,
+      sourcePixelBufferAttributes: [
+        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        kCVPixelBufferWidthKey as String: Int(size.width),
+        kCVPixelBufferHeightKey as String: Int(size.height),
+      ]
+    )
+    writer.add(input)
+    writer.startWriting()
+    writer.startSession(atSourceTime: .zero)
+
+    for (index, image) in frames.enumerated() {
+      while !input.isReadyForMoreMediaData {
+        Thread.sleep(forTimeInterval: 0.005)
+      }
+      var pixelBuffer: CVPixelBuffer?
+      let status = CVPixelBufferCreate(
+        kCFAllocatorDefault,
+        Int(size.width),
+        Int(size.height),
+        kCVPixelFormatType_32BGRA,
+        nil,
+        &pixelBuffer
+      )
+      guard status == kCVReturnSuccess, let buffer = pixelBuffer else {
+        throw XCTSkip("Unable to allocate CVPixelBuffer for synthetic video test.")
+      }
+      CVPixelBufferLockBaseAddress(buffer, [])
+      if let base = CVPixelBufferGetBaseAddress(buffer),
+        let context = CGContext(
+          data: base,
+          width: Int(size.width),
+          height: Int(size.height),
+          bitsPerComponent: 8,
+          bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+          space: CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue
+            | CGImageAlphaInfo.premultipliedFirst.rawValue
+        ),
+        let cgImage = image.cgImage
+      {
+        context.draw(cgImage, in: CGRect(origin: .zero, size: size))
+      }
+      CVPixelBufferUnlockBaseAddress(buffer, [])
+      let presentationTime = CMTime(value: CMTimeValue(index), timescale: fps)
+      adaptor.append(buffer, withPresentationTime: presentationTime)
+    }
+
+    input.markAsFinished()
+    let group = DispatchGroup()
+    group.enter()
+    writer.finishWriting {
+      group.leave()
+    }
+    group.wait()
+    if writer.status != .completed {
+      throw writer.error ?? NSError(domain: "VideoWriteTest", code: -1)
+    }
   }
 }
