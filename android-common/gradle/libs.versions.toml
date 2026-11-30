@@ -23,7 +23,7 @@ kotlin = "2.2.20"
 
 # AndroidX & Compose
 coreKtx = "1.18.0"
-composeBom = "2026.05.00"
+composeBom = "2026.11.01"
 
 # Testing
 junit = "4.13.2"
