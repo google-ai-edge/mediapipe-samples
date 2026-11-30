@@ -2,67 +2,78 @@
 
 ### Overview
 
-This app demonstrates the `DecisionMaker` from the MediaPipe `MediaPipeTasksDecision` framework,
-running on-device LLM decision-making with [EmbeddingGemma](https://ai.google.dev/gemma) (`.litertlm`).
+This iOS app performs fast, structured, zero-shot on-device decision making using the
+MediaPipe `DecisionMaker` task (`MediaPipeTasksDecision`) and
+[EmbeddingGemma-2 270M](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/main/embeddinggemma-2-text-270m.litertlm)
+(`.litertlm`).
 
-The Decision API allows apps to perform rapid, structured, zero-shot evaluations across natural
-language inputs without full generative token decode latency:
+Supported decision workflows:
 
-- **Boolean Decisions**: Evaluates binary predicates with calibrated probability `P(True)` and confidence score.
-- **Categorical Choices**: Classifies queries across arbitrary candidate options with prior normalization.
-- **Ordered Rubric Scoring**: Computes continuous expected rubric scores with calibrated certainty.
-- **Polymorphic Multi-Question Schemas**: Evaluates complex, multi-faceted questions in a single forward pass.
+- **Triage (Multi-Question Schema)**: Evaluates Boolean, Choice, and Score questions together
+  in a single `evaluateJson` forward pass (or individually via Settings) across three built-in
+  scenarios: **Support Triage**, **Phishing Shield**, and **AI Guardrails**.
+- **Boolean**: Evaluates binary yes/no predicates with calibrated `P(True)` and an interactive
+  decision threshold slider.
+- **Choice**: Classifies text across editable candidate categories with calibrated probability
+  distributions.
+- **Score**: Rates text along an editable ordered rubric scale with continuous expected scores
+  and per-level probabilities.
 
-### API in a nutshell
+![Decision Maker iOS Demo](decisionmaker.png?raw=true "Decision Maker iOS Demo")
 
-```swift
-import MediaPipeTasksDecision
+The model is downloaded automatically during the Xcode build via
+`RunScripts/download_models.sh` with pinned SHA-256 verification. Shared SwiftUI
+components and test helpers live in [`ios-common/`](../../../ios-common).
 
-// 1. Initialize DecisionMaker with options
-let options = DecisionMakerOptions(
-  modelPath: modelPath,
-  maxNumTokens: 128,
-  delegate: .gpu
-)
-let decision = try DecisionMaker(options: options)
+## Architecture
 
-// 2. Evaluate a boolean question
-let question = BooleanQuestion(
-  prompt: "Is this message a credential phishing scam?",
-  positiveDescription: "Phishing attack, credential harvest, or scam.",
-  negativeDescription: "Legitimate corporate communication."
-)
-let result = try decision.evaluate(text: messageText, question: question)
-print("Decision: \(result.value), Confidence: \(result.confidence)")
-```
+The sample follows a uniform 4-file SwiftUI + Swift 6 architecture designed for both
+standalone execution and shared validation harnesses:
 
-### CPU vs GPU
+- `DecisionMaker/DecisionMakerApp.swift` — minimal `@main` SwiftUI entry point
+- `DecisionMaker/DecisionMakerView.swift` — SwiftUI interface, verdict cards, and Settings
+  sheet accepting an injectable `DecisionMakerViewModel`
+- `DecisionMaker/DecisionMakerViewModel.swift` — `@Observable @MainActor` state container
+  exposing awaitable operations (`loadEngine()`, `configure(...)`, `evaluate()`,
+  `evaluateTriage(...)`, `evaluateIndividual(...)`, `prewarmCurrentSchema()`)
+- `DecisionMaker/DecisionMakerHelper.swift` — Swift `actor` wrapping
+  `MediaPipeTasksDecision.DecisionMaker` off the main thread with strict CPU/GPU delegate
+  handling
 
-The sample supports both GPU (Metal) and CPU (XNNPACK) inference delegates. Use a physical iOS
-device to experience hardware-accelerated GPU inference.
-
-## Build the demo using Xcode
+## Build and run
 
 ### Prerequisites
 
-*   Xcode 15.0 or later.
-*   A physical iOS device running iOS 17.0 or later (recommended), or the iOS simulator.
+- **Xcode 16 or newer** (iOS 18.0+ deployment target).
+- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
 
-The MediaPipe dependency is resolved via Swift Package Manager using `MediaPipeTasksDecision`.
+### Building from Xcode
 
-### Model
+1. Open `examples/decision_maker/ios/DecisionMaker.xcodeproj` in Xcode.
+2. Wait for Swift Package Manager to resolve `MediaPipeTasksDecision` and the local
+   `ios-common` package.
+3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
+   `embeddinggemma-2-text-270m.litertlm` on the first build.
 
-The app bundles a fast on-device test model (`embedding_gemma_v2_fake.litertlm`) for immediate
-testing, and can also run the full EmbeddingGemma V2 LiteRT-LM model:
+### Building and testing from the command line
 
+```bash
+cd examples/decision_maker/ios
+
+# Download and verify model SHA-256 checksum
+./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on an iOS Simulator
+xcodebuild test \
+  -project DecisionMaker.xcodeproj \
+  -scheme DecisionMaker \
+  -destination "platform=iOS Simulator,name=iPhone Air" \
+  CODE_SIGNING_ALLOWED=NO
+
+# Build for generic iOS device (CI check)
+xcodebuild build \
+  -project DecisionMaker.xcodeproj \
+  -scheme DecisionMaker \
+  -destination "generic/platform=iOS" \
+  CODE_SIGNING_ALLOWED=NO
 ```
-DecisionMaker/embeddinggemma-2-text-vision-440m.litertlm
-```
-
-The full model is downloaded automatically by `RunScripts/download_models.sh` when building in Xcode.
-
-### Building
-
-*   Open `DecisionMaker.xcodeproj` in Xcode.
-*   Select your development team under **Signing & Capabilities**.
-*   Select your connected device or simulator and click **Run**.

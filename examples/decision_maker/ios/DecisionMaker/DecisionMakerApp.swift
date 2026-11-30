@@ -12,13 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import MediaPipeSampleUI
 import SwiftUI
 
 @main
 struct DecisionMakerApp: App {
   var body: some Scene {
     WindowGroup {
-      DecisionView()
+      DecisionMakerView(
+        viewModel: DecisionMakerViewModel(autoEvaluateOnInitialLoad: true)
+      )
+      .tint(MediaPipePalette.tealPrimary)
     }
   }
 }
