@@ -3,24 +3,37 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 60;
+	objectVersion = 56;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A0000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001 /* AppDelegate.swift */; };
-		A0000002 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002 /* SceneDelegate.swift */; };
-		A0000003 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003 /* ViewController.swift */; };
+		A0000001 /* SemanticRetrieverApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001 /* SemanticRetrieverApp.swift */; };
+		A0000002 /* SemanticRetrieverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002 /* SemanticRetrieverView.swift */; };
+		A0000003 /* SemanticRetrieverViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003 /* SemanticRetrieverViewModel.swift */; };
 		A0000004 /* SemanticRetrieverHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000004 /* SemanticRetrieverHelper.swift */; };
 		A0000008 /* embeddinggemma-2-text-vision-440m.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = A1000008 /* embeddinggemma-2-text-vision-440m.litertlm */; };
 		A0000009 /* images in Resources */ = {isa = PBXBuildFile; fileRef = A1000009 /* images */; };
-		A000000B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A100000B /* Assets.xcassets */; };
 		A000000A /* MediaPipeTasksRetrieval in Frameworks */ = {isa = PBXBuildFile; productRef = A900000A /* MediaPipeTasksRetrieval */; };
+		A000000B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A100000B /* Assets.xcassets */; };
+		A000000C /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = A900000B /* MediaPipeSampleUI */; };
+		A000000D /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = A900000C /* MediaPipeSampleTesting */; };
+		A000000E /* SemanticRetrieverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000E /* SemanticRetrieverTests.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		A4100001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A7000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A4000001;
+			remoteInfo = SemanticRetriever;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-		A1000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		A1000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		A1000003 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		A1000001 /* SemanticRetrieverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticRetrieverApp.swift; sourceTree = "<group>"; };
+		A1000002 /* SemanticRetrieverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticRetrieverView.swift; sourceTree = "<group>"; };
+		A1000003 /* SemanticRetrieverViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticRetrieverViewModel.swift; sourceTree = "<group>"; };
 		A1000004 /* SemanticRetrieverHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticRetrieverHelper.swift; sourceTree = "<group>"; };
 		A1000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1000006 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = download_models.sh; path = RunScripts/download_models.sh; sourceTree = "<group>"; };
@@ -28,6 +41,8 @@
 		A1000008 /* embeddinggemma-2-text-vision-440m.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = embeddinggemma-2-text-vision-440m.litertlm; sourceTree = "<group>"; };
 		A1000009 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
 		A100000B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A100000D /* SemanticRetrieverTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SemanticRetrieverTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A100000E /* SemanticRetrieverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticRetrieverTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -36,6 +51,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				A000000A /* MediaPipeTasksRetrieval in Frameworks */,
+				A000000C /* MediaPipeSampleUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A2000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A000000D /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -46,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				A3000002 /* SemanticRetriever */,
+				A3000005 /* SemanticRetrieverTests */,
 				A3000003 /* RunScripts */,
 				A3000004 /* Products */,
 			);
@@ -54,12 +79,12 @@
 		A3000002 /* SemanticRetriever */ = {
 			isa = PBXGroup;
 			children = (
-				A1000001 /* AppDelegate.swift */,
-				A1000002 /* SceneDelegate.swift */,
-				A1000003 /* ViewController.swift */,
+				A1000001 /* SemanticRetrieverApp.swift */,
+				A1000002 /* SemanticRetrieverView.swift */,
+				A1000003 /* SemanticRetrieverViewModel.swift */,
 				A1000004 /* SemanticRetrieverHelper.swift */,
-				A1000005 /* Info.plist */,
 				A100000B /* Assets.xcassets */,
+				A1000005 /* Info.plist */,
 				A1000009 /* images */,
 				A1000008 /* embeddinggemma-2-text-vision-440m.litertlm */,
 			);
@@ -78,8 +103,17 @@
 			isa = PBXGroup;
 			children = (
 				A1000007 /* SemanticRetriever.app */,
+				A100000D /* SemanticRetrieverTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A3000005 /* SemanticRetrieverTests */ = {
+			isa = PBXGroup;
+			children = (
+				A100000E /* SemanticRetrieverTests.swift */,
+			);
+			path = SemanticRetrieverTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -89,7 +123,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = A5000001 /* Build configuration list for PBXNativeTarget "SemanticRetriever" */;
 			buildPhases = (
-				A6000001 /* Download models */,
+				A6000001 /* Download Models */,
 				A6000002 /* Sources */,
 				A2000001 /* Frameworks */,
 				A6000003 /* Resources */,
@@ -101,10 +135,32 @@
 			name = SemanticRetriever;
 			packageProductDependencies = (
 				A900000A /* MediaPipeTasksRetrieval */,
+				A900000B /* MediaPipeSampleUI */,
 			);
 			productName = SemanticRetriever;
 			productReference = A1000007 /* SemanticRetriever.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A4000002 /* SemanticRetrieverTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A5000003 /* Build configuration list for PBXNativeTarget "SemanticRetrieverTests" */;
+			buildPhases = (
+				A6000004 /* Sources */,
+				A2000002 /* Frameworks */,
+				A6000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A4200001 /* PBXTargetDependency */,
+			);
+			name = SemanticRetrieverTests;
+			packageProductDependencies = (
+				A900000C /* MediaPipeSampleTesting */,
+			);
+			productName = SemanticRetrieverTests;
+			productReference = A100000D /* SemanticRetrieverTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -112,16 +168,21 @@
 		A7000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					A4000001 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
+					};
+					A4000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = A4000001;
 					};
 				};
 			};
 			buildConfigurationList = A5000002 /* Build configuration list for PBXProject "SemanticRetriever" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -131,12 +192,14 @@
 			mainGroup = A3000001;
 			packageReferences = (
 				A8000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = A3000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				A4000001 /* SemanticRetriever */,
+				A4000002 /* SemanticRetrieverTests */,
 			);
 		};
 /* End PBXProject section */
@@ -152,11 +215,19 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		A6000001 /* Download models */ = {
+		A6000001 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -164,11 +235,10 @@
 			);
 			inputPaths = (
 			);
-			name = "Download models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(SRCROOT)/SemanticRetriever/embeddinggemma-2-text-vision-440m.litertlm",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -181,33 +251,68 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A0000001 /* AppDelegate.swift in Sources */,
-				A0000002 /* SceneDelegate.swift in Sources */,
-				A0000003 /* ViewController.swift in Sources */,
+				A0000001 /* SemanticRetrieverApp.swift in Sources */,
+				A0000002 /* SemanticRetrieverView.swift in Sources */,
+				A0000003 /* SemanticRetrieverViewModel.swift in Sources */,
 				A0000004 /* SemanticRetrieverHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A6000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A000000E /* SemanticRetrieverTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A4200001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A4000001 /* SemanticRetriever */;
+			targetProxy = A4100001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A8000101 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
 				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
 				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
 				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -223,8 +328,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MTL_ENABLE_DEBUG_INFO = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -236,18 +342,36 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
 				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
 				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
 				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -259,8 +383,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -272,16 +397,27 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SemanticRetriever/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.semanticretriever;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -290,17 +426,68 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SemanticRetriever/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.semanticretriever;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A8000105 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.semanticretrieverTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SemanticRetriever.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SemanticRetriever";
+			};
+			name = Debug;
+		};
+		A8000106 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.semanticretrieverTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SemanticRetriever.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SemanticRetriever";
 			};
 			name = Release;
 		};
@@ -325,7 +512,23 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A5000003 /* Build configuration list for PBXNativeTarget "SemanticRetrieverTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8000105 /* Debug */,
+				A8000106 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
 		A8000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
@@ -343,6 +546,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A8000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksRetrieval;
+		};
+		A900000B /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		A900000C /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

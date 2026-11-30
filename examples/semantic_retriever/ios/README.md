@@ -2,84 +2,75 @@
 
 ### Overview
 
-This app demonstrates on-device **semantic image search** with the MediaPipe
-`MediaPipeTasksRetrieval` framework. Ten sample images are embedded with
-[EmbeddingGemma V2](https://ai.google.dev/gemma) running entirely on the device, stored in a
-vector store, and then retrieved by meaning — searching for *"a piece of fruit"* returns the
-banana and the apple even though neither the query nor the images contain that text.
+This iOS app demonstrates on-device **multimodal semantic retrieval** using the MediaPipe
+`MediaPipeTasksRetrieval` framework (`SemanticRetriever`, `UniversalEmbedder`, and
+`SqliteVectorStore`) with
+[EmbeddingGemma 2 (Text + Vision, 440M)](https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm):
 
-iOS ships a single vector store implementation, `SqliteVectorStore`, backed by a local SQLite
-database with a vector extension. (The Android sample additionally offers `AppSearchVectorStore`,
-which has no iOS counterpart.) The database lives in the app's `Documents` directory and is
-emptied on launch, so every run starts from a clean index.
+- Indexes bundled sample photos (`images/*.jpg`), custom photos from **PhotosPicker**, and custom
+  text notes into the same 768-dimensional on-device SQLite vector index.
+- Searches photos and text notes by meaning with instant preset queries, live Top-K (`1`, `3`, `5`,
+  `10`), and minimum similarity (`0.00`–`0.80`) filtering.
+- Supports both **CPU** and **GPU (Metal)** accelerators with compiled Metal shader caching in the
+  app `Caches` directory.
 
-### API in a nutshell
+![Semantic Retriever iOS Demo](semanticretriever.png?raw=true "Semantic Retriever iOS Demo")
 
-```swift
-let options = UniversalEmbedderOptions()
-options.baseOptions.modelAssetPath = modelPath
-options.textDelegate = .GPU    // per-modality accelerators
-options.visionDelegate = .GPU
-options.l2Normalize = true
-let embedder = try UniversalEmbedder(options: options)
+The model (~370 MB) is downloaded automatically during the Xcode build via
+`RunScripts/download_models.sh` with SHA-256 verification. Shared SwiftUI components and test
+helpers live in [`ios-common/`](../../../ios-common).
 
-let store = SqliteVectorStore(
-  databasePath: databasePath,
-  embeddingDimension: MPPSemanticRetrieverDefaultEmbeddingDimension)
-let components = try SemanticRetrieverComponents(
-  vectorStore: store, chunker: nil, providers: [embedder])
-let retriever = try SemanticRetriever(components: components)
+## Architecture
 
-try retriever.insertImage(withId: "red_apple", filePath: path)
-let results = try retriever.retrieve(withText: "a piece of fruit", topK: 5)
-```
+The sample follows the uniform 4-file SwiftUI + Swift 6 architecture designed for both standalone
+execution and shared validation harnesses:
 
-`insertDocument(withId:text:)`, `insertAudio(withId:filePath:)` and
-`insertContent(withId:parts:)` round out the API for text, audio and mixed multimodal records.
+- `SemanticRetriever/SemanticRetrieverApp.swift` — minimal `@main` SwiftUI entry point
+- `SemanticRetriever/SemanticRetrieverView.swift` — SwiftUI interface, PhotosPicker / Add Note /
+  Library management sheets, and Settings sheet accepting an injectable
+  `SemanticRetrieverViewModel`
+- `SemanticRetriever/SemanticRetrieverViewModel.swift` — `@Observable @MainActor` state container
+  exposing awaitable operations (`loadRetriever()`, `configure(...)`, `indexImage(...)`,
+  `indexTextDocument(...)`, `indexBundledSamples()`, `deleteRecord(...)`, `clearIndex()`,
+  `search(...)`)
+- `SemanticRetriever/SemanticRetrieverHelper.swift` — Swift `actor` wrapping
+  `MediaPipeTasksRetrieval.SemanticRetriever`, `UniversalEmbedder`, and `SqliteVectorStore` off the
+  main thread
 
-### CPU vs GPU
-
-The card at the top has a GPU switch. The accelerator is baked into the engine, so flipping it
-rebuilds the embedder and reopens the store. Use a physical device to see the GPU path: the
-simulator has no Metal accelerator for LiteRT and silently falls back to XNNPack on the CPU.
-
-## Build the demo using Xcode
+## Build and run
 
 ### Prerequisites
 
-*   Xcode 14.1 or later.
+- **Xcode 16 or newer** (iOS 18.0+ deployment target).
+- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
 
-*   A physical iOS device running iOS 15.0 or later (recommended), or the iOS simulator.
+### Building from Xcode
 
-The MediaPipe dependency is resolved with Swift Package Manager from
-`https://github.com/google-ai-edge/mediapipe`.
-`MediaPipeTasksRetrieval` requires MediaPipe 1.1.0 or newer.
+1. Open `examples/semantic_retriever/ios/SemanticRetriever.xcodeproj` in Xcode.
+2. Wait for Swift Package Manager to resolve `MediaPipeTasksRetrieval` and the local `ios-common`
+   package.
+3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
+   `embeddinggemma-2-text-vision-440m.litertlm` on the first build.
 
-### Model
+### Building and testing from the command line
 
-The app uses the EmbeddingGemma V2 LiteRT-LM model at:
+```bash
+cd examples/semantic_retriever/ios
 
+# Download and verify model SHA-256 checksum
+./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on an iOS Simulator
+xcodebuild test \
+  -project SemanticRetriever.xcodeproj \
+  -scheme SemanticRetriever \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro Max" \
+  CODE_SIGNING_ALLOWED=NO
+
+# Build for generic iOS device (CI check)
+xcodebuild build \
+  -project SemanticRetriever.xcodeproj \
+  -scheme SemanticRetriever \
+  -destination "generic/platform=iOS" \
+  CODE_SIGNING_ALLOWED=NO
 ```
-SemanticRetriever/embeddinggemma-2-text-vision-440m.litertlm
-```
-
-The model (~370 MB) is downloaded automatically by `RunScripts/download_models.sh` when you build
-the app in Xcode. The first build and launch take a while.
-
-### Building
-
-*   Open `SemanticRetriever.xcodeproj` in Xcode and let it resolve the Swift package.
-
-*   Select your device or a simulator and press Run.
-
-### Using the app
-
-1.  Wait for the status line to read *Ready on CPU · store is empty*.
-2.  Tap **Index 10 sample images** and wait for the progress bar to complete.
-3.  Type a query, or tap one of the suggestion chips, to retrieve the closest images ranked by
-    cosine similarity.
-
-### Related samples
-
-*   `examples/universal_embedder` uses the same embedder directly, without a vector store, to
-    compare any two inputs.

@@ -13,136 +13,547 @@
 // limitations under the License.
 
 import Foundation
-import QuartzCore
-import MediaPipeTasksRetrieval
+import MediaPipeSampleUI
+@preconcurrency private import MediaPipeTasksRetrieval
 
-/// Owns the embedding engine and the vector store backing the search index.
+/// Hardware execution delegate supported by `UniversalEmbedder` inside `SemanticRetriever`.
+public enum SemanticRetrieverDelegateOption: String, CaseIterable, Identifiable, Sendable {
+  case cpu = "CPU"
+  case gpu = "GPU"
+
+  public var id: String { rawValue }
+
+  public var displayName: String {
+    switch self {
+    case .cpu: return "CPU"
+    case .gpu: return "GPU (Metal)"
+    }
+  }
+
+  public var shortName: String { rawValue }
+
+  fileprivate var mediaPipeDelegate: Delegate {
+    switch self {
+    case .cpu: return .CPU
+    case .gpu: return .GPU
+    }
+  }
+}
+
+/// Summary of an image or text note currently indexed in the vector store.
+public struct IndexedRecordSummary: Identifiable, Equatable, Sendable {
+  public var id: String { recordId }
+
+  public let recordId: String
+  public let displayTitle: String
+  public let isImage: Bool
+  public let textPreview: String?
+  public let imageData: Data?
+  public let sourceTag: String
+
+  public init(
+    recordId: String,
+    displayTitle: String,
+    isImage: Bool,
+    textPreview: String? = nil,
+    imageData: Data? = nil,
+    sourceTag: String
+  ) {
+    self.recordId = recordId
+    self.displayTitle = displayTitle
+    self.isImage = isImage
+    self.textPreview = textPreview
+    self.imageData = imageData
+    self.sourceTag = sourceTag
+  }
+}
+
+/// Single ranked match returned by semantic retrieval.
+public struct SearchResultItem: Identifiable, Equatable, Sendable {
+  public var id: String { recordId }
+
+  public let recordId: String
+  public let displayTitle: String
+  public let score: Double
+  public let isImage: Bool
+  public let textPreview: String?
+  public let imageData: Data?
+  public let sourceTag: String
+
+  public init(
+    recordId: String,
+    displayTitle: String,
+    score: Double,
+    isImage: Bool,
+    textPreview: String? = nil,
+    imageData: Data? = nil,
+    sourceTag: String
+  ) {
+    self.recordId = recordId
+    self.displayTitle = displayTitle
+    self.score = score
+    self.isImage = isImage
+    self.textPreview = textPreview
+    self.imageData = imageData
+    self.sourceTag = sourceTag
+  }
+}
+
+/// Complete output of a semantic retrieval query including latency telemetry.
+public struct SemanticRetrieverSearchResult: Equatable, Sendable {
+  public let query: String
+  public let items: [SearchResultItem]
+  public let inferenceTimeMs: Double
+  public let indexedCount: Int
+
+  public init(
+    query: String,
+    items: [SearchResultItem],
+    inferenceTimeMs: Double,
+    indexedCount: Int
+  ) {
+    self.query = query
+    self.items = items
+    self.inferenceTimeMs = inferenceTimeMs
+    self.indexedCount = indexedCount
+  }
+}
+
+/// Errors surfaced by ``SemanticRetrieverHelper``.
+public enum SemanticRetrieverError: LocalizedError, Equatable, Sendable {
+  case gpuUnsupported(String)
+  case initializationFailed(String)
+  case indexingFailed(String)
+  case searchFailed(String)
+  case invalidInput(String)
+  case notInitialized
+
+  public var isGpuError: Bool {
+    if case .gpuUnsupported = self { return true }
+    return false
+  }
+
+  public var errorDescription: String? {
+    switch self {
+    case .gpuUnsupported(let message):
+      return message
+    case .initializationFailed(let message):
+      return message
+    case .indexingFailed(let message):
+      return message
+    case .searchFailed(let message):
+      return message
+    case .invalidInput(let message):
+      return message
+    case .notInitialized:
+      return "Semantic Retriever is not initialized."
+    }
+  }
+}
+
+/// Thread-safe actor wrapper around `MediaPipeTasksRetrieval.SemanticRetriever`,
+/// `UniversalEmbedder`, and `SqliteVectorStore`.
 ///
-/// The `UniversalEmbedder` wraps a ~470 MB LiteRT model, so it is created exactly once and kept
-/// alive for the lifetime of the helper. Reopening the store only swaps the cheap
-/// `SemanticRetriever` / `SqliteVectorStore` pair on top of that same embedder — tearing the engine
-/// down and standing a second one up would either fail to mmap the model file or leave callers
-/// holding a released engine.
-///
-/// This class is not thread safe: callers must serialize access (see the serial queue in
-/// `ViewController`).
-final class SemanticRetrieverHelper {
+/// Runs model loading, multimodal indexing, and nearest-neighbor retrieval off the main actor,
+/// stores LiteRT-LM compiled caches inside a writable `Caches` subdirectory, and surfaces explicit
+/// delegate errors without silently falling back from GPU to CPU.
+public actor SemanticRetrieverHelper {
+  public static let modelResourceName = "embeddinggemma-2-text-vision-440m"
+  public static let modelFileExtension = "litertlm"
+  public static let modelAssetFilename = "\(modelResourceName).\(modelFileExtension)"
+  public static let modelDisplayName = "Gemma 2 440M"
+  public static let modelFullName = "EmbeddingGemma 2 (440M)"
+  public static let embeddingDimensions = 768
 
-  /// Name of the EmbeddingGemma V2 model bundled with the app.
-  static let modelName = "embeddinggemma-2-text-vision-440m"
-  static let modelExtension = "litertlm"
-
-  private static let databaseName = "semantic_db.sqlite"
+  private let locator: SampleModelLocator
+  private let cacheDirectoryURL: URL
+  private let databaseURL: URL
+  private let ownsDatabaseFile: Bool
 
   private var universalEmbedder: UniversalEmbedder?
   private var semanticRetriever: SemanticRetriever?
-  private var currentlyOnGPU = false
+  private var recordCatalog: [String: IndexedRecordSummary] = [:]
 
-  /// True once a vector store has been opened and the helper can accept work.
-  var isReady: Bool { semanticRetriever != nil }
+  public init(
+    locator: SampleModelLocator = SampleModelLocator(),
+    cacheDirectoryURL: URL? = nil,
+    databaseURL: URL? = nil
+  ) {
+    self.locator = locator
 
-  /// Absolute path of the SQLite file the vector store writes to.
-  let databasePath: String = {
-    let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    return documents.appendingPathComponent(SemanticRetrieverHelper.databaseName).path
-  }()
+    let cachesRoot =
+      FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+      ?? FileManager.default.temporaryDirectory
 
-  /// Loads the embedding model. Safe to call repeatedly; the engine is only built the first time,
-  /// or rebuilt when the requested accelerator changed.
-  func prepareEmbedder(useGPU: Bool) throws {
-    if universalEmbedder != nil && currentlyOnGPU == useGPU { return }
+    let resolvedCacheURL =
+      cacheDirectoryURL
+      ?? cachesRoot.appendingPathComponent(
+        "MediaPipeSemanticRetrieverCache",
+        isDirectory: true
+      )
+    self.cacheDirectoryURL = resolvedCacheURL
 
-    // The accelerator is baked into the engine, so changing it means rebuilding it. Drop the
-    // retriever first: it holds on to the provider we are about to release.
+    if let databaseURL {
+      self.databaseURL = databaseURL
+      self.ownsDatabaseFile = false
+    } else {
+      self.databaseURL = resolvedCacheURL.appendingPathComponent(
+        "semantic_index_\(UUID().uuidString).sqlite"
+      )
+      self.ownsDatabaseFile = true
+    }
+  }
+
+  /// Loads or reloads `UniversalEmbedder`, `SqliteVectorStore`, and `SemanticRetriever` on the
+  /// requested hardware delegate. Starts from a clean vector store and returns the elapsed load
+  /// duration in milliseconds.
+  public func load(
+    delegate: SemanticRetrieverDelegateOption = .cpu
+  ) throws -> Double {
+    // Release the retriever before releasing the embedder provider it references.
     semanticRetriever = nil
     universalEmbedder = nil
+    recordCatalog.removeAll()
 
-    guard
-      let modelPath = Bundle.main.path(
-        forResource: Self.modelName, ofType: Self.modelExtension)
-    else {
-      throw HelperError.modelNotFound
+    let modelURL: URL
+    do {
+      modelURL = try locator.locate(
+        resourceName: Self.modelResourceName,
+        fileExtension: Self.modelFileExtension
+      )
+    } catch {
+      throw SemanticRetrieverError.initializationFailed(error.localizedDescription)
+    }
+
+    do {
+      try FileManager.default.createDirectory(
+        at: cacheDirectoryURL,
+        withIntermediateDirectories: true
+      )
+      try FileManager.default.createDirectory(
+        at: databaseURL.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+      )
+    } catch {
+      throw SemanticRetrieverError.initializationFailed(
+        "Unable to prepare retriever cache directory: \(error.localizedDescription)"
+      )
     }
 
     let options = UniversalEmbedderOptions()
-    options.baseOptions.modelAssetPath = modelPath
-    // Delegates are per-modality: the text tower encodes queries, the vision tower encodes images.
-    // Both are pushed onto the same accelerator here.
-    let delegate: Delegate = useGPU ? .GPU : .CPU
-    options.textDelegate = delegate
-    options.visionDelegate = delegate
-    options.cacheDirectory =
-      FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].path
-    // Embeddings are unit length, so a dot product is the cosine similarity.
+    options.baseOptions.modelAssetPath = modelURL.path
+    options.baseOptions.delegate = delegate.mediaPipeDelegate
+    options.textDelegate = delegate.mediaPipeDelegate
+    options.visionDelegate = delegate.mediaPipeDelegate
     options.l2Normalize = true
+    options.cacheDirectory = cacheDirectoryURL.path
 
-    let startedAt = CACurrentMediaTime()
-    universalEmbedder = try UniversalEmbedder(options: options)
-    currentlyOnGPU = useGPU
-    print(
-      String(
-        format: "Embedding engine ready on %@ in %.0fms", useGPU ? "GPU" : "CPU",
-        (CACurrentMediaTime() - startedAt) * 1000))
-  }
-
-  /// Closes the previous store (if any) and opens a SQLite backed one, reusing the already loaded
-  /// embedding engine.
-  func openStore() throws {
-    guard let embedder = universalEmbedder else {
-      throw HelperError.embedderNotPrepared
+    let start = ContinuousClock.now
+    let embedder: UniversalEmbedder
+    do {
+      embedder = try UniversalEmbedder(options: options)
+    } catch {
+      if delegate == .gpu {
+        throw SemanticRetrieverError.gpuUnsupported(error.localizedDescription)
+      }
+      throw SemanticRetrieverError.initializationFailed(error.localizedDescription)
     }
 
-    // Releasing the retriever also releases the vector store it was built with, and leaves the
-    // embedder untouched — which is exactly what we want here.
-    semanticRetriever = nil
+    let retriever: SemanticRetriever
+    do {
+      let vectorStore = SqliteVectorStore(
+        databasePath: databaseURL.path,
+        embeddingDimension: MPPSemanticRetrieverDefaultEmbeddingDimension
+      )
+      let components = try SemanticRetrieverComponents(
+        vectorStore: vectorStore,
+        chunker: nil,
+        providers: [embedder]
+      )
+      retriever = try SemanticRetriever(components: components)
+      try retriever.deleteAllRecords()
+    } catch {
+      throw SemanticRetrieverError.initializationFailed(error.localizedDescription)
+    }
 
-    let vectorStore = SqliteVectorStore(
-      databasePath: databasePath,
-      embeddingDimension: MPPSemanticRetrieverDefaultEmbeddingDimension)
-    let components = try SemanticRetrieverComponents(
-      vectorStore: vectorStore, chunker: nil, providers: [embedder])
-
-    semanticRetriever = try SemanticRetriever(components: components)
-    print("Opened SQLite vector store at \(databasePath).")
+    universalEmbedder = embedder
+    semanticRetriever = retriever
+    return Self.elapsedMilliseconds(since: start)
   }
 
-  /// Empties the open store. Used to reset state on launch, which is safer than deleting the
-  /// database file out from under a live store.
-  func clear() throws {
-    try semanticRetriever?.deleteAllRecords()
+  /// Indexes raw encoded image bytes (JPEG/PNG) using `ImagePart(data:)`.
+  @discardableResult
+  public func indexImage(
+    id: String,
+    data: Data,
+    displayTitle: String? = nil,
+    sourceTag: String = "Photo Library"
+  ) throws -> IndexedRecordSummary {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    let trimmedId = id.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedId.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Record ID cannot be empty.")
+    }
+    guard !data.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Image data is empty.")
+    }
+
+    let resolvedTitle = displayTitle ?? Self.friendlyTitle(for: trimmedId)
+    let metadata: [String: String] = [
+      "kind": "image",
+      "title": resolvedTitle,
+      "source": sourceTag,
+    ]
+
+    do {
+      let part = ImagePart(data: data)
+      try semanticRetriever.insertContent(withId: trimmedId, parts: [part], metadata: metadata)
+    } catch {
+      throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
+    }
+
+    let summary = IndexedRecordSummary(
+      recordId: trimmedId,
+      displayTitle: resolvedTitle,
+      isImage: true,
+      textPreview: nil,
+      imageData: data,
+      sourceTag: sourceTag
+    )
+    recordCatalog[trimmedId] = summary
+    return summary
   }
 
-  func embedImage(id: String, path: String) throws {
-    guard let semanticRetriever else { throw HelperError.storeNotOpen }
-    try semanticRetriever.insertImage(withId: id, filePath: path)
+  /// Indexes an image file on disk via `insertImage(withId:filePath:metadata:)`.
+  @discardableResult
+  public func indexImage(
+    id: String,
+    url: URL,
+    displayTitle: String? = nil,
+    sourceTag: String = "Sample Photo"
+  ) throws -> IndexedRecordSummary {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    let trimmedId = id.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedId.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Record ID cannot be empty.")
+    }
+
+    let imageData: Data
+    do {
+      imageData = try Data(contentsOf: url)
+    } catch {
+      throw SemanticRetrieverError.invalidInput(
+        "Unable to read image \(url.lastPathComponent): \(error.localizedDescription)"
+      )
+    }
+    guard !imageData.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Image file \(url.lastPathComponent) is empty.")
+    }
+
+    let resolvedTitle = displayTitle ?? Self.friendlyTitle(for: trimmedId)
+    let metadata: [String: String] = [
+      "kind": "image",
+      "title": resolvedTitle,
+      "source": sourceTag,
+    ]
+
+    do {
+      try semanticRetriever.insertImage(withId: trimmedId, filePath: url.path, metadata: metadata)
+    } catch {
+      throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
+    }
+
+    let summary = IndexedRecordSummary(
+      recordId: trimmedId,
+      displayTitle: resolvedTitle,
+      isImage: true,
+      textPreview: nil,
+      imageData: imageData,
+      sourceTag: sourceTag
+    )
+    recordCatalog[trimmedId] = summary
+    return summary
   }
 
-  func searchImages(query: String, limit: Int = 5) throws -> [RetrievalResult] {
-    guard let semanticRetriever else { throw HelperError.storeNotOpen }
-    return try semanticRetriever.retrieve(withText: query, topK: limit)
+  /// Indexes a plain-text document via `insertDocument(withId:text:metadata:)`.
+  @discardableResult
+  public func indexTextDocument(
+    id: String,
+    text: String,
+    displayTitle: String? = nil,
+    sourceTag: String = "Text Note"
+  ) throws -> IndexedRecordSummary {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    let trimmedId = id.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedId.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Document ID cannot be empty.")
+    }
+    guard !trimmedText.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Document text cannot be empty.")
+    }
+
+    let resolvedTitle = displayTitle ?? Self.friendlyTitle(for: trimmedId)
+    let metadata: [String: String] = [
+      "kind": "text",
+      "title": resolvedTitle,
+      "source": sourceTag,
+      "preview": trimmedText,
+    ]
+
+    do {
+      try semanticRetriever.insertDocument(withId: trimmedId, text: trimmedText, metadata: metadata)
+    } catch {
+      throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
+    }
+
+    let summary = IndexedRecordSummary(
+      recordId: trimmedId,
+      displayTitle: resolvedTitle,
+      isImage: false,
+      textPreview: trimmedText,
+      imageData: nil,
+      sourceTag: sourceTag
+    )
+    recordCatalog[trimmedId] = summary
+    return summary
   }
 
-  func close() {
+  /// Removes a single record from the vector store.
+  public func deleteRecord(id: String) throws {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    do {
+      try semanticRetriever.delete(withIds: [id])
+      recordCatalog.removeValue(forKey: id)
+    } catch {
+      throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
+    }
+  }
+
+  /// Empties all records from the active vector store.
+  public func clearIndex() throws {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    do {
+      try semanticRetriever.deleteAllRecords()
+      recordCatalog.removeAll()
+    } catch {
+      throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
+    }
+  }
+
+  /// Returns all unique top-level record IDs currently stored in the vector store.
+  public func allRecordIds() throws -> [String] {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    do {
+      return try semanticRetriever.getAllRecordIds()
+    } catch {
+      throw SemanticRetrieverError.searchFailed(error.localizedDescription)
+    }
+  }
+
+  /// Retrieves up to `limit` nearest records matching `query`, filtered by `minSimilarity`.
+  public func search(
+    query: String,
+    limit: Int = 3,
+    minSimilarity: Double = 0.0
+  ) throws -> SemanticRetrieverSearchResult {
+    guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
+    let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedQuery.isEmpty else {
+      throw SemanticRetrieverError.invalidInput("Search query cannot be empty.")
+    }
+
+    let effectiveLimit = max(1, limit)
+    let start = ContinuousClock.now
+    let rawResults: [RetrievalResult]
+    do {
+      rawResults = try semanticRetriever.retrieve(withText: trimmedQuery, limit: effectiveLimit)
+    } catch {
+      throw SemanticRetrieverError.searchFailed(error.localizedDescription)
+    }
+    let elapsedMs = Self.elapsedMilliseconds(since: start)
+
+    let filtered = rawResults
+      .filter { $0.score >= minSimilarity }
+      .sorted { $0.score > $1.score }
+
+    let items: [SearchResultItem] = filtered.map { result in
+      let recordId = result.id
+      if let cached = recordCatalog[recordId] {
+        return SearchResultItem(
+          recordId: recordId,
+          displayTitle: cached.displayTitle,
+          score: result.score,
+          isImage: cached.isImage,
+          textPreview: cached.textPreview,
+          imageData: cached.imageData,
+          sourceTag: cached.sourceTag
+        )
+      }
+
+      let meta = result.metadata
+      let textFromParts = result.content.compactMap { ($0 as? TextPart)?.text }.joined(separator: " ")
+      let isImage = meta["kind"] == "image"
+        || result.content.contains(where: { $0 is ImagePart })
+      let textPreview: String? =
+        isImage
+        ? nil
+        : (meta["preview"] ?? (textFromParts.isEmpty ? nil : textFromParts))
+      return SearchResultItem(
+        recordId: recordId,
+        displayTitle: meta["title"] ?? Self.friendlyTitle(for: recordId),
+        score: result.score,
+        isImage: isImage,
+        textPreview: textPreview,
+        imageData: nil,
+        sourceTag: meta["source"] ?? (isImage ? "Photo" : "Text Note")
+      )
+    }
+
+    let indexedCount = (try? semanticRetriever.getAllRecordIds().count) ?? recordCatalog.count
+    return SemanticRetrieverSearchResult(
+      query: trimmedQuery,
+      items: items,
+      inferenceTimeMs: elapsedMs,
+      indexedCount: indexedCount
+    )
+  }
+
+  /// Releases the retriever and embedder cleanly, removing temporary per-instance SQLite files.
+  public func close() {
     semanticRetriever = nil
     universalEmbedder = nil
+    recordCatalog.removeAll()
+    if ownsDatabaseFile {
+      Self.removeDatabaseFiles(at: databaseURL)
+    }
   }
 
-  enum HelperError: LocalizedError {
-    case modelNotFound
-    case embedderNotPrepared
-    case storeNotOpen
-
-    var errorDescription: String? {
-      switch self {
-      case .modelNotFound:
-        return
-          "\(SemanticRetrieverHelper.modelName).\(SemanticRetrieverHelper.modelExtension) is "
-          + "missing from the app bundle."
-      case .embedderNotPrepared:
-        return "prepareEmbedder(useGPU:) must be called before openStore()."
-      case .storeNotOpen:
-        return "No vector store is open."
-      }
+  private static func removeDatabaseFiles(at url: URL) {
+    let fm = FileManager.default
+    let candidates = [
+      url.path,
+      url.path + "-wal",
+      url.path + "-shm",
+      url.path + "-journal",
+    ]
+    for path in candidates where fm.fileExists(atPath: path) {
+      try? fm.removeItem(atPath: path)
     }
+  }
+
+  private static func friendlyTitle(for recordId: String) -> String {
+    let withoutExt = (recordId as NSString).deletingPathExtension
+    let candidate = withoutExt.isEmpty ? recordId : withoutExt
+    return candidate
+      .replacingOccurrences(of: "_", with: " ")
+      .replacingOccurrences(of: "-", with: " ")
+      .capitalized
+  }
+
+  private static func elapsedMilliseconds(since start: ContinuousClock.Instant) -> Double {
+    let duration = start.duration(to: .now)
+    return Double(duration.components.seconds) * 1_000.0
+      + Double(duration.components.attoseconds) / 1e15
   }
 }
