@@ -121,6 +121,7 @@ public struct UniversalEmbedderView: View {
         slot: $viewModel.slotA,
         thumbnailProvider: { viewModel.thumbnail(for: $0) },
         displayImage: viewModel.displayImage(for: viewModel.slotA),
+        onSelectModality: { viewModel.setSlotAModality($0) },
         onSelectSample: { viewModel.selectSlotASamplePhoto($0) },
         onPickedImageData: { _ = viewModel.setSlotACustomImageData($0) }
       )
@@ -133,6 +134,7 @@ public struct UniversalEmbedderView: View {
         slot: $viewModel.slotB,
         thumbnailProvider: { viewModel.thumbnail(for: $0) },
         displayImage: viewModel.displayImage(for: viewModel.slotB),
+        onSelectModality: { viewModel.setSlotBModality($0) },
         onSelectSample: { viewModel.selectSlotBSamplePhoto($0) },
         onPickedImageData: { _ = viewModel.setSlotBCustomImageData($0) }
       )
@@ -191,6 +193,7 @@ private struct MultimodalSlotCard: View {
   @Binding var slot: EmbedderSlotState
   let thumbnailProvider: (BundledSamplePhoto) -> UIImage?
   let displayImage: UIImage?
+  let onSelectModality: (UniversalEmbedderModality) -> Void
   let onSelectSample: (BundledSamplePhoto) -> Void
   let onPickedImageData: (Data) -> Void
 
@@ -248,7 +251,7 @@ private struct MultimodalSlotCard: View {
         Button {
           if slot.modality != mode {
             isTextFocused = false
-            slot.modality = mode
+            onSelectModality(mode)
           }
         } label: {
           HStack(spacing: 4) {

@@ -220,7 +220,7 @@ public struct MultimodalPairPreset: Identifiable, Equatable, Sendable {
 public final class UniversalEmbedderViewModel {
   public var slotA: EmbedderSlotState {
     didSet {
-      if oldValue != slotA {
+      if oldValue != slotA, !autoCompareOnChanges {
         result = nil
       }
     }
@@ -228,7 +228,7 @@ public final class UniversalEmbedderViewModel {
 
   public var slotB: EmbedderSlotState {
     didSet {
-      if oldValue != slotB {
+      if oldValue != slotB, !autoCompareOnChanges {
         result = nil
       }
     }
@@ -249,6 +249,7 @@ public final class UniversalEmbedderViewModel {
   private let helper: UniversalEmbedderHelper
   private let resourceBundle: Bundle
   private let autoCompareOnInitialLoad: Bool
+  private let autoCompareOnChanges: Bool
   private var hasCompletedInitialComparison: Bool = false
   private var activeTask: Task<Void, Never>?
   private var generation: UInt64 = 0
@@ -299,7 +300,8 @@ public final class UniversalEmbedderViewModel {
     locator: SampleModelLocator = SampleModelLocator(),
     resourceBundle: Bundle = .main,
     autoLoad: Bool = true,
-    autoCompareOnInitialLoad: Bool = false
+    autoCompareOnInitialLoad: Bool = false,
+    autoCompareOnChanges: Bool? = nil
   ) {
     let initialPreset = MultimodalPairPreset.defaults[0]
     self.slotA = initialPreset.firstSlot
@@ -310,6 +312,7 @@ public final class UniversalEmbedderViewModel {
     self.helper = UniversalEmbedderHelper(locator: locator)
     self.resourceBundle = resourceBundle
     self.autoCompareOnInitialLoad = autoCompareOnInitialLoad
+    self.autoCompareOnChanges = autoCompareOnChanges ?? autoCompareOnInitialLoad
 
     if autoLoad {
       scheduleReload()
@@ -321,8 +324,11 @@ public final class UniversalEmbedderViewModel {
   public func applyPreset(_ preset: MultimodalPairPreset) {
     slotA = preset.firstSlot
     slotB = preset.secondSlot
-    result = nil
+    if !autoCompareOnChanges {
+      result = nil
+    }
     errorMessage = nil
+    scheduleAutoCompare()
   }
 
   public func setSlotA(_ slot: EmbedderSlotState) {
@@ -336,11 +342,13 @@ public final class UniversalEmbedderViewModel {
   public func setSlotAModality(_ modality: UniversalEmbedderModality) {
     guard slotA.modality != modality else { return }
     slotA.modality = modality
+    scheduleAutoCompare()
   }
 
   public func setSlotBModality(_ modality: UniversalEmbedderModality) {
     guard slotB.modality != modality else { return }
     slotB.modality = modality
+    scheduleAutoCompare()
   }
 
   public func selectSlotASamplePhoto(_ photo: BundledSamplePhoto) {
@@ -348,6 +356,7 @@ public final class UniversalEmbedderViewModel {
     slotA.samplePhoto = photo
     slotA.customImageData = nil
     slotA.customImageLabel = nil
+    scheduleAutoCompare()
   }
 
   public func selectSlotBSamplePhoto(_ photo: BundledSamplePhoto) {
@@ -355,6 +364,7 @@ public final class UniversalEmbedderViewModel {
     slotB.samplePhoto = photo
     slotB.customImageData = nil
     slotB.customImageLabel = nil
+    scheduleAutoCompare()
   }
 
   @discardableResult
@@ -367,6 +377,7 @@ public final class UniversalEmbedderViewModel {
     slotA.customImageData = normalized
     slotA.customImageLabel = label
     errorMessage = nil
+    scheduleAutoCompare()
     return true
   }
 
@@ -380,6 +391,7 @@ public final class UniversalEmbedderViewModel {
     slotB.customImageData = normalized
     slotB.customImageLabel = label
     errorMessage = nil
+    scheduleAutoCompare()
     return true
   }
 
@@ -387,7 +399,10 @@ public final class UniversalEmbedderViewModel {
     let previousA = slotA
     slotA = slotB
     slotB = previousA
-    result = nil
+    if !autoCompareOnChanges {
+      result = nil
+    }
+    scheduleAutoCompare()
   }
 
   public func selectDelegate(_ delegate: UniversalEmbedderDelegateOption) {
@@ -505,23 +520,24 @@ public final class UniversalEmbedderViewModel {
 
   /// Runs similarity comparison on the current `slotA` and `slotB` and awaits completion.
   @discardableResult
-  public func compare() async -> UniversalEmbedderComparisonResult? {
-    guard canCompare,
+  public func compare(allowSuperseding: Bool = false) async -> UniversalEmbedderComparisonResult? {
+    guard isReady, !isModelLoading, (allowSuperseding || !isComparing),
       let firstInput = slotA.resolvedInput(in: resourceBundle),
       let secondInput = slotB.resolvedInput(in: resourceBundle)
     else {
       return nil
     }
-    return await compare(firstInput, secondInput)
+    return await compare(firstInput, secondInput, allowSuperseding: allowSuperseding)
   }
 
   /// Runs similarity comparison on explicit multimodal inputs and awaits completion.
   @discardableResult
   public func compare(
     _ firstInput: UniversalEmbedderInput,
-    _ secondInput: UniversalEmbedderInput
+    _ secondInput: UniversalEmbedderInput,
+    allowSuperseding: Bool = false
   ) async -> UniversalEmbedderComparisonResult? {
-    guard !isBusy, isReady else { return nil }
+    guard isReady, !isModelLoading, (allowSuperseding || !isComparing) else { return nil }
     generation &+= 1
     let currentGen = generation
 
@@ -530,6 +546,10 @@ public final class UniversalEmbedderViewModel {
     isGpuError = false
 
     do {
+      guard !Task.isCancelled else {
+        if generation == currentGen { isComparing = false }
+        return nil
+      }
       let comparison = try await helper.compare(firstInput, secondInput)
       guard generation == currentGen else { return nil }
       isComparing = false
@@ -552,14 +572,31 @@ public final class UniversalEmbedderViewModel {
 
   // MARK: - Helpers
 
+  private func scheduleAutoCompare() {
+    guard autoCompareOnChanges, isReady, !isModelLoading else { return }
+    guard
+      slotA.resolvedInput(in: resourceBundle) != nil,
+      slotB.resolvedInput(in: resourceBundle) != nil
+    else {
+      return
+    }
+    activeTask?.cancel()
+    activeTask = Task { [weak self] in
+      await self?.compare(allowSuperseding: true)
+    }
+  }
+
   private func scheduleReload() {
     activeTask?.cancel()
     activeTask = Task { [weak self] in
       guard let self else { return }
       let loaded = await self.loadEmbedder()
-      if loaded && self.autoCompareOnInitialLoad && !self.hasCompletedInitialComparison {
+      let shouldAutoCompare =
+        self.autoCompareOnChanges
+        || (self.autoCompareOnInitialLoad && !self.hasCompletedInitialComparison)
+      if loaded && shouldAutoCompare {
         self.hasCompletedInitialComparison = true
-        _ = await self.compare()
+        _ = await self.compare(allowSuperseding: true)
       }
     }
   }

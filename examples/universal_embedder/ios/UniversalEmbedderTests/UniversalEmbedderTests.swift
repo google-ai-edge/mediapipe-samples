@@ -322,4 +322,50 @@ final class UniversalEmbedderTests: XCTestCase {
       "Expected GPU cat match (\(catMatch.similarity)) to beat mismatch (\(catMismatch.similarity)) by >= 0.05"
     )
   }
+
+  @MainActor
+  func testAutoCompareTriggersImmediatelyOnSamplePhotoSelection() async throws {
+    let viewModel = UniversalEmbedderViewModel(
+      autoLoad: false,
+      autoCompareOnInitialLoad: false,
+      autoCompareOnChanges: true
+    )
+    let loaded = await viewModel.loadEmbedder()
+    XCTAssertTrue(loaded, "Expected model to load: \(viewModel.errorMessage ?? "")")
+    XCTAssertNil(viewModel.result)
+
+    // Clicking a sample image immediately triggers comparison without tapping Compare.
+    viewModel.selectSlotBSamplePhoto(.coffeeMug)
+
+    let deadline = ContinuousClock.now + .seconds(15)
+    while viewModel.result == nil || viewModel.isComparing {
+      if ContinuousClock.now >= deadline {
+        XCTFail("Timed out waiting for automatic comparison after selecting sample photo")
+        return
+      }
+      try? await Task.sleep(nanoseconds: 50_000_000)
+    }
+
+    let firstResult = try XCTUnwrap(viewModel.result)
+    XCTAssertEqual(firstResult.secondModality, .image)
+    XCTAssertNil(viewModel.errorMessage)
+
+    // Selecting a different sample photo updates the similarity automatically.
+    viewModel.selectSlotBSamplePhoto(.cuteCat)
+    let secondDeadline = ContinuousClock.now + .seconds(15)
+    while viewModel.result == firstResult || viewModel.isComparing {
+      if ContinuousClock.now >= secondDeadline {
+        XCTFail("Timed out waiting for updated similarity after switching sample photo")
+        return
+      }
+      try? await Task.sleep(nanoseconds: 50_000_000)
+    }
+
+    let secondResult = try XCTUnwrap(viewModel.result)
+    XCTAssertGreaterThan(
+      secondResult.similarity,
+      firstResult.similarity,
+      "Expected matching Cute Cat photo (\(secondResult.similarity)) to beat Coffee Mug (\(firstResult.similarity))"
+    )
+  }
 }
