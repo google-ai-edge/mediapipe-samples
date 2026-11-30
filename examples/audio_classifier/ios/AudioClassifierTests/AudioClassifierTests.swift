@@ -276,4 +276,48 @@ final class AudioClassifierTests: XCTestCase {
       )
     }
   }
+
+  func testStartAndStopLiveMicrophoneDoesNotCrash() async {
+    let helper = AudioClassifierHelper()
+    let eventBox = LiveEventCounter()
+
+    do {
+      try await helper.startLiveMicrophone(
+        model: .yamnet,
+        delegate: .cpu,
+        maxResults: 4,
+        scoreThreshold: 0.0,
+        overlap: .fifty
+      ) { event in
+        eventBox.record(event)
+      }
+      try? await Task.sleep(nanoseconds: 1_200_000_000)
+      await helper.stopLiveMicrophone()
+      print("Live microphone test succeeded; received \(eventBox.count) event(s).")
+    } catch let error as AudioClassifierError {
+      // On environments with no audio input hardware, microphone startup must fail cleanly
+      // with a typed Swift error rather than raising an uncatchable AVAudioEngine NSException.
+      print("Live microphone gracefully rejected: \(error.localizedDescription)")
+      await helper.stopLiveMicrophone()
+    } catch {
+      XCTFail("Unexpected non-AudioClassifierError from startLiveMicrophone: \(error)")
+    }
+  }
+}
+
+private final class LiveEventCounter: @unchecked Sendable {
+  private let lock = NSLock()
+  private var _count = 0
+
+  var count: Int {
+    lock.lock()
+    defer { lock.unlock() }
+    return _count
+  }
+
+  func record(_ event: LiveAudioEvent) {
+    lock.lock()
+    _count += 1
+    lock.unlock()
+  }
 }

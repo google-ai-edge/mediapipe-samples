@@ -528,6 +528,45 @@ public actor AudioClassifierHelper {
     )
     let classifier = try createClassifier(config: config, streamDelegate: proxy)
 
+    #if os(iOS)
+    let session = AVAudioSession.sharedInstance()
+    do {
+      try session.setCategory(
+        .playAndRecord,
+        mode: .measurement,
+        options: [.defaultToSpeaker, .duckOthers]
+      )
+      try session.setActive(true, options: .notifyOthersOnDeactivation)
+    } catch {
+      try? classifier.close()
+      throw AudioClassifierError.microphoneFailed(
+        "Could not configure audio session: \(error.localizedDescription)"
+      )
+    }
+
+    guard session.isInputAvailable else {
+      try? classifier.close()
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
+      throw AudioClassifierError.microphoneFailed(
+        "No microphone input is available on this device."
+      )
+    }
+    #endif
+
+    // Verify the audio input format before invoking MPPAudioRecord.startRecording(), because
+    // AVAudioNode.installTap raises an uncatchable NSException if sampleRate or channelCount is 0.
+    let probeEngine = AVAudioEngine()
+    let probeFormat = probeEngine.inputNode.outputFormat(forBus: 0)
+    guard probeFormat.sampleRate > 0, probeFormat.channelCount > 0 else {
+      try? classifier.close()
+      #if os(iOS)
+      try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+      #endif
+      throw AudioClassifierError.microphoneFailed(
+        "Microphone audio input is unavailable (invalid hardware sample rate or channel count)."
+      )
+    }
+
     let sampleRate = model.expectedSampleRate
     let bufferLength = UInt(sampleRate * 2.0)
     let audioFormat = AudioDataFormat(channelCount: 1, sampleRate: sampleRate)
@@ -540,6 +579,9 @@ public actor AudioClassifierHelper {
       try audioRecord.startRecording()
     } catch {
       try? classifier.close()
+      #if os(iOS)
+      try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+      #endif
       throw AudioClassifierError.microphoneFailed(
         "Could not start microphone capture: \(error.localizedDescription)"
       )
@@ -576,9 +618,18 @@ public actor AudioClassifierHelper {
     livePollingTask?.cancel()
     livePollingTask = nil
 
+    let wasRecording = liveAudioRecord != nil
     if let record = liveAudioRecord {
       try? record.stop()
       liveAudioRecord = nil
+    }
+    if wasRecording {
+      #if os(iOS)
+      try? AVAudioSession.sharedInstance().setActive(
+        false,
+        options: .notifyOthersOnDeactivation
+      )
+      #endif
     }
     if let classifier = liveClassifier {
       try? classifier.close()
