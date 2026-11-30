@@ -187,18 +187,46 @@ public struct AudioClassifierView: View {
 
       waveformPlayerRow
 
-      MediaPipePrimaryButton(
-        title: "Classify Audio Clip",
-        busyTitle: viewModel.isModelLoading
-          ? "Loading Model…"
-          : (viewModel.clipRunningMode == .audioStream ? "Streaming Clip…" : "Classifying…"),
-        systemImage: "waveform.badge.magnifyingglass",
-        isBusy: viewModel.isBusy,
-        isEnabled: viewModel.canClassifyClip
-      ) {
-        viewModel.triggerClassifyCurrentClip()
+      if viewModel.isPlayingClip {
+        Button {
+          viewModel.togglePlayAndClassify()
+        } label: {
+          HStack(spacing: 8) {
+            Image(systemName: "stop.fill")
+              .font(.headline.weight(.semibold))
+            Text("Stop Playback")
+              .font(.headline.weight(.semibold))
+          }
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity)
+          .frame(minHeight: 48)
+          .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+              .fill(MediaPipePalette.statusError)
+          )
+          .shadow(
+            color: MediaPipePalette.statusError.opacity(0.28),
+            radius: 10,
+            x: 0,
+            y: 4
+          )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("classify_clip_button")
+      } else {
+        MediaPipePrimaryButton(
+          title: "Play & Classify",
+          busyTitle: viewModel.isModelLoading
+            ? "Loading Model…"
+            : (viewModel.clipRunningMode == .audioStream ? "Streaming Clip…" : "Classifying…"),
+          systemImage: "play.fill",
+          isBusy: viewModel.isBusy,
+          isEnabled: viewModel.canClassifyClip
+        ) {
+          viewModel.togglePlayAndClassify()
+        }
+        .accessibilityIdentifier("classify_clip_button")
       }
-      .accessibilityIdentifier("classify_clip_button")
     }
     .padding(14)
     .mediaPipeCard(cornerRadius: 20)
@@ -220,42 +248,19 @@ public struct AudioClassifierView: View {
   }
 
   private var waveformPlayerRow: some View {
-    HStack(spacing: 10) {
-      Button {
-        viewModel.togglePlayback()
-      } label: {
-        Image(systemName: viewModel.isPlayingClip ? "stop.fill" : "play.fill")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.white)
-          .frame(width: 38, height: 38)
-          .background(
-            Circle().fill(
-              viewModel.isPlayingClip
-                ? AnyShapeStyle(MediaPipePalette.statusError)
-                : AnyShapeStyle(MediaPipePalette.brandGradient)
-            )
-          )
+    WaveformTimelineView(
+      bars: viewModel.waveformBars,
+      windowCount: viewModel.clipResult?.windows.count ?? 0,
+      activeWindowIndex: viewModel.activeWindowIndex,
+      durationSeconds: Double(viewModel.activeClipDurationMs ?? 0) / 1000.0,
+      windowDurationSeconds: viewModel.selectedModel.windowDurationSeconds,
+      onSelectWindow: { index in
+        viewModel.selectWindow(index)
       }
-      .buttonStyle(.plain)
-      .disabled(viewModel.waveformBars.isEmpty || viewModel.isBusy)
-      .opacity(viewModel.waveformBars.isEmpty ? 0.45 : 1.0)
-      .accessibilityLabel(viewModel.isPlayingClip ? "Stop playback" : "Play audio clip")
-      .accessibilityIdentifier("play_clip_button")
-
-      WaveformTimelineView(
-        bars: viewModel.waveformBars,
-        windowCount: viewModel.clipResult?.windows.count ?? 0,
-        activeWindowIndex: viewModel.activeWindowIndex,
-        durationSeconds: Double(viewModel.activeClipDurationMs ?? 0) / 1000.0,
-        windowDurationSeconds: viewModel.selectedModel.windowDurationSeconds,
-        onSelectWindow: { index in
-          viewModel.selectWindow(index)
-        }
-      )
-      .frame(height: 36)
-    }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 8)
+    )
+    .frame(height: 40)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 10)
     .background(
       RoundedRectangle(cornerRadius: 14, style: .continuous)
         .fill(MediaPipePalette.recessedSurface)

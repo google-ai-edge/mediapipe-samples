@@ -243,6 +243,13 @@ public final class AudioClassifierViewModel {
   public func selectWindow(_ index: Int) {
     guard let count = clipResult?.windows.count, index >= 0, index < count else { return }
     activeWindowIndex = index
+    if isPlayingClip, let player = audioPlayer {
+      let targetTime = min(
+        Double(index) * selectedModel.windowDurationSeconds,
+        max(0, player.duration - 0.05)
+      )
+      player.currentTime = targetTime
+    }
   }
 
   public func selectClipRunningMode(_ mode: AudioClassifierRunningModeOption) {
@@ -321,6 +328,27 @@ public final class AudioClassifierViewModel {
     activeTask?.cancel()
     activeTask = Task { [weak self] in
       _ = await self?.classifyCurrentClip()
+    }
+  }
+
+  /// Classifies the selected audio clip and starts playback in sync with the classified windows,
+  /// or stops playback if the clip is already playing.
+  public func togglePlayAndClassify() {
+    if isPlayingClip {
+      stopPlayback()
+      return
+    }
+    guard canClassifyClip else { return }
+    activeTask?.cancel()
+    activeTask = Task { [weak self] in
+      guard let self else { return }
+      if let result = await self.classifyCurrentClip(),
+         !Task.isCancelled,
+         !result.windows.isEmpty
+      {
+        self.activeWindowIndex = 0
+        self.startPlayback()
+      }
     }
   }
 
