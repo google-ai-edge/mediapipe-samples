@@ -7,275 +7,233 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		947B5F741DBFCD1A5B29E8F4 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = E306F94B57A116134D1C761F /* MediaPipeTasksVision */; };
-		BF49F8F12BA81E6E0075959B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F8F02BA81E6E0075959B /* AppDelegate.swift */; };
-		BF49F8F82BA81E6E0075959B /* Base in Resources */ = {isa = PBXBuildFile; fileRef = BF49F8F72BA81E6E0075959B /* Base */; };
-		BF49F8FA2BA81E6F0075959B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF49F8F92BA81E6F0075959B /* Assets.xcassets */; };
-		BF49F8FD2BA81E6F0075959B /* Base in Resources */ = {isa = PBXBuildFile; fileRef = BF49F8FC2BA81E6F0075959B /* Base */; };
-		BF49F9082BA81E700075959B /* PoseLandmarkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9072BA81E700075959B /* PoseLandmarkerTests.swift */; };
-		BF49F9212BA81F730075959B /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9202BA81F730075959B /* SceneDelegate.swift */; };
-		BF49F92F2BA821B80075959B /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9222BA821B80075959B /* DefaultConstants.swift */; };
-		BF49F9302BA821B80075959B /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9232BA821B80075959B /* InferenceConfigurationManager.swift */; };
-		BF49F9312BA821B80075959B /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9252BA821B80075959B /* BottomSheetViewController.swift */; };
-		BF49F9322BA821B80075959B /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9262BA821B80075959B /* CameraViewController.swift */; };
-		BF49F9332BA821B80075959B /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9272BA821B80075959B /* MediaLibraryViewController.swift */; };
-		BF49F9342BA821B80075959B /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F9282BA821B80075959B /* RootViewController.swift */; };
-		BF49F9352BA821B80075959B /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F92A2BA821B80075959B /* CameraFeedService.swift */; };
-		BF49F9362BA821B80075959B /* PoseLandmarkerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F92B2BA821B80075959B /* PoseLandmarkerService.swift */; };
-		BF49F9372BA821B80075959B /* PoseOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF49F92D2BA821B80075959B /* PoseOverlay.swift */; };
-		BF49F9392BA824CC0075959B /* pose_landmarker_lite.task in Resources */ = {isa = PBXBuildFile; fileRef = BF49F9382BA824CC0075959B /* pose_landmarker_lite.task */; };
-		BF49F93C2BA834D50075959B /* pose_landmarker_heavy.task in Resources */ = {isa = PBXBuildFile; fileRef = BF49F93A2BA834D50075959B /* pose_landmarker_heavy.task */; };
-		BF49F93D2BA834D50075959B /* pose_landmarker_full.task in Resources */ = {isa = PBXBuildFile; fileRef = BF49F93B2BA834D50075959B /* pose_landmarker_full.task */; };
-		BFE134132BA930040092BF4E /* test_image.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BFE134122BA930040092BF4E /* test_image.jpg */; };
+		A0000001 /* PoseLandmarkerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001 /* PoseLandmarkerApp.swift */; };
+		A0000002 /* PoseLandmarkerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002 /* PoseLandmarkerView.swift */; };
+		A0000003 /* PoseLandmarkerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000003 /* PoseLandmarkerViewModel.swift */; };
+		A0000004 /* PoseLandmarkerHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000004 /* PoseLandmarkerHelper.swift */; };
+		A0000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000005 /* Assets.xcassets */; };
+		A0000006 /* images in Resources */ = {isa = PBXBuildFile; fileRef = A1000006 /* images */; };
+		A0000007 /* pose_landmarker_lite.task in Resources */ = {isa = PBXBuildFile; fileRef = A1000007 /* pose_landmarker_lite.task */; };
+		A0000008 /* pose_landmarker_full.task in Resources */ = {isa = PBXBuildFile; fileRef = A1000008 /* pose_landmarker_full.task */; };
+		A0000009 /* pose_landmarker_heavy.task in Resources */ = {isa = PBXBuildFile; fileRef = A1000009 /* pose_landmarker_heavy.task */; };
+		A000000A /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = A9000001 /* MediaPipeTasksVision */; };
+		A000000B /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = A9000002 /* MediaPipeSampleUI */; };
+		A000000C /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = A9000003 /* MediaPipeSampleTesting */; };
+		A000000D /* PoseLandmarkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000D /* PoseLandmarkerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		BF49F9042BA81E700075959B /* PBXContainerItemProxy */ = {
+		A4100001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = BF49F8E52BA81E6E0075959B /* Project object */;
+			containerPortal = A7000001 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = BF49F8EC2BA81E6E0075959B;
+			remoteGlobalIDString = A4000001;
 			remoteInfo = PoseLandmarker;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		BF49F8ED2BA81E6E0075959B /* PoseLandmarker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PoseLandmarker.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF49F8F02BA81E6E0075959B /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BF49F8F72BA81E6E0075959B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
-		BF49F8F92BA81E6F0075959B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BF49F8FC2BA81E6F0075959B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		BF49F8FE2BA81E6F0075959B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		BF49F9032BA81E700075959B /* PoseLandmarkerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PoseLandmarkerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF49F9072BA81E700075959B /* PoseLandmarkerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerTests.swift; sourceTree = "<group>"; };
-		BF49F9202BA81F730075959B /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BF49F9222BA821B80075959B /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BF49F9232BA821B80075959B /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BF49F9252BA821B80075959B /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BF49F9262BA821B80075959B /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BF49F9272BA821B80075959B /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BF49F9282BA821B80075959B /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BF49F92A2BA821B80075959B /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BF49F92B2BA821B80075959B /* PoseLandmarkerService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerService.swift; sourceTree = "<group>"; };
-		BF49F92D2BA821B80075959B /* PoseOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PoseOverlay.swift; sourceTree = "<group>"; };
-		BF49F9382BA824CC0075959B /* pose_landmarker_lite.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_lite.task; sourceTree = "<group>"; };
-		BF49F93A2BA834D50075959B /* pose_landmarker_heavy.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_heavy.task; sourceTree = "<group>"; };
-		BF49F93B2BA834D50075959B /* pose_landmarker_full.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_full.task; sourceTree = "<group>"; };
-		BFE134122BA930040092BF4E /* test_image.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = test_image.jpg; sourceTree = "<group>"; };
+		A1000001 /* PoseLandmarkerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerApp.swift; sourceTree = "<group>"; };
+		A1000002 /* PoseLandmarkerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerView.swift; sourceTree = "<group>"; };
+		A1000003 /* PoseLandmarkerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerViewModel.swift; sourceTree = "<group>"; };
+		A1000004 /* PoseLandmarkerHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerHelper.swift; sourceTree = "<group>"; };
+		A1000005 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1000006 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
+		A1000007 /* pose_landmarker_lite.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_lite.task; sourceTree = "<group>"; };
+		A1000008 /* pose_landmarker_full.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_full.task; sourceTree = "<group>"; };
+		A1000009 /* pose_landmarker_heavy.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_heavy.task; sourceTree = "<group>"; };
+		A100000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A100000B /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = download_models.sh; path = RunScripts/download_models.sh; sourceTree = "<group>"; };
+		A100000C /* PoseLandmarker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PoseLandmarker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A100000D /* PoseLandmarkerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseLandmarkerTests.swift; sourceTree = "<group>"; };
+		A100000E /* PoseLandmarkerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PoseLandmarkerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		BF49F8EA2BA81E6E0075959B /* Frameworks */ = {
+		A2000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947B5F741DBFCD1A5B29E8F4 /* MediaPipeTasksVision in Frameworks */,
+				A000000A /* MediaPipeTasksVision in Frameworks */,
+				A000000B /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF49F9002BA81E700075959B /* Frameworks */ = {
+		A2000002 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A000000C /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		BF49F8E42BA81E6E0075959B = {
+		A3000001 = {
 			isa = PBXGroup;
 			children = (
-				BF49F8EF2BA81E6E0075959B /* PoseLandmarker */,
-				BF49F9062BA81E700075959B /* PoseLandmarkerTests */,
-				BF49F8EE2BA81E6E0075959B /* Products */,
+				A3000002 /* PoseLandmarker */,
+				A3000005 /* PoseLandmarkerTests */,
+				A3000003 /* RunScripts */,
+				A3000004 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		BF49F8EE2BA81E6E0075959B /* Products */ = {
+		A3000002 /* PoseLandmarker */ = {
 			isa = PBXGroup;
 			children = (
-				BF49F8ED2BA81E6E0075959B /* PoseLandmarker.app */,
-				BF49F9032BA81E700075959B /* PoseLandmarkerTests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		BF49F8EF2BA81E6E0075959B /* PoseLandmarker */ = {
-			isa = PBXGroup;
-			children = (
-				BF49F9382BA824CC0075959B /* pose_landmarker_lite.task */,
-				BF49F93B2BA834D50075959B /* pose_landmarker_full.task */,
-				BF49F93A2BA834D50075959B /* pose_landmarker_heavy.task */,
-				BF49F9242BA821B80075959B /* Configurations */,
-				BF49F92C2BA821B80075959B /* Services */,
-				BF49F9292BA821B80075959B /* ViewContoller */,
-				BF49F92E2BA821B80075959B /* Views */,
-				BF49F8F02BA81E6E0075959B /* AppDelegate.swift */,
-				BF49F9202BA81F730075959B /* SceneDelegate.swift */,
-				BF49F8F62BA81E6E0075959B /* Main.storyboard */,
-				BF49F8F92BA81E6F0075959B /* Assets.xcassets */,
-				BF49F8FB2BA81E6F0075959B /* LaunchScreen.storyboard */,
-				BF49F8FE2BA81E6F0075959B /* Info.plist */,
+				A1000001 /* PoseLandmarkerApp.swift */,
+				A1000002 /* PoseLandmarkerView.swift */,
+				A1000003 /* PoseLandmarkerViewModel.swift */,
+				A1000004 /* PoseLandmarkerHelper.swift */,
+				A1000005 /* Assets.xcassets */,
+				A100000A /* Info.plist */,
+				A1000006 /* images */,
+				A1000007 /* pose_landmarker_lite.task */,
+				A1000008 /* pose_landmarker_full.task */,
+				A1000009 /* pose_landmarker_heavy.task */,
 			);
 			path = PoseLandmarker;
 			sourceTree = "<group>";
 		};
-		BF49F9062BA81E700075959B /* PoseLandmarkerTests */ = {
+		A3000003 /* RunScripts */ = {
 			isa = PBXGroup;
 			children = (
-				BFE134122BA930040092BF4E /* test_image.jpg */,
-				BF49F9072BA81E700075959B /* PoseLandmarkerTests.swift */,
+				A100000B /* download_models.sh */,
+			);
+			name = RunScripts;
+			sourceTree = "<group>";
+		};
+		A3000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A100000C /* PoseLandmarker.app */,
+				A100000E /* PoseLandmarkerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A3000005 /* PoseLandmarkerTests */ = {
+			isa = PBXGroup;
+			children = (
+				A100000D /* PoseLandmarkerTests.swift */,
 			);
 			path = PoseLandmarkerTests;
-			sourceTree = "<group>";
-		};
-		BF49F9242BA821B80075959B /* Configurations */ = {
-			isa = PBXGroup;
-			children = (
-				BF49F9222BA821B80075959B /* DefaultConstants.swift */,
-				BF49F9232BA821B80075959B /* InferenceConfigurationManager.swift */,
-			);
-			path = Configurations;
-			sourceTree = "<group>";
-		};
-		BF49F9292BA821B80075959B /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BF49F9252BA821B80075959B /* BottomSheetViewController.swift */,
-				BF49F9262BA821B80075959B /* CameraViewController.swift */,
-				BF49F9272BA821B80075959B /* MediaLibraryViewController.swift */,
-				BF49F9282BA821B80075959B /* RootViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
-		BF49F92C2BA821B80075959B /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BF49F92A2BA821B80075959B /* CameraFeedService.swift */,
-				BF49F92B2BA821B80075959B /* PoseLandmarkerService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BF49F92E2BA821B80075959B /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BF49F92D2BA821B80075959B /* PoseOverlay.swift */,
-			);
-			path = Views;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		BF49F8EC2BA81E6E0075959B /* PoseLandmarker */ = {
+		A4000001 /* PoseLandmarker */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BF49F9172BA81E700075959B /* Build configuration list for PBXNativeTarget "PoseLandmarker" */;
+			buildConfigurationList = A5000001 /* Build configuration list for PBXNativeTarget "PoseLandmarker" */;
 			buildPhases = (
-				BF49F93E2BA83A910075959B /* Download models */,
-				BF49F8E92BA81E6E0075959B /* Sources */,
-				BF49F8EA2BA81E6E0075959B /* Frameworks */,
-				BF49F8EB2BA81E6E0075959B /* Resources */,
+				A6000001 /* Download Models */,
+				A6000002 /* Sources */,
+				A2000001 /* Frameworks */,
+				A6000003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = PoseLandmarker;
-			productName = PoseLandmarker;
 			packageProductDependencies = (
-				E306F94B57A116134D1C761F /* MediaPipeTasksVision */,
+				A9000001 /* MediaPipeTasksVision */,
+				A9000002 /* MediaPipeSampleUI */,
 			);
-			productReference = BF49F8ED2BA81E6E0075959B /* PoseLandmarker.app */;
+			productName = PoseLandmarker;
+			productReference = A100000C /* PoseLandmarker.app */;
 			productType = "com.apple.product-type.application";
 		};
-		BF49F9022BA81E700075959B /* PoseLandmarkerTests */ = {
+		A4000002 /* PoseLandmarkerTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BF49F91A2BA81E700075959B /* Build configuration list for PBXNativeTarget "PoseLandmarkerTests" */;
+			buildConfigurationList = A5000003 /* Build configuration list for PBXNativeTarget "PoseLandmarkerTests" */;
 			buildPhases = (
-				BF49F8FF2BA81E700075959B /* Sources */,
-				BF49F9002BA81E700075959B /* Frameworks */,
-				BF49F9012BA81E700075959B /* Resources */,
+				A6000004 /* Sources */,
+				A2000002 /* Frameworks */,
+				A6000005 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				BF49F9052BA81E700075959B /* PBXTargetDependency */,
+				A4200001 /* PBXTargetDependency */,
 			);
 			name = PoseLandmarkerTests;
+			packageProductDependencies = (
+				A9000003 /* MediaPipeSampleTesting */,
+			);
 			productName = PoseLandmarkerTests;
-			productReference = BF49F9032BA81E700075959B /* PoseLandmarkerTests.xctest */;
+			productReference = A100000E /* PoseLandmarkerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		BF49F8E52BA81E6E0075959B /* Project object */ = {
+		A7000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1530;
-				LastUpgradeCheck = 1530;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					BF49F8EC2BA81E6E0075959B = {
-						CreatedOnToolsVersion = 15.3;
+					A4000001 = {
+						CreatedOnToolsVersion = 16.0;
 					};
-					BF49F9022BA81E700075959B = {
-						CreatedOnToolsVersion = 15.3;
-						TestTargetID = BF49F8EC2BA81E6E0075959B;
+					A4000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = A4000001;
 					};
 				};
 			};
-			buildConfigurationList = BF49F8E82BA81E6E0075959B /* Build configuration list for PBXProject "PoseLandmarker" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = A5000002 /* Build configuration list for PBXProject "PoseLandmarker" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = BF49F8E42BA81E6E0075959B;
+			mainGroup = A3000001;
 			packageReferences = (
-				F98846FC06BD235927F6B692 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				A8000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
-			productRefGroup = BF49F8EE2BA81E6E0075959B /* Products */;
+			productRefGroup = A3000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				BF49F8EC2BA81E6E0075959B /* PoseLandmarker */,
-				BF49F9022BA81E700075959B /* PoseLandmarkerTests */,
+				A4000001 /* PoseLandmarker */,
+				A4000002 /* PoseLandmarkerTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		BF49F8EB2BA81E6E0075959B /* Resources */ = {
+		A6000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF49F93C2BA834D50075959B /* pose_landmarker_heavy.task in Resources */,
-				BF49F93D2BA834D50075959B /* pose_landmarker_full.task in Resources */,
-				BF49F8FA2BA81E6F0075959B /* Assets.xcassets in Resources */,
-				BF49F8FD2BA81E6F0075959B /* Base in Resources */,
-				BF49F9392BA824CC0075959B /* pose_landmarker_lite.task in Resources */,
-				BF49F8F82BA81E6E0075959B /* Base in Resources */,
+				A0000005 /* Assets.xcassets in Resources */,
+				A0000006 /* images in Resources */,
+				A0000007 /* pose_landmarker_lite.task in Resources */,
+				A0000008 /* pose_landmarker_full.task in Resources */,
+				A0000009 /* pose_landmarker_heavy.task in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF49F9012BA81E700075959B /* Resources */ = {
+		A6000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BFE134132BA930040092BF4E /* test_image.jpg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		BF49F93E2BA83A910075959B /* Download models */ = {
+		A6000001 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -285,7 +243,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -297,67 +255,40 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		BF49F8E92BA81E6E0075959B /* Sources */ = {
+		A6000002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF49F9312BA821B80075959B /* BottomSheetViewController.swift in Sources */,
-				BF49F9342BA821B80075959B /* RootViewController.swift in Sources */,
-				BF49F9212BA81F730075959B /* SceneDelegate.swift in Sources */,
-				BF49F9352BA821B80075959B /* CameraFeedService.swift in Sources */,
-				BF49F9302BA821B80075959B /* InferenceConfigurationManager.swift in Sources */,
-				BF49F9322BA821B80075959B /* CameraViewController.swift in Sources */,
-				BF49F8F12BA81E6E0075959B /* AppDelegate.swift in Sources */,
-				BF49F9332BA821B80075959B /* MediaLibraryViewController.swift in Sources */,
-				BF49F9372BA821B80075959B /* PoseOverlay.swift in Sources */,
-				BF49F92F2BA821B80075959B /* DefaultConstants.swift in Sources */,
-				BF49F9362BA821B80075959B /* PoseLandmarkerService.swift in Sources */,
+				A0000001 /* PoseLandmarkerApp.swift in Sources */,
+				A0000002 /* PoseLandmarkerView.swift in Sources */,
+				A0000003 /* PoseLandmarkerViewModel.swift in Sources */,
+				A0000004 /* PoseLandmarkerHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF49F8FF2BA81E700075959B /* Sources */ = {
+		A6000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF49F9082BA81E700075959B /* PoseLandmarkerTests.swift in Sources */,
+				A000000D /* PoseLandmarkerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		BF49F9052BA81E700075959B /* PBXTargetDependency */ = {
+		A4200001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = BF49F8EC2BA81E6E0075959B /* PoseLandmarker */;
-			targetProxy = BF49F9042BA81E700075959B /* PBXContainerItemProxy */;
+			target = A4000001 /* PoseLandmarker */;
+			targetProxy = A4100001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
-/* Begin PBXVariantGroup section */
-		BF49F8F62BA81E6E0075959B /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF49F8F72BA81E6E0075959B /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BF49F8FB2BA81E6F0075959B /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF49F8FC2BA81E6F0075959B /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
-
 /* Begin XCBuildConfiguration section */
-		BF49F9152BA81E700075959B /* Debug */ = {
+		A8000101 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -388,7 +319,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_APP_SANDBOX = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -406,22 +336,20 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		BF49F9162BA81E700075959B /* Release */ = {
+		A8000102 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -452,7 +380,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_APP_SANDBOX = NO;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -464,35 +391,33 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		BF49F9182BA81E700075959B /* Debug */ = {
+		A8000103 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PoseLandmarker/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to get pose landmarks that appear in the camera feed.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to track body pose landmarks in real time.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -500,32 +425,29 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.poselandmarker.PoseLandmarker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		BF49F9192BA81E700075959B /* Release */ = {
+		A8000104 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PoseLandmarker/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to get pose landmarks that appear in the camera feed.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to track body pose landmarks in real time.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -533,52 +455,47 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.poselandmarker.PoseLandmarker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		BF49F91B2BA81E700075959B /* Debug */ = {
+		A8000105 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.poselandmarker.PoseLandmarkerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PoseLandmarker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PoseLandmarker";
 			};
 			name = Debug;
 		};
-		BF49F91C2BA81E700075959B /* Release */ = {
+		A8000106 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.poselandmarker.PoseLandmarkerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PoseLandmarker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PoseLandmarker";
 			};
@@ -587,37 +504,44 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		BF49F8E82BA81E6E0075959B /* Build configuration list for PBXProject "PoseLandmarker" */ = {
+		A5000001 /* Build configuration list for PBXNativeTarget "PoseLandmarker" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF49F9152BA81E700075959B /* Debug */,
-				BF49F9162BA81E700075959B /* Release */,
+				A8000103 /* Debug */,
+				A8000104 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BF49F9172BA81E700075959B /* Build configuration list for PBXNativeTarget "PoseLandmarker" */ = {
+		A5000002 /* Build configuration list for PBXProject "PoseLandmarker" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF49F9182BA81E700075959B /* Debug */,
-				BF49F9192BA81E700075959B /* Release */,
+				A8000101 /* Debug */,
+				A8000102 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BF49F91A2BA81E700075959B /* Build configuration list for PBXNativeTarget "PoseLandmarkerTests" */ = {
+		A5000003 /* Build configuration list for PBXNativeTarget "PoseLandmarkerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF49F91B2BA81E700075959B /* Debug */,
-				BF49F91C2BA81E700075959B /* Release */,
+				A8000105 /* Debug */,
+				A8000106 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		F98846FC06BD235927F6B692 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+		A8000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
 			requirement = {
@@ -628,12 +552,22 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		E306F94B57A116134D1C761F /* MediaPipeTasksVision */ = {
+		A9000001 /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = F98846FC06BD235927F6B692 /* XCRemoteSwiftPackageReference "mediapipe" */;
+			package = A8000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		A9000002 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		A9000003 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = BF49F8E52BA81E6E0075959B /* Project object */;
+	rootObject = A7000001 /* Project object */;
 }
