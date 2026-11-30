@@ -8,23 +8,17 @@
 
 /* Begin PBXBuildFile section */
 		42E1B688CEB230027286EDB6 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = F46FB5714FD7A18B379FAB6D /* MediaPipeTasksVision */; };
+		4A0000010000000000000001 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4A0000020000000000000001 /* MediaPipeSampleUI */; };
+		4A0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 4A0000020000000000000002 /* MediaPipeSampleTesting */; };
+		4A0000030000000000000001 /* HandLandmarkerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000001 /* HandLandmarkerApp.swift */; };
+		4A0000030000000000000002 /* HandLandmarkerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000002 /* HandLandmarkerView.swift */; };
+		4A0000030000000000000003 /* HandLandmarkerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000003 /* HandLandmarkerViewModel.swift */; };
+		4A0000030000000000000004 /* HandLandmarkerHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000004 /* HandLandmarkerHelper.swift */; };
+		4A0000030000000000000005 /* images in Resources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000005 /* images */; };
 		BF5EEC682AB7EBB500189276 /* thumbs-up.png in Resources */ = {isa = PBXBuildFile; fileRef = BF5EEC672AB7EBB500189276 /* thumbs-up.png */; };
 		BF5EECA72AB7FFB600189276 /* hand_landmarker.task in Resources */ = {isa = PBXBuildFile; fileRef = BF5EECA62AB7FFB600189276 /* hand_landmarker.task */; };
-		BFCDAE252AAEB2A700EC4371 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE242AAEB2A700EC4371 /* AppDelegate.swift */; };
-		BFCDAE272AAEB2A700EC4371 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE262AAEB2A700EC4371 /* SceneDelegate.swift */; };
-		BFCDAE2C2AAEB2A700EC4371 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BFCDAE2A2AAEB2A700EC4371 /* Main.storyboard */; };
 		BFCDAE2E2AAEB2A800EC4371 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFCDAE2D2AAEB2A800EC4371 /* Assets.xcassets */; };
-		BFCDAE312AAEB2A800EC4371 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BFCDAE2F2AAEB2A800EC4371 /* LaunchScreen.storyboard */; };
 		BFCDAE3C2AAEB2A800EC4371 /* HandLandmarkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE3B2AAEB2A800EC4371 /* HandLandmarkerTests.swift */; };
-		BFCDAE612AAEB82C00EC4371 /* HandOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE552AAEB82C00EC4371 /* HandOverlay.swift */; };
-		BFCDAE622AAEB82C00EC4371 /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE572AAEB82C00EC4371 /* MediaLibraryViewController.swift */; };
-		BFCDAE632AAEB82C00EC4371 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE582AAEB82C00EC4371 /* RootViewController.swift */; };
-		BFCDAE642AAEB82C00EC4371 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE592AAEB82C00EC4371 /* BottomSheetViewController.swift */; };
-		BFCDAE652AAEB82C00EC4371 /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE5A2AAEB82C00EC4371 /* CameraViewController.swift */; };
-		BFCDAE662AAEB82C00EC4371 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE5C2AAEB82C00EC4371 /* CameraFeedService.swift */; };
-		BFCDAE672AAEB82C00EC4371 /* HandLandmarkerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE5D2AAEB82C00EC4371 /* HandLandmarkerService.swift */; };
-		BFCDAE682AAEB82C00EC4371 /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE5F2AAEB82C00EC4371 /* DefaultConstants.swift */; };
-		BFCDAE692AAEB82C00EC4371 /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE602AAEB82C00EC4371 /* InferenceConfigurationManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,26 +32,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		4A0000040000000000000001 /* HandLandmarkerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandLandmarkerApp.swift; sourceTree = "<group>"; };
+		4A0000040000000000000002 /* HandLandmarkerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandLandmarkerView.swift; sourceTree = "<group>"; };
+		4A0000040000000000000003 /* HandLandmarkerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandLandmarkerViewModel.swift; sourceTree = "<group>"; };
+		4A0000040000000000000004 /* HandLandmarkerHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandLandmarkerHelper.swift; sourceTree = "<group>"; };
+		4A0000040000000000000005 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
 		BF5EEC672AB7EBB500189276 /* thumbs-up.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "thumbs-up.png"; sourceTree = "<group>"; };
 		BF5EECA62AB7FFB600189276 /* hand_landmarker.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = hand_landmarker.task; sourceTree = "<group>"; };
 		BFCDAE212AAEB2A700EC4371 /* HandLandmarker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HandLandmarker.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BFCDAE242AAEB2A700EC4371 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BFCDAE262AAEB2A700EC4371 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BFCDAE2B2AAEB2A700EC4371 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		BFCDAE2D2AAEB2A800EC4371 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BFCDAE302AAEB2A800EC4371 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		BFCDAE322AAEB2A800EC4371 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BFCDAE372AAEB2A800EC4371 /* HandLandmarkerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HandLandmarkerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFCDAE3B2AAEB2A800EC4371 /* HandLandmarkerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandLandmarkerTests.swift; sourceTree = "<group>"; };
-		BFCDAE552AAEB82C00EC4371 /* HandOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HandOverlay.swift; sourceTree = "<group>"; };
-		BFCDAE572AAEB82C00EC4371 /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BFCDAE582AAEB82C00EC4371 /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BFCDAE592AAEB82C00EC4371 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BFCDAE5A2AAEB82C00EC4371 /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BFCDAE5C2AAEB82C00EC4371 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BFCDAE5D2AAEB82C00EC4371 /* HandLandmarkerService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HandLandmarkerService.swift; sourceTree = "<group>"; };
-		BFCDAE5F2AAEB82C00EC4371 /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BFCDAE602AAEB82C00EC4371 /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +52,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				42E1B688CEB230027286EDB6 /* MediaPipeTasksVision in Frameworks */,
+				4A0000010000000000000001 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -73,6 +60,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4A0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -100,17 +88,14 @@
 		BFCDAE232AAEB2A700EC4371 /* HandLandmarker */ = {
 			isa = PBXGroup;
 			children = (
-				BFCDAE5E2AAEB82C00EC4371 /* Configurations */,
-				BFCDAE5B2AAEB82C00EC4371 /* Services */,
-				BFCDAE562AAEB82C00EC4371 /* ViewContoller */,
-				BFCDAE542AAEB82C00EC4371 /* Views */,
-				BFCDAE242AAEB2A700EC4371 /* AppDelegate.swift */,
-				BFCDAE262AAEB2A700EC4371 /* SceneDelegate.swift */,
-				BFCDAE2A2AAEB2A700EC4371 /* Main.storyboard */,
+				4A0000040000000000000001 /* HandLandmarkerApp.swift */,
+				4A0000040000000000000002 /* HandLandmarkerView.swift */,
+				4A0000040000000000000003 /* HandLandmarkerViewModel.swift */,
+				4A0000040000000000000004 /* HandLandmarkerHelper.swift */,
 				BFCDAE2D2AAEB2A800EC4371 /* Assets.xcassets */,
-				BF5EECA62AB7FFB600189276 /* hand_landmarker.task */,
-				BFCDAE2F2AAEB2A800EC4371 /* LaunchScreen.storyboard */,
 				BFCDAE322AAEB2A800EC4371 /* Info.plist */,
+				4A0000040000000000000005 /* images */,
+				BF5EECA62AB7FFB600189276 /* hand_landmarker.task */,
 			);
 			path = HandLandmarker;
 			sourceTree = "<group>";
@@ -124,43 +109,6 @@
 			path = HandLandmarkerTests;
 			sourceTree = "<group>";
 		};
-		BFCDAE542AAEB82C00EC4371 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDAE552AAEB82C00EC4371 /* HandOverlay.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		BFCDAE562AAEB82C00EC4371 /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDAE572AAEB82C00EC4371 /* MediaLibraryViewController.swift */,
-				BFCDAE582AAEB82C00EC4371 /* RootViewController.swift */,
-				BFCDAE592AAEB82C00EC4371 /* BottomSheetViewController.swift */,
-				BFCDAE5A2AAEB82C00EC4371 /* CameraViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
-		BFCDAE5B2AAEB82C00EC4371 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDAE5C2AAEB82C00EC4371 /* CameraFeedService.swift */,
-				BFCDAE5D2AAEB82C00EC4371 /* HandLandmarkerService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BFCDAE5E2AAEB82C00EC4371 /* Configurations */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDAE5F2AAEB82C00EC4371 /* DefaultConstants.swift */,
-				BFCDAE602AAEB82C00EC4371 /* InferenceConfigurationManager.swift */,
-			);
-			path = Configurations;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -168,7 +116,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BFCDAE4B2AAEB2A800EC4371 /* Build configuration list for PBXNativeTarget "HandLandmarker" */;
 			buildPhases = (
-				BF5EECA52AB7FEDB00189276 /* Download model */,
+				BF5EECA52AB7FEDB00189276 /* Download Models */,
 				BFCDAE1D2AAEB2A700EC4371 /* Sources */,
 				BFCDAE1E2AAEB2A700EC4371 /* Frameworks */,
 				BFCDAE1F2AAEB2A700EC4371 /* Resources */,
@@ -178,10 +126,11 @@
 			dependencies = (
 			);
 			name = HandLandmarker;
-			productName = HandLandmarker;
 			packageProductDependencies = (
 				F46FB5714FD7A18B379FAB6D /* MediaPipeTasksVision */,
+				4A0000020000000000000001 /* MediaPipeSampleUI */,
 			);
+			productName = HandLandmarker;
 			productReference = BFCDAE212AAEB2A700EC4371 /* HandLandmarker.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -199,6 +148,9 @@
 				BFCDAE392AAEB2A800EC4371 /* PBXTargetDependency */,
 			);
 			name = HandLandmarkerTests;
+			packageProductDependencies = (
+				4A0000020000000000000002 /* MediaPipeSampleTesting */,
+			);
 			productName = HandLandmarkerTests;
 			productReference = BFCDAE372AAEB2A800EC4371 /* HandLandmarkerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -210,20 +162,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BFCDAE202AAEB2A700EC4371 = {
-						CreatedOnToolsVersion = 14.3.1;
+						CreatedOnToolsVersion = 16.0;
 					};
 					BFCDAE362AAEB2A800EC4371 = {
-						CreatedOnToolsVersion = 14.3.1;
+						CreatedOnToolsVersion = 16.0;
 						TestTargetID = BFCDAE202AAEB2A700EC4371;
 					};
 				};
 			};
 			buildConfigurationList = BFCDAE1C2AAEB2A700EC4371 /* Build configuration list for PBXProject "HandLandmarker" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -233,6 +185,7 @@
 			mainGroup = BFCDAE182AAEB2A700EC4371;
 			packageReferences = (
 				ECCEB17E659F8FEDCEFC56D9 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = BFCDAE222AAEB2A700EC4371 /* Products */;
 			projectDirPath = "";
@@ -250,9 +203,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				BF5EECA72AB7FFB600189276 /* hand_landmarker.task in Resources */,
-				BFCDAE312AAEB2A800EC4371 /* LaunchScreen.storyboard in Resources */,
+				4A0000030000000000000005 /* images in Resources */,
 				BFCDAE2E2AAEB2A800EC4371 /* Assets.xcassets in Resources */,
-				BFCDAE2C2AAEB2A700EC4371 /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,8 +219,9 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		BF5EECA52AB7FEDB00189276 /* Download model */ = {
+		BF5EECA52AB7FEDB00189276 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -276,7 +229,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download model";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -292,17 +245,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BFCDAE692AAEB82C00EC4371 /* InferenceConfigurationManager.swift in Sources */,
-				BFCDAE662AAEB82C00EC4371 /* CameraFeedService.swift in Sources */,
-				BFCDAE632AAEB82C00EC4371 /* RootViewController.swift in Sources */,
-				BFCDAE672AAEB82C00EC4371 /* HandLandmarkerService.swift in Sources */,
-				BFCDAE642AAEB82C00EC4371 /* BottomSheetViewController.swift in Sources */,
-				BFCDAE612AAEB82C00EC4371 /* HandOverlay.swift in Sources */,
-				BFCDAE252AAEB2A700EC4371 /* AppDelegate.swift in Sources */,
-				BFCDAE652AAEB82C00EC4371 /* CameraViewController.swift in Sources */,
-				BFCDAE682AAEB82C00EC4371 /* DefaultConstants.swift in Sources */,
-				BFCDAE622AAEB82C00EC4371 /* MediaLibraryViewController.swift in Sources */,
-				BFCDAE272AAEB2A700EC4371 /* SceneDelegate.swift in Sources */,
+				4A0000030000000000000001 /* HandLandmarkerApp.swift in Sources */,
+				4A0000030000000000000002 /* HandLandmarkerView.swift in Sources */,
+				4A0000030000000000000003 /* HandLandmarkerViewModel.swift in Sources */,
+				4A0000030000000000000004 /* HandLandmarkerHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -323,25 +269,6 @@
 			targetProxy = BFCDAE382AAEB2A800EC4371 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		BFCDAE2A2AAEB2A700EC4371 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BFCDAE2B2AAEB2A700EC4371 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BFCDAE2F2AAEB2A800EC4371 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BFCDAE302AAEB2A800EC4371 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		BFCDAE492AAEB2A800EC4371 /* Debug */ = {
@@ -380,6 +307,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -394,7 +322,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -440,6 +368,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -448,7 +377,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -468,13 +397,12 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HandLandmarker/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to detection the hand landmarks that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -483,7 +411,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.HandLandmarker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -498,13 +426,12 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HandLandmarker/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to detection the hand landmarks that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -513,7 +440,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.HandLandmarker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -527,12 +454,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.HandLandmarkerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HandLandmarker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HandLandmarker";
 			};
@@ -547,12 +474,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.HandLandmarkerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HandLandmarker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HandLandmarker";
 			};
@@ -590,6 +517,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		ECCEB17E659F8FEDCEFC56D9 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -602,6 +536,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		4A0000020000000000000001 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		4A0000020000000000000002 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
+		};
 		F46FB5714FD7A18B379FAB6D /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = ECCEB17E659F8FEDCEFC56D9 /* XCRemoteSwiftPackageReference "mediapipe" */;
