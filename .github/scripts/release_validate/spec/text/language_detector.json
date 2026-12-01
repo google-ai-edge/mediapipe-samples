@@ -16,8 +16,11 @@
       "platform": "python",
       "system": "Darwin",
       "delegate": "GPU",
-      "error": "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
-      "reason": "The macOS GPU delegate rejects string input tensors."
+      "error": [
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
+        "Failed to modify graph with delegate"
+      ],
+      "reason": "The macOS GPU delegate rejects string input tensors and cannot compile this model on Metal."
     }
   ],
   "tests": [

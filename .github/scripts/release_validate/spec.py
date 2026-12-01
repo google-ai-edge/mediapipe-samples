@@ -490,7 +490,10 @@ def problems():
           found.append(f"{where}: {count} tests cover model \"{model['id']}\" in mode \"{mode['id']}\", "
                        'expected exactly one')
     for entry in task.get('unsupported', []):
-      if entry.get('delegate') not in DELEGATES or not entry.get('error') or not entry.get('reason'):
+      err = entry.get('error')
+      valid_error = (isinstance(err, str) and bool(err)) or (
+          isinstance(err, list) and bool(err) and all(isinstance(s, str) and bool(s) for s in err))
+      if entry.get('delegate') not in DELEGATES or not valid_error or not entry.get('reason'):
         found.append(f'{where}: an "unsupported" entry needs a delegate, an error and a reason')
       if 'model' in entry and entry['model'] not in [m['id'] for m in task['models']]:
         found.append(f"{where}: \"unsupported\" names the unknown model \"{entry['model']}\"")

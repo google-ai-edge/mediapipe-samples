@@ -898,6 +898,22 @@ class PolicyTest(unittest.TestCase):
     self.assertIn('"unsupported"', note)
     self.assertEqual(self._status('GPU', {}, self.FAILED, self.METAL, self.UNSUPPORTED), 'FAIL')
     self.assertEqual(self._status('GPU', rejected, self.VERIFIED, []), 'FAIL')
+    # A list of accepted error substrings matches any listed release's message.
+    multi = {'error': ['legacy delegate error', 'Failed to modify graph with delegate'], 'reason': 'No GPU.'}
+    status1, details1, _ = policy.decide(
+        {'delegate': 'GPU'}, {'error': 'RuntimeError: legacy delegate error'}, self.VERIFIED, [], multi)
+    self.assertEqual(status1, 'UNSUPPORTED')
+    self.assertIn('legacy delegate error', details1)
+    status2, details2, _ = policy.decide(
+        {'delegate': 'GPU'}, {'error': 'RuntimeError: ... Failed to modify graph with delegate'},
+        self.VERIFIED, [], multi)
+    self.assertEqual(status2, 'UNSUPPORTED')
+    self.assertIn('Failed to modify graph with delegate', details2)
+    status_bad, details_bad, _ = policy.decide(
+        {'delegate': 'GPU'}, {'error': 'RuntimeError: completely different crash'}, self.VERIFIED, [], multi)
+    self.assertEqual(status_bad, 'FAIL')
+    self.assertIn('legacy delegate error', details_bad)
+    self.assertIn('Failed to modify graph with delegate', details_bad)
 
   def test_only_pass_and_unsupported_are_accepted(self):
     self.assertEqual(set(policy.ACCEPTED), {'PASS', 'UNSUPPORTED'})
@@ -1079,10 +1095,51 @@ class MatrixTest(unittest.TestCase):
     summarizer = case('text_summarizer', 'gemma_200m', 'GPU')
     self.assertEqual(spec.known_unsupported(summarizer)['task'], 'text_summarizer')
     self.assertIsNone(spec.known_unsupported(summarizer, platform='android'))
+    # Text embedder distinguishes embedding_gemma's 1.3.0 zero-norm Metal bug from other Darwin GPU text embedders.
+    gemma = spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Darwin')
+    self.assertIsNotNone(gemma)
+    self.assertEqual(gemma.get('model'), 'embedding_gemma')
+    self.assertIn('Cannot compute cosine similarity on embedding with 0 norm.', gemma['error'])
+    self.assertIsNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Linux'))
+    self.assertIsNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'CPU'), system='Darwin'))
+    for model in ('universal_sentence_encoder', 'bert_embedder'):
+      other = spec.known_unsupported(case('text_embedder', model, 'GPU'), system='Darwin')
+      self.assertIsNotNone(other)
+      self.assertNotIn('model', other)
+      self.assertIn('Failed to modify graph with delegate', other['error'])
+      self.assertIsNone(spec.known_unsupported(case('text_embedder', model, 'GPU'), system='Linux'))
+      self.assertIsNone(spec.known_unsupported(case('text_embedder', model, 'CPU'), system='Darwin'))
+    lang = spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Darwin')
+    self.assertIsNotNone(lang)
+    self.assertIn('Failed to modify graph with delegate', lang['error'])
+    self.assertIsNone(spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Linux'))
+    # Verify exact MediaPipe 1.3.0 LiteRT Darwin GPU error strings classify as UNSUPPORTED across all 6 cases.
+    verified = {'status': verify.VERIFIED, 'summary': 'ok', 'reason': ''}
+    for task_name, model_name, err_1_3_0 in [
+        ('text_classifier', 'bert_classifier',
+         'ValueError: Model contains operations or configurations not supported by the GPU delegate: Failed to compile model. Some ops are not accelerated.'),
+        ('text_classifier', 'average_word_classifier',
+         'ValueError: Model contains operations or configurations not supported by the GPU delegate: Failed to compile model. Some ops are not accelerated.'),
+        ('language_detector', 'language_detector',
+         'RuntimeError: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:821] Failed to compile model: Failed to modify graph with delegate'),
+        ('text_embedder', 'universal_sentence_encoder',
+         'RuntimeError: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:821] Failed to compile model: Failed to modify graph with delegate'),
+        ('text_embedder', 'bert_embedder',
+         'RuntimeError: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:821] Failed to compile model: Failed to modify graph with delegate'),
+        ('text_embedder', 'embedding_gemma',
+         'ValueError: Cannot compute cosine similarity on embedding with 0 norm.'),
+    ]:
+      c = case(task_name, model_name, 'GPU')
+      entry = spec.known_unsupported(c, system='Darwin')
+      self.assertIsNotNone(entry, f'{task_name}/{model_name}')
+      status, _, _ = policy.decide(c, {'error': err_1_3_0}, verified, [], entry)
+      self.assertEqual(status, 'UNSUPPORTED', f'{task_name}/{model_name}')
     entries = [entry for task in spec.tasks() for entry in task.get('unsupported', [])]
-    self.assertEqual(len(entries), 8)
+    self.assertEqual(len(entries), 9)
     for entry in entries:
-      self.assertTrue(entry['error'] and entry['reason'])
+      err = entry['error']
+      self.assertTrue((isinstance(err, str) and err) or (isinstance(err, list) and err and all(isinstance(s, str) and s for s in err)))
+      self.assertTrue(entry['reason'])
 
   def test_cli_cpu_only_and_windows_paths(self):
     import contextlib  # pylint: disable=g-import-not-at-top

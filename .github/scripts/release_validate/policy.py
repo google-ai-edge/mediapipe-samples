@@ -71,6 +71,11 @@ def short_error(error):
   return re.sub(r'node "[^"]{60,}?([A-Za-z]+)"', r'node "...\1"', text)
 
 
+def _expected_errors(unsupported):
+  expected = unsupported['error']
+  return [expected] if isinstance(expected, str) else list(expected)
+
+
 def decide(case, worker, verification, gpu_evidence, unsupported):
   """The status of a case, with the reason and an optional note.
 
@@ -79,11 +84,14 @@ def decide(case, worker, verification, gpu_evidence, unsupported):
   """
   error = worker.get('error')
   if unsupported:
-    if error and unsupported['error'] in error:
-      return 'UNSUPPORTED', f"{unsupported['reason']} MediaPipe says: {unsupported['error']}", None
+    expected = _expected_errors(unsupported)
+    matched = next((msg for msg in expected if error and msg in error), None)
+    if matched is not None:
+      return 'UNSUPPORTED', f"{unsupported['reason']} MediaPipe says: {matched}", None
     if error:
+      want = ' or '.join(f'"{msg}"' for msg in expected)
       return 'FAIL', (f"listed as unsupported, but it failed differently: expected the error "
-                      f"\"{unsupported['error']}\", got: {short_error(error)}"), None
+                      f"{want}, got: {short_error(error)}"), None
   if error:
     return 'FAIL', short_error(error), None
   note = None
