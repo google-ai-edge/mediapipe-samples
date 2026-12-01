@@ -8,22 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		BD7160F4BEB2A382768B8087 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 5B4ED5D83F92E5B6F7CC5F92 /* MediaPipeTasksVision */; };
-		7F7641A72A74865000DDCE4E /* testImg.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = BFCF187A2A43E0F200D64FA6 /* testImg.jpeg */; };
-		BFCDADF02A9DD64200EC4371 /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADE22A9DD64200EC4371 /* DefaultConstants.swift */; };
-		BFCDADF12A9DD64200EC4371 /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADE32A9DD64200EC4371 /* InferenceConfigurationManager.swift */; };
-		BFCDADF22A9DD64200EC4371 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADE52A9DD64200EC4371 /* CameraFeedService.swift */; };
-		BFCDADF32A9DD64200EC4371 /* FaceDetectorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADE62A9DD64200EC4371 /* FaceDetectorService.swift */; };
-		BFCDADF52A9DD64200EC4371 /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADE92A9DD64200EC4371 /* MediaLibraryViewController.swift */; };
-		BFCDADF62A9DD64200EC4371 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADEA2A9DD64200EC4371 /* RootViewController.swift */; };
-		BFCDADF72A9DD64200EC4371 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADEB2A9DD64200EC4371 /* BottomSheetViewController.swift */; };
-		BFCDADF82A9DD64200EC4371 /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADEC2A9DD64200EC4371 /* CameraViewController.swift */; };
-		BFCDADFA2A9DD64200EC4371 /* OverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADEF2A9DD64200EC4371 /* OverlayView.swift */; };
-		BFCF18322A415B9300D64FA6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCF18312A415B9300D64FA6 /* AppDelegate.swift */; };
-		BFCF18342A415B9300D64FA6 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCF18332A415B9300D64FA6 /* SceneDelegate.swift */; };
-		BFCF183E2A415B9400D64FA6 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BFCF183C2A415B9400D64FA6 /* LaunchScreen.storyboard */; };
+		F10000010000000000000001 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = F20000010000000000000001 /* MediaPipeSampleUI */; };
+		F10000010000000000000002 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = F20000010000000000000002 /* MediaPipeSampleTesting */; };
+		F10000020000000000000001 /* FaceDetectorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000010000000000000001 /* FaceDetectorApp.swift */; };
+		F10000020000000000000002 /* FaceDetectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000010000000000000002 /* FaceDetectorView.swift */; };
+		F10000020000000000000003 /* FaceDetectorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000010000000000000003 /* FaceDetectorViewModel.swift */; };
+		F10000020000000000000004 /* FaceDetectorHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000010000000000000004 /* FaceDetectorHelper.swift */; };
+		F10000030000000000000001 /* blaze_face_full_range.tflite in Resources */ = {isa = PBXBuildFile; fileRef = F30000020000000000000001 /* blaze_face_full_range.tflite */; };
+		F10000030000000000000002 /* images in Resources */ = {isa = PBXBuildFile; fileRef = F30000020000000000000002 /* images */; };
 		BFCF18492A415B9400D64FA6 /* FaceDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCF18482A415B9400D64FA6 /* FaceDetectorTests.swift */; };
 		BFCF18722A415C3400D64FA6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFCF18712A415C3400D64FA6 /* Assets.xcassets */; };
-		BFCF18772A415C6700D64FA6 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BFCF18752A415C6700D64FA6 /* Main.storyboard */; };
 		BFCF18792A4160CA00D64FA6 /* blaze_face_short_range.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BFCF18782A4160CA00D64FA6 /* blaze_face_short_range.tflite */; };
 /* End PBXBuildFile section */
 
@@ -39,26 +33,18 @@
 
 /* Begin PBXFileReference section */
 		7F7641A92A74869900DDCE4E /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = download_models.sh; sourceTree = "<group>"; };
-		BFCDADE22A9DD64200EC4371 /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BFCDADE32A9DD64200EC4371 /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BFCDADE52A9DD64200EC4371 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BFCDADE62A9DD64200EC4371 /* FaceDetectorService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FaceDetectorService.swift; sourceTree = "<group>"; };
-		BFCDADE92A9DD64200EC4371 /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BFCDADEA2A9DD64200EC4371 /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BFCDADEB2A9DD64200EC4371 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BFCDADEC2A9DD64200EC4371 /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BFCDADEF2A9DD64200EC4371 /* OverlayView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OverlayView.swift; sourceTree = "<group>"; };
+		F30000010000000000000001 /* FaceDetectorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceDetectorApp.swift; sourceTree = "<group>"; };
+		F30000010000000000000002 /* FaceDetectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceDetectorView.swift; sourceTree = "<group>"; };
+		F30000010000000000000003 /* FaceDetectorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceDetectorViewModel.swift; sourceTree = "<group>"; };
+		F30000010000000000000004 /* FaceDetectorHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceDetectorHelper.swift; sourceTree = "<group>"; };
+		F30000020000000000000001 /* blaze_face_full_range.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = blaze_face_full_range.tflite; sourceTree = "<group>"; };
+		F30000020000000000000002 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
 		BFCF182E2A415B9300D64FA6 /* FaceDetector.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FaceDetector.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BFCF18312A415B9300D64FA6 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BFCF18332A415B9300D64FA6 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BFCF183D2A415B9400D64FA6 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		BFCF183F2A415B9400D64FA6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BFCF18442A415B9400D64FA6 /* FaceDetectorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FaceDetectorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFCF18482A415B9400D64FA6 /* FaceDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceDetectorTests.swift; sourceTree = "<group>"; };
 		BFCF18712A415C3400D64FA6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BFCF18762A415C6700D64FA6 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		BFCF18782A4160CA00D64FA6 /* blaze_face_short_range.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = blaze_face_short_range.tflite; sourceTree = "<group>"; };
-		BFCF187A2A43E0F200D64FA6 /* testImg.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = testImg.jpeg; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +53,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD7160F4BEB2A382768B8087 /* MediaPipeTasksVision in Frameworks */,
+				F10000010000000000000001 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,6 +61,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F10000010000000000000002 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -86,43 +74,6 @@
 				7F7641A92A74869900DDCE4E /* download_models.sh */,
 			);
 			path = RunScripts;
-			sourceTree = "<group>";
-		};
-		BFCDADE12A9DD64200EC4371 /* Configs */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDADE22A9DD64200EC4371 /* DefaultConstants.swift */,
-				BFCDADE32A9DD64200EC4371 /* InferenceConfigurationManager.swift */,
-			);
-			path = Configs;
-			sourceTree = "<group>";
-		};
-		BFCDADE42A9DD64200EC4371 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDADE52A9DD64200EC4371 /* CameraFeedService.swift */,
-				BFCDADE62A9DD64200EC4371 /* FaceDetectorService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BFCDADE72A9DD64200EC4371 /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDADE92A9DD64200EC4371 /* MediaLibraryViewController.swift */,
-				BFCDADEA2A9DD64200EC4371 /* RootViewController.swift */,
-				BFCDADEB2A9DD64200EC4371 /* BottomSheetViewController.swift */,
-				BFCDADEC2A9DD64200EC4371 /* CameraViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
-		BFCDADEE2A9DD64200EC4371 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDADEF2A9DD64200EC4371 /* OverlayView.swift */,
-			);
-			path = Views;
 			sourceTree = "<group>";
 		};
 		BFCF18252A415B9300D64FA6 = {
@@ -147,17 +98,15 @@
 		BFCF18302A415B9300D64FA6 /* FaceDetector */ = {
 			isa = PBXGroup;
 			children = (
-				BFCDADE12A9DD64200EC4371 /* Configs */,
-				BFCDADE42A9DD64200EC4371 /* Services */,
-				BFCDADE72A9DD64200EC4371 /* ViewContoller */,
-				BFCDADEE2A9DD64200EC4371 /* Views */,
-				BFCF18312A415B9300D64FA6 /* AppDelegate.swift */,
-				BFCF18332A415B9300D64FA6 /* SceneDelegate.swift */,
+				F30000010000000000000001 /* FaceDetectorApp.swift */,
+				F30000010000000000000002 /* FaceDetectorView.swift */,
+				F30000010000000000000003 /* FaceDetectorViewModel.swift */,
+				F30000010000000000000004 /* FaceDetectorHelper.swift */,
 				BFCF18712A415C3400D64FA6 /* Assets.xcassets */,
-				BFCF18752A415C6700D64FA6 /* Main.storyboard */,
-				BFCF183C2A415B9400D64FA6 /* LaunchScreen.storyboard */,
 				BFCF183F2A415B9400D64FA6 /* Info.plist */,
+				F30000020000000000000002 /* images */,
 				BFCF18782A4160CA00D64FA6 /* blaze_face_short_range.tflite */,
+				F30000020000000000000001 /* blaze_face_full_range.tflite */,
 			);
 			path = FaceDetector;
 			sourceTree = "<group>";
@@ -165,7 +114,6 @@
 		BFCF18472A415B9400D64FA6 /* FaceDetectorTests */ = {
 			isa = PBXGroup;
 			children = (
-				BFCF187A2A43E0F200D64FA6 /* testImg.jpeg */,
 				BFCF18482A415B9400D64FA6 /* FaceDetectorTests.swift */,
 			);
 			path = FaceDetectorTests;
@@ -178,7 +126,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BFCF18582A415B9400D64FA6 /* Build configuration list for PBXNativeTarget "FaceDetector" */;
 			buildPhases = (
-				BFCF187C2A43E4C600D64FA6 /* Download model */,
+				BFCF187C2A43E4C600D64FA6 /* Download Models */,
 				BFCF182A2A415B9300D64FA6 /* Sources */,
 				BFCF182B2A415B9300D64FA6 /* Frameworks */,
 				BFCF182C2A415B9300D64FA6 /* Resources */,
@@ -188,10 +136,11 @@
 			dependencies = (
 			);
 			name = FaceDetector;
-			productName = FaceDetector;
 			packageProductDependencies = (
 				5B4ED5D83F92E5B6F7CC5F92 /* MediaPipeTasksVision */,
+				F20000010000000000000001 /* MediaPipeSampleUI */,
 			);
+			productName = FaceDetector;
 			productReference = BFCF182E2A415B9300D64FA6 /* FaceDetector.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -209,6 +158,9 @@
 				BFCF18462A415B9400D64FA6 /* PBXTargetDependency */,
 			);
 			name = FaceDetectorTests;
+			packageProductDependencies = (
+				F20000010000000000000002 /* MediaPipeSampleTesting */,
+			);
 			productName = FaceDetectorTests;
 			productReference = BFCF18442A415B9400D64FA6 /* FaceDetectorTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -220,20 +172,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BFCF182D2A415B9300D64FA6 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 					};
 					BFCF18432A415B9400D64FA6 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 						TestTargetID = BFCF182D2A415B9300D64FA6;
 					};
 				};
 			};
 			buildConfigurationList = BFCF18292A415B9300D64FA6 /* Build configuration list for PBXProject "FaceDetector" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -243,6 +195,7 @@
 			mainGroup = BFCF18252A415B9300D64FA6;
 			packageReferences = (
 				31484425FEC933847348202E /* XCRemoteSwiftPackageReference "mediapipe" */,
+				F40000010000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = BFCF182F2A415B9300D64FA6 /* Products */;
 			projectDirPath = "";
@@ -259,9 +212,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BFCF18772A415C6700D64FA6 /* Main.storyboard in Resources */,
-				BFCF183E2A415B9400D64FA6 /* LaunchScreen.storyboard in Resources */,
 				BFCF18792A4160CA00D64FA6 /* blaze_face_short_range.tflite in Resources */,
+				F10000030000000000000001 /* blaze_face_full_range.tflite in Resources */,
+				F10000030000000000000002 /* images in Resources */,
 				BFCF18722A415C3400D64FA6 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -270,24 +223,23 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7F7641A72A74865000DDCE4E /* testImg.jpeg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		BFCF187C2A43E4C600D64FA6 /* Download model */ = {
+		BFCF187C2A43E4C600D64FA6 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
-			buildActionMask = 12;
+			buildActionMask = 2147483647;
 			files = (
 			);
 			inputFileListPaths = (
 			);
 			inputPaths = (
 			);
-			name = "Download model";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -303,17 +255,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BFCDADF62A9DD64200EC4371 /* RootViewController.swift in Sources */,
-				BFCDADF72A9DD64200EC4371 /* BottomSheetViewController.swift in Sources */,
-				BFCF18322A415B9300D64FA6 /* AppDelegate.swift in Sources */,
-				BFCDADF32A9DD64200EC4371 /* FaceDetectorService.swift in Sources */,
-				BFCDADF82A9DD64200EC4371 /* CameraViewController.swift in Sources */,
-				BFCF18342A415B9300D64FA6 /* SceneDelegate.swift in Sources */,
-				BFCDADF12A9DD64200EC4371 /* InferenceConfigurationManager.swift in Sources */,
-				BFCDADFA2A9DD64200EC4371 /* OverlayView.swift in Sources */,
-				BFCDADF22A9DD64200EC4371 /* CameraFeedService.swift in Sources */,
-				BFCDADF52A9DD64200EC4371 /* MediaLibraryViewController.swift in Sources */,
-				BFCDADF02A9DD64200EC4371 /* DefaultConstants.swift in Sources */,
+				F10000020000000000000001 /* FaceDetectorApp.swift in Sources */,
+				F10000020000000000000002 /* FaceDetectorView.swift in Sources */,
+				F10000020000000000000003 /* FaceDetectorViewModel.swift in Sources */,
+				F10000020000000000000004 /* FaceDetectorHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -334,25 +279,6 @@
 			targetProxy = BFCF18452A415B9400D64FA6 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		BFCF183C2A415B9400D64FA6 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BFCF183D2A415B9400D64FA6 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-		BFCF18752A415C6700D64FA6 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BFCF18762A415C6700D64FA6 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		BFCF18562A415B9400D64FA6 /* Debug */ = {
@@ -391,6 +317,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -405,7 +332,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -451,6 +378,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -459,7 +387,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -474,29 +402,26 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FaceDetector/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to detection the faces that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.facedetection;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.FaceDetector;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -506,29 +431,26 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = FaceDetector/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to detection the faces that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.facedetection;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.FaceDetector;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -542,12 +464,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.FaceDetectorTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.FaceDetectorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FaceDetector.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FaceDetector";
 			};
@@ -562,12 +484,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.FaceDetectorTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.FaceDetectorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FaceDetector.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FaceDetector";
 			};
@@ -605,6 +527,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		F40000010000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		31484425FEC933847348202E /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -621,6 +550,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 31484425FEC933847348202E /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		F20000010000000000000001 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F40000010000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		F20000010000000000000002 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F40000010000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
