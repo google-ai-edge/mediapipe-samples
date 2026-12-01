@@ -57,6 +57,313 @@ public struct TextToSpeechPreset: Identifiable, Equatable, Sendable {
         "Text-to-speech converts written words into natural audio right on your device, so your text stays private and works even in airplane mode."
     ),
   ]
+
+  /// Returns curated sample texts in the language matching `localeTag` (e.g. `en-US`, `fr-FR`, `ja`).
+  public static func presets(for localeTag: String) -> [TextToSpeechPreset] {
+    let normalized = localeTag
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .replacingOccurrences(of: "_", with: "-")
+      .lowercased()
+    let baseLanguage = normalized.split(separator: "-").first.map(String.init) ?? ""
+
+    switch baseLanguage {
+    case "en":
+      if normalized == "en-gb" {
+        return [
+          TextToSpeechPreset(
+            id: "welcome",
+            label: "Welcome",
+            text: "Hello from MediaPipe Text to Speech, running completely on your device!"
+          ),
+          TextToSpeechPreset(
+            id: "pangram",
+            label: "Pangram",
+            text: "The quick brown fox jumps over the lazy dog near the quiet river bank."
+          ),
+          TextToSpeechPreset(
+            id: "numbers",
+            label: "Numbers",
+            text: "Your order of 3 items comes to £42.50 and will arrive on Friday, 14 March, at 9 a.m."
+          ),
+          TextToSpeechPreset(
+            id: "questions",
+            label: "Questions",
+            text: "Did you know this voice is generated right on your phone? No internet required!"
+          ),
+          TextToSpeechPreset(
+            id: "story",
+            label: "Paragraph",
+            text:
+              "Text-to-speech turns written words into natural audio directly on your device, keeping your text private even in aeroplane mode."
+          ),
+        ]
+      }
+      return defaults
+    case "es":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "¡Hola desde MediaPipe Text to Speech, ejecutándose completamente en tu dispositivo!"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "El veloz zorro marrón salta sobre el perro perezoso junto a la tranquila orilla del río."
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "Tu pedido de 3 artículos suma 42,50 euros y llegará el viernes 14 de marzo a las 9 de la mañana."
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "¿Sabías que esta voz se sintetiza directamente en tu teléfono, sin conexión a la nube?"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "La síntesis de voz convierte palabras escritas en audio natural directamente en tu dispositivo, manteniendo tus textos privados incluso en modo avión."
+        ),
+      ]
+    case "fr":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "Bonjour depuis MediaPipe Text to Speech, exécuté entièrement sur votre appareil !"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "Portez ce vieux whisky au juge blond qui fume près de la rivière tranquille."
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "Votre commande de 3 articles s'élève à 42,50 euros et arrivera vendredi 14 mars à 9 heures."
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "Saviez-vous que cette voix est synthétisée directement sur votre téléphone, sans nuage ?"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "La synthèse vocale transforme un texte écrit en audio naturel directement sur votre appareil, afin que vos données restent privées même en mode avion."
+        ),
+      ]
+    case "de":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "Hallo von MediaPipe Text to Speech, vollständig direkt auf deinem Gerät!"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich."
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "Deine Bestellung über 3 Artikel kostet 42,50 Euro und kommt am Freitag, den 14. März, um 9 Uhr an."
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "Wusstest du, dass diese Stimme direkt auf deinem Smartphone erzeugt wird? Ganz ohne Cloud!"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "Sprachsynthese verwandelt geschriebenen Text direkt auf deinem Gerät in natürliche Sprache und funktioniert sogar im Flugmodus."
+        ),
+      ]
+    case "it":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "Ciao da MediaPipe Text to Speech, eseguito interamente sul tuo dispositivo!"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "La veloce volpe marrone salta sopra il cane pigro vicino alla riva tranquilla del fiume."
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "Il tuo ordine di 3 articoli ammonta a 42,50 euro e arriverà venerdì 14 marzo alle 9 del mattino."
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "Sapevi che questa voce viene sintetizzata direttamente sul tuo telefono, senza cloud?"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "La sintesi vocale trasforma le parole scritte in audio naturale direttamente sul tuo dispositivo, mantenendo i tuoi testi privati anche in modalità aereo."
+        ),
+      ]
+    case "pt":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "Olá do MediaPipe Text to Speech, rodando inteiramente no seu dispositivo!"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "A rápida raposa marrom salta sobre o cachorro preguiçoso perto da margem tranquila do rio."
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "Seu pedido de 3 itens totaliza 42 reais e 50 centavos e chegará na sexta-feira, 14 de março, às 9 horas."
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "Você sabia que esta voz é sintetizada diretamente no seu celular, sem precisar da nuvem?"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "A conversão de texto em fala transforma palavras escritas em áudio natural no próprio dispositivo, mantendo tudo privado mesmo no modo avião."
+        ),
+      ]
+    case "ja":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "オンデバイスで動作するMediaPipeテキスト読み上げへようこそ。"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "静かな川岸の近くで、素早い茶色のキツネがのんびりした犬を飛び越えます。"
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "ご注文の3点は合計4250円で、3月14日金曜日の午前9時にお届け予定です。"
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "この音声がクラウドを使わずにスマートフォン上で直接合成されていることをご存知でしたか？"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "テキスト読み上げは書かれた文章を端末上で自然な音声に変換するため、プライバシーを保ったまま機内モードでも利用できます。"
+        ),
+      ]
+    case "zh":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "欢迎使用完全在设备端运行的MediaPipe语音合成！"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "敏捷的棕色狐狸在安静的河岸边跳过懒惰的小狗。"
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "您订购的3件商品总计42.5元，将于3月14日星期五上午9点送达。"
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "您知道这段语音是直接在手机上本地合成的，无需云端连接吗？"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "文本转语音可以直接在您的设备上将文字转换为自然的语音，即使在飞行模式下也能保护隐私并离线使用。"
+        ),
+      ]
+    case "hi":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "ऑन-डिवाइस चलने वाले मीडियापाइप टेक्स्ट टू स्पीच में आपका स्वागत है!"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "शांत नदी के किनारे एक फुर्तीली भूरी लोमड़ी आलसी कुत्ते के ऊपर से कूद गई।"
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "आपके 3 आइटम का कुल मूल्य 425 रुपये है और यह शुक्रवार 14 मार्च को सुबह 9 बजे पहुंचेगा।"
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "क्या आप जानते हैं कि यह आवाज़ सीधे आपके फ़ोन पर बिना इंटरनेट के बनाई गई है?"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "टेक्स्ट-टू-स्पीच लिखे हुए शब्दों को सीधे आपके डिवाइस पर स्वाभाविक आवाज़ में बदलता है, जिससे आपका डेटा सुरक्षित रहता है।"
+        ),
+      ]
+    case "ko":
+      return [
+        TextToSpeechPreset(
+          id: "welcome",
+          label: "Welcome",
+          text: "기기에서 바로 실행되는 MediaPipe 음성 합성에 오신 것을 환영합니다!"
+        ),
+        TextToSpeechPreset(
+          id: "pangram",
+          label: "Pangram",
+          text: "조용한 강가 근처에서 재빠른 갈색 여우가 게으른 개를 훌쩍 뛰어넘습니다."
+        ),
+        TextToSpeechPreset(
+          id: "numbers",
+          label: "Numbers",
+          text: "주문하신 3개 상품의 합계는 42,500원이며 3월 14일 금요일 오전 9시에 도착합니다."
+        ),
+        TextToSpeechPreset(
+          id: "questions",
+          label: "Questions",
+          text: "이 음성이 클라우드 없이 스마트폰에서 직접 생성된다는 사실을 알고 계셨나요?"
+        ),
+        TextToSpeechPreset(
+          id: "story",
+          label: "Paragraph",
+          text:
+            "음성 합성 기능은 작성된 문장을 기기에서 자연스러운 오디오로 변환하여 비행기 모드에서도 안전하게 사용할 수 있습니다."
+        ),
+      ]
+    default:
+      return defaults
+    }
+  }
 }
 
 /// Observable MainActor ViewModel driving the MediaPipe Text-to-Speech sample.
@@ -133,8 +440,13 @@ public final class TextToSpeechViewModel {
     selectedModel.supportedUiDelegates
   }
 
+  public var activePresets: [TextToSpeechPreset] {
+    TextToSpeechPreset.presets(for: selectedLanguage)
+  }
+
   public var activePresetID: String? {
-    TextToSpeechPreset.defaults.first { $0.text == textToSynthesize }?.id
+    activePresets.first { $0.text == textToSynthesize }?.id
+      ?? TextToSpeechPreset.defaults.first { $0.text == textToSynthesize }?.id
   }
 
   public var headerSubtitle: String {
@@ -204,6 +516,7 @@ public final class TextToSpeechViewModel {
 
   public func selectLanguage(_ locale: String) {
     guard selectedLanguage != locale else { return }
+    let previousLocale = selectedLanguage
     selectedLanguage = locale
     let voices = filteredVoices
     if !voices.contains(where: { $0.voiceId == selectedVoiceId }) {
@@ -212,12 +525,17 @@ public final class TextToSpeechViewModel {
         ?? voices.first?.voiceId
         ?? ""
     }
+    updateSampleTextForLanguageChange(from: previousLocale, to: locale)
   }
 
   public func selectVoice(_ voiceId: String) {
     guard let voice = availableVoices.first(where: { $0.voiceId == voiceId }) else { return }
+    let previousLocale = selectedLanguage
     selectedLanguage = voice.locale
     selectedVoiceId = voice.voiceId
+    if previousLocale != voice.locale {
+      updateSampleTextForLanguageChange(from: previousLocale, to: voice.locale)
+    }
   }
 
   public func selectModel(_ model: TextToSpeechModelOption) {
@@ -551,6 +869,7 @@ public final class TextToSpeechViewModel {
   }
 
   private func applyLoadedVoices(_ voices: [TextToSpeechVoice]) {
+    let previousLocale = selectedLanguage
     availableVoices = voices
     let uniqueLanguages = Array(Set(voices.map(\.locale)))
     availableLanguages = uniqueLanguages.sorted { lhs, rhs in
@@ -564,25 +883,41 @@ public final class TextToSpeechViewModel {
     if let existingVoice = voices.first(where: { $0.voiceId == selectedVoiceId }) {
       selectedLanguage = existingVoice.locale
       selectedVoiceId = existingVoice.voiceId
-      return
-    }
-
-    if let preferred = voices.first(where: { $0.voiceId == "af_heart" }) {
+    } else if let preferred = voices.first(where: { $0.voiceId == "af_heart" }) {
       selectedLanguage = preferred.locale
       selectedVoiceId = preferred.voiceId
-      return
-    }
-
-    if let englishUs = availableLanguages.first(where: { $0.lowercased() == "en-us" }),
+    } else if let englishUs = availableLanguages.first(where: { $0.lowercased() == "en-us" }),
       let firstUsVoice = voices.first(where: { $0.locale == englishUs })
     {
       selectedLanguage = englishUs
       selectedVoiceId = firstUsVoice.voiceId
-      return
+    } else {
+      selectedLanguage = availableLanguages.first ?? ""
+      selectedVoiceId = voices.first?.voiceId ?? ""
     }
 
-    selectedLanguage = availableLanguages.first ?? ""
-    selectedVoiceId = voices.first?.voiceId ?? ""
+    if !previousLocale.isEmpty && previousLocale != selectedLanguage {
+      updateSampleTextForLanguageChange(from: previousLocale, to: selectedLanguage)
+    }
+  }
+
+  private func updateSampleTextForLanguageChange(from previousLocale: String, to newLocale: String) {
+    let previousPresets = TextToSpeechPreset.presets(for: previousLocale)
+    let newPresets = TextToSpeechPreset.presets(for: newLocale)
+    guard previousPresets != newPresets, !newPresets.isEmpty else { return }
+
+    let trimmed = textToSynthesize.trimmingCharacters(in: .whitespacesAndNewlines)
+    let matchedID =
+      previousPresets.first(where: { $0.text == textToSynthesize })?.id
+      ?? TextToSpeechPreset.defaults.first(where: { $0.text == textToSynthesize })?.id
+
+    if let matchedID {
+      textToSynthesize =
+        newPresets.first(where: { $0.id == matchedID })?.text
+        ?? newPresets[0].text
+    } else if trimmed.isEmpty {
+      textToSynthesize = newPresets[0].text
+    }
   }
 
   private func startSingleBufferPlayback(samples: [Float], sampleRateHz: Int) {

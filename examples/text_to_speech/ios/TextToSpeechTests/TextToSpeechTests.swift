@@ -228,8 +228,31 @@ final class TextToSpeechTests: XCTestCase {
       XCTAssertEqual(viewModel.selectedVoiceId, alternateVoice.voiceId)
     }
 
-    // Switch language if multiple locales exist and ensure voice updates to match locale.
-    if let otherLocale = viewModel.availableLanguages.first(where: { $0 != viewModel.selectedLanguage }) {
+    // Switch language if multiple locales exist and ensure voice & localized sample text update.
+    if let nonEnglishLocale = viewModel.availableLanguages.first(where: {
+      !$0.lowercased().hasPrefix("en")
+    }) {
+      let originalLocale = viewModel.selectedLanguage
+      let initialEnglishText = viewModel.textToSynthesize
+      viewModel.selectLanguage(nonEnglishLocale)
+      XCTAssertEqual(viewModel.selectedLanguage, nonEnglishLocale)
+      XCTAssertEqual(viewModel.selectedVoice?.locale, nonEnglishLocale)
+      XCTAssertEqual(viewModel.activePresetID, "welcome")
+      XCTAssertNotEqual(
+        viewModel.textToSynthesize,
+        initialEnglishText,
+        "Switching to \(nonEnglishLocale) should update the sample text to that language"
+      )
+      XCTAssertEqual(viewModel.textToSynthesize, viewModel.activePresets.first?.text)
+
+      // Custom user text is preserved when switching languages.
+      let customText = "Custom user utterance"
+      viewModel.textToSynthesize = customText
+      viewModel.selectLanguage(originalLocale)
+      XCTAssertEqual(viewModel.textToSynthesize, customText)
+    } else if let otherLocale = viewModel.availableLanguages.first(where: {
+      $0 != viewModel.selectedLanguage
+    }) {
       viewModel.selectLanguage(otherLocale)
       XCTAssertEqual(viewModel.selectedLanguage, otherLocale)
       XCTAssertEqual(viewModel.selectedVoice?.locale, otherLocale)

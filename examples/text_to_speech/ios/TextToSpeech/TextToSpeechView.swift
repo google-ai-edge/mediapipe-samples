@@ -51,7 +51,7 @@ public struct TextToSpeechView: View {
 
           MediaPipeChipBar(
             title: "Presets",
-            items: TextToSpeechPreset.defaults,
+            items: viewModel.activePresets,
             selectedID: viewModel.activePresetID,
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
