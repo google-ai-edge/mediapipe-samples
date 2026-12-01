@@ -8,24 +8,18 @@
 
 /* Begin PBXBuildFile section */
 		51AFE3EAB7B8426D3245181D /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 7FF3A52F618D54FC40F47486 /* MediaPipeTasksVision */; };
-		7F7641AF2A74BC3300DDCE4E /* download_models.sh in Resources */ = {isa = PBXBuildFile; fileRef = 7F7641AE2A74BC3300DDCE4E /* download_models.sh */; };
 		7F7641B02A74BCFB00DDCE4E /* cup.png in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2D1A2A3BFC1100589A11 /* cup.png */; };
-		BF2B2CDB2A316CB000589A11 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2CDA2A316CB000589A11 /* AppDelegate.swift */; };
-		BF2B2CDD2A316CB000589A11 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2CDC2A316CB000589A11 /* SceneDelegate.swift */; };
-		BF2B2CE22A316CB000589A11 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2CE02A316CB000589A11 /* Main.storyboard */; };
+		AA0000010000000000000001 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000020000000000000001 /* MediaPipeSampleUI */; };
+		AA0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000020000000000000002 /* MediaPipeSampleTesting */; };
+		AA0000030000000000000001 /* ImageClassifierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000001 /* ImageClassifierApp.swift */; };
+		AA0000030000000000000002 /* ImageClassifierView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000002 /* ImageClassifierView.swift */; };
+		AA0000030000000000000003 /* ImageClassifierViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000003 /* ImageClassifierViewModel.swift */; };
+		AA0000030000000000000004 /* ImageClassifierHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000004 /* ImageClassifierHelper.swift */; };
+		AA0000030000000000000005 /* images in Resources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000005 /* images */; };
 		BF2B2CE42A316CB100589A11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2CE32A316CB100589A11 /* Assets.xcassets */; };
-		BF2B2CE72A316CB100589A11 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2CE52A316CB100589A11 /* LaunchScreen.storyboard */; };
 		BF2B2CF22A316CB200589A11 /* ImageClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2B2CF12A316CB200589A11 /* ImageClassifierTests.swift */; };
 		BF2B2D192A31719F00589A11 /* efficientnet_lite2.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BF2B2D182A31719F00589A11 /* efficientnet_lite2.tflite */; };
 		BF97417C2A5B9F1800701718 /* efficientnet_lite0.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BF97417B2A5B9F1800701718 /* efficientnet_lite0.tflite */; };
-		BFCDAE0C2AA03BC300EC4371 /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADFC2AA03BC300EC4371 /* DefaultConstants.swift */; };
-		BFCDAE0D2AA03BC300EC4371 /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDADFD2AA03BC300EC4371 /* InferenceConfigurationManager.swift */; };
-		BFCDAE0F2AA03BC300EC4371 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE012AA03BC300EC4371 /* CameraFeedService.swift */; };
-		BFCDAE102AA03BC300EC4371 /* ImageClassifierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE022AA03BC300EC4371 /* ImageClassifierService.swift */; };
-		BFCDAE132AA03BC300EC4371 /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE072AA03BC300EC4371 /* MediaLibraryViewController.swift */; };
-		BFCDAE142AA03BC300EC4371 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE082AA03BC300EC4371 /* RootViewController.swift */; };
-		BFCDAE152AA03BC300EC4371 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE092AA03BC300EC4371 /* BottomSheetViewController.swift */; };
-		BFCDAE162AA03BC300EC4371 /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCDAE0A2AA03BC300EC4371 /* CameraViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,26 +34,19 @@
 
 /* Begin PBXFileReference section */
 		7F7641AE2A74BC3300DDCE4E /* download_models.sh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.script.sh; path = download_models.sh; sourceTree = "<group>"; };
+		AA0000040000000000000001 /* ImageClassifierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageClassifierApp.swift; sourceTree = "<group>"; };
+		AA0000040000000000000002 /* ImageClassifierView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageClassifierView.swift; sourceTree = "<group>"; };
+		AA0000040000000000000003 /* ImageClassifierViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageClassifierViewModel.swift; sourceTree = "<group>"; };
+		AA0000040000000000000004 /* ImageClassifierHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageClassifierHelper.swift; sourceTree = "<group>"; };
+		AA0000040000000000000005 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
 		BF2B2CD72A316CB000589A11 /* ImageClassifier.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageClassifier.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF2B2CDA2A316CB000589A11 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BF2B2CDC2A316CB000589A11 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BF2B2CE12A316CB000589A11 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		BF2B2CE32A316CB100589A11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BF2B2CE62A316CB100589A11 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		BF2B2CE82A316CB100589A11 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BF2B2CED2A316CB200589A11 /* ImageClassifierTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageClassifierTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF2B2CF12A316CB200589A11 /* ImageClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageClassifierTests.swift; sourceTree = "<group>"; };
 		BF2B2D182A31719F00589A11 /* efficientnet_lite2.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientnet_lite2.tflite; sourceTree = "<group>"; };
 		BF2B2D1A2A3BFC1100589A11 /* cup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = cup.png; sourceTree = "<group>"; };
 		BF97417B2A5B9F1800701718 /* efficientnet_lite0.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = efficientnet_lite0.tflite; sourceTree = "<group>"; };
-		BFCDADFC2AA03BC300EC4371 /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BFCDADFD2AA03BC300EC4371 /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BFCDAE012AA03BC300EC4371 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BFCDAE022AA03BC300EC4371 /* ImageClassifierService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImageClassifierService.swift; sourceTree = "<group>"; };
-		BFCDAE072AA03BC300EC4371 /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BFCDAE082AA03BC300EC4371 /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BFCDAE092AA03BC300EC4371 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BFCDAE0A2AA03BC300EC4371 /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +55,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				51AFE3EAB7B8426D3245181D /* MediaPipeTasksVision in Frameworks */,
+				AA0000010000000000000001 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -75,6 +63,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,15 +100,13 @@
 		BF2B2CD92A316CB000589A11 /* ImageClassifier */ = {
 			isa = PBXGroup;
 			children = (
-				BFCDADFB2AA03BC300EC4371 /* Configs */,
-				BFCDAE002AA03BC300EC4371 /* Services */,
-				BFCDAE052AA03BC300EC4371 /* ViewContoller */,
-				BF2B2CDA2A316CB000589A11 /* AppDelegate.swift */,
-				BF2B2CDC2A316CB000589A11 /* SceneDelegate.swift */,
-				BF2B2CE02A316CB000589A11 /* Main.storyboard */,
+				AA0000040000000000000001 /* ImageClassifierApp.swift */,
+				AA0000040000000000000002 /* ImageClassifierView.swift */,
+				AA0000040000000000000003 /* ImageClassifierViewModel.swift */,
+				AA0000040000000000000004 /* ImageClassifierHelper.swift */,
 				BF2B2CE32A316CB100589A11 /* Assets.xcassets */,
-				BF2B2CE52A316CB100589A11 /* LaunchScreen.storyboard */,
 				BF2B2CE82A316CB100589A11 /* Info.plist */,
+				AA0000040000000000000005 /* images */,
 				BF97417B2A5B9F1800701718 /* efficientnet_lite0.tflite */,
 				BF2B2D182A31719F00589A11 /* efficientnet_lite2.tflite */,
 			);
@@ -135,35 +122,6 @@
 			path = ImageClassifierTests;
 			sourceTree = "<group>";
 		};
-		BFCDADFB2AA03BC300EC4371 /* Configs */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDADFC2AA03BC300EC4371 /* DefaultConstants.swift */,
-				BFCDADFD2AA03BC300EC4371 /* InferenceConfigurationManager.swift */,
-			);
-			path = Configs;
-			sourceTree = "<group>";
-		};
-		BFCDAE002AA03BC300EC4371 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDAE012AA03BC300EC4371 /* CameraFeedService.swift */,
-				BFCDAE022AA03BC300EC4371 /* ImageClassifierService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BFCDAE052AA03BC300EC4371 /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BFCDAE072AA03BC300EC4371 /* MediaLibraryViewController.swift */,
-				BFCDAE082AA03BC300EC4371 /* RootViewController.swift */,
-				BFCDAE092AA03BC300EC4371 /* BottomSheetViewController.swift */,
-				BFCDAE0A2AA03BC300EC4371 /* CameraViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -171,7 +129,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BF2B2D012A316CB200589A11 /* Build configuration list for PBXNativeTarget "ImageClassifier" */;
 			buildPhases = (
-				7F7641AA2A74BBCF00DDCE4E /* Download models */,
+				7F7641AA2A74BBCF00DDCE4E /* Download Models */,
 				BF2B2CD32A316CB000589A11 /* Sources */,
 				BF2B2CD42A316CB000589A11 /* Frameworks */,
 				BF2B2CD52A316CB000589A11 /* Resources */,
@@ -181,10 +139,11 @@
 			dependencies = (
 			);
 			name = ImageClassifier;
-			productName = ImageClassifier;
 			packageProductDependencies = (
 				7FF3A52F618D54FC40F47486 /* MediaPipeTasksVision */,
+				AA0000020000000000000001 /* MediaPipeSampleUI */,
 			);
+			productName = ImageClassifier;
 			productReference = BF2B2CD72A316CB000589A11 /* ImageClassifier.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -202,6 +161,9 @@
 				BF2B2CEF2A316CB200589A11 /* PBXTargetDependency */,
 			);
 			name = ImageClassifierTests;
+			packageProductDependencies = (
+				AA0000020000000000000002 /* MediaPipeSampleTesting */,
+			);
 			productName = ImageClassifierTests;
 			productReference = BF2B2CED2A316CB200589A11 /* ImageClassifierTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -213,20 +175,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BF2B2CD62A316CB000589A11 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 					};
 					BF2B2CEC2A316CB200589A11 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 						TestTargetID = BF2B2CD62A316CB000589A11;
 					};
 				};
 			};
 			buildConfigurationList = BF2B2CD22A316CB000589A11 /* Build configuration list for PBXProject "ImageClassifier" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -236,6 +198,7 @@
 			mainGroup = BF2B2CCE2A316CB000589A11;
 			packageReferences = (
 				90C38210E44048D8156EB9CF /* XCRemoteSwiftPackageReference "mediapipe" */,
+				AA0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = BF2B2CD82A316CB000589A11 /* Products */;
 			projectDirPath = "";
@@ -252,11 +215,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF2B2D192A31719F00589A11 /* efficientnet_lite2.tflite in Resources */,
-				BF2B2CE72A316CB100589A11 /* LaunchScreen.storyboard in Resources */,
-				BF2B2CE42A316CB100589A11 /* Assets.xcassets in Resources */,
 				BF97417C2A5B9F1800701718 /* efficientnet_lite0.tflite in Resources */,
-				BF2B2CE22A316CB000589A11 /* Main.storyboard in Resources */,
+				BF2B2D192A31719F00589A11 /* efficientnet_lite2.tflite in Resources */,
+				AA0000030000000000000005 /* images in Resources */,
+				BF2B2CE42A316CB100589A11 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -265,14 +227,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				7F7641B02A74BCFB00DDCE4E /* cup.png in Resources */,
-				7F7641AF2A74BC3300DDCE4E /* download_models.sh in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		7F7641AA2A74BBCF00DDCE4E /* Download models */ = {
+		7F7641AA2A74BBCF00DDCE4E /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -282,7 +243,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -298,16 +259,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF2B2CDB2A316CB000589A11 /* AppDelegate.swift in Sources */,
-				BFCDAE132AA03BC300EC4371 /* MediaLibraryViewController.swift in Sources */,
-				BFCDAE0C2AA03BC300EC4371 /* DefaultConstants.swift in Sources */,
-				BFCDAE102AA03BC300EC4371 /* ImageClassifierService.swift in Sources */,
-				BFCDAE0F2AA03BC300EC4371 /* CameraFeedService.swift in Sources */,
-				BFCDAE142AA03BC300EC4371 /* RootViewController.swift in Sources */,
-				BF2B2CDD2A316CB000589A11 /* SceneDelegate.swift in Sources */,
-				BFCDAE162AA03BC300EC4371 /* CameraViewController.swift in Sources */,
-				BFCDAE152AA03BC300EC4371 /* BottomSheetViewController.swift in Sources */,
-				BFCDAE0D2AA03BC300EC4371 /* InferenceConfigurationManager.swift in Sources */,
+				AA0000030000000000000001 /* ImageClassifierApp.swift in Sources */,
+				AA0000030000000000000002 /* ImageClassifierView.swift in Sources */,
+				AA0000030000000000000003 /* ImageClassifierViewModel.swift in Sources */,
+				AA0000030000000000000004 /* ImageClassifierHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -328,25 +283,6 @@
 			targetProxy = BF2B2CEE2A316CB200589A11 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		BF2B2CE02A316CB000589A11 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF2B2CE12A316CB000589A11 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BF2B2CE52A316CB100589A11 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF2B2CE62A316CB100589A11 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		BF2B2CFF2A316CB200589A11 /* Debug */ = {
@@ -385,6 +321,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -399,7 +336,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -445,6 +382,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -453,7 +391,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -468,30 +406,26 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageClassifier/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to classify the objects that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imageclassification;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageClassifier;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -501,30 +435,26 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageClassifier/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to classify the objects that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imageclassification;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageClassifier;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -534,18 +464,16 @@
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ImageClassifierTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageClassifierTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ImageClassifier.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ImageClassifier";
 			};
@@ -556,18 +484,16 @@
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.ImageClassifierTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageClassifierTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ImageClassifier.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ImageClassifier";
 			};
@@ -605,6 +531,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		AA0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		90C38210E44048D8156EB9CF /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -621,6 +554,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 90C38210E44048D8156EB9CF /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		AA0000020000000000000001 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		AA0000020000000000000002 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
