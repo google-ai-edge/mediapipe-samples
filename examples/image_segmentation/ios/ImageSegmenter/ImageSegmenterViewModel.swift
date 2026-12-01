@@ -522,26 +522,34 @@ public final class ImageSegmenterViewModel {
   /// Segments an arbitrary `UIImage` in `.image` mode (exact input resolution preserved).
   @discardableResult
   public func segment(image: UIImage) async -> ImageSegmenterOutput? {
+    let gen = operationGeneration
     if !isModelReady || runningMode != .image {
       runningMode = .image
       await loadSegmenter()
-      guard isModelReady else { return nil }
+      guard isModelReady, !Task.isCancelled, operationGeneration == gen else { return nil }
     }
 
     isSegmenting = true
     errorMessage = nil
     isGpuError = false
-    defer { isSegmenting = false }
+    defer {
+      if operationGeneration == gen {
+        isSegmenting = false
+      }
+    }
 
     do {
       let output = try await helper.segment(image: image)
+      guard !Task.isCancelled, operationGeneration == gen else { return nil }
       applyOutput(output)
       return output
     } catch let error as ImageSegmenterError {
+      guard !Task.isCancelled, operationGeneration == gen else { return nil }
       errorMessage = error.localizedDescription
       isGpuError = error.isGpuError
       return nil
     } catch {
+      guard !Task.isCancelled, operationGeneration == gen else { return nil }
       errorMessage = error.localizedDescription
       isGpuError = (selectedDelegate == .gpu)
       return nil
@@ -680,6 +688,8 @@ public final class ImageSegmenterViewModel {
     isUsingCustomMedia = false
     customMediaLabel = nil
     highlightedCategoryIndex = nil
+    latestOutput = nil
+    renderedMaskImage = nil
     currentPhoto = thumbnail(for: photo)
 
     scheduleOperation { [weak self] in
@@ -710,6 +720,8 @@ public final class ImageSegmenterViewModel {
     isUsingCustomMedia = true
     customMediaLabel = label
     highlightedCategoryIndex = nil
+    latestOutput = nil
+    renderedMaskImage = nil
     currentPhoto = normalized
 
     scheduleOperation { [weak self] in
@@ -733,6 +745,8 @@ public final class ImageSegmenterViewModel {
     isUsingCustomMedia = true
     customMediaLabel = label
     highlightedCategoryIndex = nil
+    latestOutput = nil
+    renderedMaskImage = nil
     videoFrames = []
     totalVideoFrameCount = 0
     currentVideoFrameIndex = 0
@@ -883,6 +897,8 @@ public final class ImageSegmenterViewModel {
     guard model != selectedModel else { return }
     selectedModel = model
     highlightedCategoryIndex = nil
+    latestOutput = nil
+    renderedMaskImage = nil
     if !model.supportsGpuInUI && selectedDelegate == .gpu {
       selectedDelegate = .cpu
     }

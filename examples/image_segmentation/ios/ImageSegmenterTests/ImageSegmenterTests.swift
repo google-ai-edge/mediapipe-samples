@@ -414,4 +414,30 @@ final class ImageSegmenterTests: XCTestCase {
       XCTAssertNotNil(renderedOverlay)
     }
   }
+
+  @MainActor
+  func testSwitchingSamplePhotoImmediatelyClearsStaleMask() async throws {
+    let viewModel = ImageSegmenterViewModel()
+    await viewModel.loadSegmenter()
+
+    let initialOutput = await viewModel.segmentCurrentPhoto()
+    XCTAssertNotNil(initialOutput)
+    XCTAssertNotNil(viewModel.renderedMaskImage)
+    XCTAssertNotNil(viewModel.latestOutput)
+
+    // Switching to another sample clears the previous image's mask synchronously before inference finishes.
+    viewModel.selectSamplePhoto(.catAndDog)
+    XCTAssertNil(viewModel.renderedMaskImage)
+    XCTAssertNil(viewModel.latestOutput)
+
+    let deadline = ContinuousClock.now + .seconds(10)
+    while viewModel.renderedMaskImage == nil {
+      if ContinuousClock.now >= deadline {
+        XCTFail("Timed out waiting for newly selected sample photo mask to render")
+        return
+      }
+      try? await Task.sleep(nanoseconds: 50_000_000)
+    }
+    XCTAssertNotNil(viewModel.latestOutput)
+  }
 }
