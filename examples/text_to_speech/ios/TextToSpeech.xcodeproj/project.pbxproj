@@ -7,92 +7,132 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		T0000001 /* TextToSpeechApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = T1000001 /* TextToSpeechApp.swift */; };
-		T0000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = T1000002 /* ContentView.swift */; };
-		T0000003 /* TTSViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = T1000003 /* TTSViewModel.swift */; };
-		T0000004 /* TTSAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = T1000004 /* TTSAudioPlayer.swift */; };
-		T000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = T1000006 /* Assets.xcassets */; };
-		T000000D /* kokoro.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = T100000D /* kokoro.litertlm */; };
-		T000000E /* kokoro_int8_gpu_fp16.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = T100000E /* kokoro_int8_gpu_fp16.litertlm */; };
-		T000000A /* MediaPipeTasksAudio in Frameworks */ = {isa = PBXBuildFile; productRef = T900000A /* MediaPipeTasksAudio */; };
+		T00000010000000000000001 /* TextToSpeechApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = T10000010000000000000001 /* TextToSpeechApp.swift */; };
+		T00000010000000000000002 /* TextToSpeechView.swift in Sources */ = {isa = PBXBuildFile; fileRef = T10000010000000000000002 /* TextToSpeechView.swift */; };
+		T00000010000000000000003 /* TextToSpeechViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = T10000010000000000000003 /* TextToSpeechViewModel.swift */; };
+		T00000010000000000000004 /* TextToSpeechHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = T10000010000000000000004 /* TextToSpeechHelper.swift */; };
+		T00000010000000000000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = T10000010000000000000006 /* Assets.xcassets */; };
+		T00000010000000000000006 /* kokoro_int8_fp16.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = T10000010000000000000009 /* kokoro_int8_fp16.litertlm */; };
+		T00000010000000000000007 /* kokoro_int8_gpu_fp16.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = T1000001000000000000000A /* kokoro_int8_gpu_fp16.litertlm */; };
+		T00000010000000000000008 /* pocket_tts_en_int8.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = T1000001000000000000000B /* pocket_tts_en_int8.litertlm */; };
+		T00000010000000000000009 /* phonon_int8.litertlm in Resources */ = {isa = PBXBuildFile; fileRef = T1000001000000000000000C /* phonon_int8.litertlm */; };
+		T0000001000000000000000A /* MediaPipeTasksAudio in Frameworks */ = {isa = PBXBuildFile; productRef = T90000010000000000000001 /* MediaPipeTasksAudio */; };
+		T0000001000000000000000B /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = T90000010000000000000002 /* MediaPipeSampleUI */; };
+		T0000001000000000000000C /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = T90000010000000000000003 /* MediaPipeSampleTesting */; };
+		T0000001000000000000000D /* TextToSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T1000001000000000000000E /* TextToSpeechTests.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		T20000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = T70000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T40000010000000000000001;
+			remoteInfo = TextToSpeech;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-		T1000001 /* TextToSpeechApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextToSpeechApp.swift; sourceTree = "<group>"; };
-		T1000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		T1000003 /* TTSViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSViewModel.swift; sourceTree = "<group>"; };
-		T1000004 /* TTSAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSAudioPlayer.swift; sourceTree = "<group>"; };
-		T1000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		T1000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		T1000007 /* TextToSpeech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TextToSpeech.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		T1000008 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = download_models.sh; sourceTree = "<group>"; };
-		T100000D /* kokoro.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = kokoro.litertlm; sourceTree = "<group>"; };
-		T100000E /* kokoro_int8_gpu_fp16.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = kokoro_int8_gpu_fp16.litertlm; sourceTree = "<group>"; };
+		T10000010000000000000001 /* TextToSpeechApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextToSpeechApp.swift; sourceTree = "<group>"; };
+		T10000010000000000000002 /* TextToSpeechView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextToSpeechView.swift; sourceTree = "<group>"; };
+		T10000010000000000000003 /* TextToSpeechViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextToSpeechViewModel.swift; sourceTree = "<group>"; };
+		T10000010000000000000004 /* TextToSpeechHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextToSpeechHelper.swift; sourceTree = "<group>"; };
+		T10000010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		T10000010000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		T10000010000000000000007 /* TextToSpeech.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TextToSpeech.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		T10000010000000000000008 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = download_models.sh; sourceTree = "<group>"; };
+		T10000010000000000000009 /* kokoro_int8_fp16.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = kokoro_int8_fp16.litertlm; sourceTree = "<group>"; };
+		T1000001000000000000000A /* kokoro_int8_gpu_fp16.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = kokoro_int8_gpu_fp16.litertlm; sourceTree = "<group>"; };
+		T1000001000000000000000B /* pocket_tts_en_int8.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = pocket_tts_en_int8.litertlm; sourceTree = "<group>"; };
+		T1000001000000000000000C /* phonon_int8.litertlm */ = {isa = PBXFileReference; lastKnownFileType = file; path = phonon_int8.litertlm; sourceTree = "<group>"; };
+		T1000001000000000000000D /* TextToSpeechTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TextToSpeechTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		T1000001000000000000000E /* TextToSpeechTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextToSpeechTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		T6000004 /* Frameworks */ = {
+		T60000010000000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				T000000A /* MediaPipeTasksAudio in Frameworks */,
+				T0000001000000000000000A /* MediaPipeTasksAudio in Frameworks */,
+				T0000001000000000000000B /* MediaPipeSampleUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		T60000010000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				T0000001000000000000000C /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		T3000001 = {
+		T30000010000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				T3000002 /* TextToSpeech */,
-				T3000003 /* RunScripts */,
-				T3000004 /* Products */,
+				T30000010000000000000002 /* TextToSpeech */,
+				T30000010000000000000005 /* TextToSpeechTests */,
+				T30000010000000000000003 /* RunScripts */,
+				T30000010000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		T3000002 /* TextToSpeech */ = {
+		T30000010000000000000002 /* TextToSpeech */ = {
 			isa = PBXGroup;
 			children = (
-				T1000001 /* TextToSpeechApp.swift */,
-				T1000002 /* ContentView.swift */,
-				T1000003 /* TTSViewModel.swift */,
-				T1000004 /* TTSAudioPlayer.swift */,
-				T1000005 /* Info.plist */,
-				T1000006 /* Assets.xcassets */,
-				T100000D /* kokoro.litertlm */,
-				T100000E /* kokoro_int8_gpu_fp16.litertlm */,
+				T10000010000000000000001 /* TextToSpeechApp.swift */,
+				T10000010000000000000002 /* TextToSpeechView.swift */,
+				T10000010000000000000003 /* TextToSpeechViewModel.swift */,
+				T10000010000000000000004 /* TextToSpeechHelper.swift */,
+				T10000010000000000000006 /* Assets.xcassets */,
+				T10000010000000000000005 /* Info.plist */,
+				T10000010000000000000009 /* kokoro_int8_fp16.litertlm */,
+				T1000001000000000000000A /* kokoro_int8_gpu_fp16.litertlm */,
+				T1000001000000000000000B /* pocket_tts_en_int8.litertlm */,
+				T1000001000000000000000C /* phonon_int8.litertlm */,
 			);
 			path = TextToSpeech;
 			sourceTree = "<group>";
 		};
-		T3000003 /* RunScripts */ = {
+		T30000010000000000000003 /* RunScripts */ = {
 			isa = PBXGroup;
 			children = (
-				T1000008 /* download_models.sh */,
+				T10000010000000000000008 /* download_models.sh */,
 			);
 			path = RunScripts;
 			sourceTree = "<group>";
 		};
-		T3000004 /* Products */ = {
+		T30000010000000000000004 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				T1000007 /* TextToSpeech.app */,
+				T10000010000000000000007 /* TextToSpeech.app */,
+				T1000001000000000000000D /* TextToSpeechTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		T30000010000000000000005 /* TextToSpeechTests */ = {
+			isa = PBXGroup;
+			children = (
+				T1000001000000000000000E /* TextToSpeechTests.swift */,
+			);
+			path = TextToSpeechTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		T4000001 /* TextToSpeech */ = {
+		T40000010000000000000001 /* TextToSpeech */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = T5000001 /* Build configuration list for PBXNativeTarget "TextToSpeech" */;
+			buildConfigurationList = T50000010000000000000001 /* Build configuration list for PBXNativeTarget "TextToSpeech" */;
 			buildPhases = (
-				T6000001 /* Download models */,
-				T6000002 /* Sources */,
-				T6000004 /* Frameworks */,
-				T6000003 /* Resources */,
+				T60000010000000000000001 /* Download Models */,
+				T60000010000000000000002 /* Sources */,
+				T60000010000000000000004 /* Frameworks */,
+				T60000010000000000000003 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -100,64 +140,102 @@
 			);
 			name = TextToSpeech;
 			packageProductDependencies = (
-				T900000A /* MediaPipeTasksAudio */,
+				T90000010000000000000001 /* MediaPipeTasksAudio */,
+				T90000010000000000000002 /* MediaPipeSampleUI */,
 			);
 			productName = TextToSpeech;
-			productReference = T1000007 /* TextToSpeech.app */;
+			productReference = T10000010000000000000007 /* TextToSpeech.app */;
 			productType = "com.apple.product-type.application";
+		};
+		T40000010000000000000002 /* TextToSpeechTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = T50000010000000000000003 /* Build configuration list for PBXNativeTarget "TextToSpeechTests" */;
+			buildPhases = (
+				T60000010000000000000005 /* Sources */,
+				T60000010000000000000006 /* Frameworks */,
+				T60000010000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				T20000010000000000000002 /* PBXTargetDependency */,
+			);
+			name = TextToSpeechTests;
+			packageProductDependencies = (
+				T90000010000000000000003 /* MediaPipeSampleTesting */,
+			);
+			productName = TextToSpeechTests;
+			productReference = T1000001000000000000000D /* TextToSpeechTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		T7000001 /* Project object */ = {
+		T70000010000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1500;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					T4000001 = {
-						CreatedOnToolsVersion = 15.0;
+					T40000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					T40000010000000000000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = T40000010000000000000001;
 					};
 				};
 			};
-			buildConfigurationList = T5000002 /* Build configuration list for PBXProject "TextToSpeech" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = T50000010000000000000002 /* Build configuration list for PBXProject "TextToSpeech" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = T3000001;
+			mainGroup = T30000010000000000000001;
 			packageReferences = (
-				T8000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				T80000010000000000000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				T80000010000000000000002 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
-			productRefGroup = T3000004 /* Products */;
+			productRefGroup = T30000010000000000000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				T4000001 /* TextToSpeech */,
+				T40000010000000000000001 /* TextToSpeech */,
+				T40000010000000000000002 /* TextToSpeechTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		T6000003 /* Resources */ = {
+		T60000010000000000000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				T000000C /* Assets.xcassets in Resources */,
-				T000000D /* kokoro.litertlm in Resources */,
-				T000000E /* kokoro_int8_gpu_fp16.litertlm in Resources */,
+				T00000010000000000000005 /* Assets.xcassets in Resources */,
+				T00000010000000000000006 /* kokoro_int8_fp16.litertlm in Resources */,
+				T00000010000000000000007 /* kokoro_int8_gpu_fp16.litertlm in Resources */,
+				T00000010000000000000008 /* pocket_tts_en_int8.litertlm in Resources */,
+				T00000010000000000000009 /* phonon_int8.litertlm in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		T60000010000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		T6000001 /* Download models */ = {
+		T60000010000000000000001 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -165,49 +243,84 @@
 			);
 			inputPaths = (
 			);
-			name = "Download models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "bash ./RunScripts/download_models.sh\n";
+			shellScript = "\"$SRCROOT/RunScripts/download_models.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		T6000002 /* Sources */ = {
+		T60000010000000000000002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				T0000001 /* TextToSpeechApp.swift in Sources */,
-				T0000002 /* ContentView.swift in Sources */,
-				T0000003 /* TTSViewModel.swift in Sources */,
-				T0000004 /* TTSAudioPlayer.swift in Sources */,
+				T00000010000000000000001 /* TextToSpeechApp.swift in Sources */,
+				T00000010000000000000002 /* TextToSpeechView.swift in Sources */,
+				T00000010000000000000003 /* TextToSpeechViewModel.swift in Sources */,
+				T00000010000000000000004 /* TextToSpeechHelper.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		T60000010000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				T0000001000000000000000D /* TextToSpeechTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		T20000010000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T40000010000000000000001 /* TextToSpeech */;
+			targetProxy = T20000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
-		T8000101 /* Debug */ = {
+		T80001010000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
 				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
 				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
 				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -223,8 +336,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MTL_ENABLE_DEBUG_INFO = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -232,22 +346,40 @@
 			};
 			name = Debug;
 		};
-		T8000102 /* Release */ = {
+		T80001010000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
 				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
 				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_EMPTY_BODY = YES;
 				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
 				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -259,8 +391,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -268,67 +401,145 @@
 			};
 			name = Release;
 		};
-		T8000103 /* Debug */ = {
+		T80001010000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TextToSpeech/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.texttospeech;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		T8000104 /* Release */ = {
+		T80001010000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TextToSpeech/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.texttospeech;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		T80001010000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.texttospeechTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TextToSpeech.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TextToSpeech";
+			};
+			name = Debug;
+		};
+		T80001010000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.texttospeechTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TextToSpeech.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TextToSpeech";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		T5000001 /* Build configuration list for PBXNativeTarget "TextToSpeech" */ = {
+		T50000010000000000000001 /* Build configuration list for PBXNativeTarget "TextToSpeech" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				T8000103 /* Debug */,
-				T8000104 /* Release */,
+				T80001010000000000000003 /* Debug */,
+				T80001010000000000000004 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		T5000002 /* Build configuration list for PBXProject "TextToSpeech" */ = {
+		T50000010000000000000002 /* Build configuration list for PBXProject "TextToSpeech" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				T8000101 /* Debug */,
-				T8000102 /* Release */,
+				T80001010000000000000001 /* Debug */,
+				T80001010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		T50000010000000000000003 /* Build configuration list for PBXNativeTarget "TextToSpeechTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				T80001010000000000000005 /* Debug */,
+				T80001010000000000000006 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		T80000010000000000000002 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		T8000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+		T80000010000000000000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
 			requirement = {
@@ -339,12 +550,22 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		T900000A /* MediaPipeTasksAudio */ = {
+		T90000010000000000000001 /* MediaPipeTasksAudio */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = T8000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
+			package = T80000010000000000000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksAudio;
+		};
+		T90000010000000000000002 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = T80000010000000000000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		T90000010000000000000003 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = T80000010000000000000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = T7000001 /* Project object */;
+	rootObject = T70000010000000000000001 /* Project object */;
 }

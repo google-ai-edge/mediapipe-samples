@@ -2,77 +2,80 @@
 
 ### Overview
 
-This sample app demonstrates on-device neural speech synthesis using the MediaPipe Tasks Audio TextToSpeech API with the [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) LiteRT-LM model.
+This iOS app synthesizes natural speech entirely on-device using the MediaPipe
+`TextToSpeech` task (`MediaPipeTasksAudio`), supporting both **unary** and
+**clause-by-clause streaming** synthesis with live waveform visualization,
+one-tap audio playback, language & voice selection, speaking-rate control, and
+real-time audio telemetry (duration, latency, RTF, TTFA, sample rate, RMS, peak,
+and chunk count).
 
-The Text-to-Speech API enables low-latency, on-device audio generation from text inputs:
+Supported LiteRT-LM models (bundled automatically via `RunScripts/download_models.sh`):
 
-- **Unary Synthesis**: Synthesizes the entire utterance into an `AudioResult` float32 PCM buffer and plays it gaplessly via `AVAudioEngine`.
-- **Streaming Synthesis**: Synthesizes clause-by-clause via `synthesizeStream` with real-time playback as `AudioChunk` buffers arrive, tracking Time-To-First-Audio (TTFA).
-- **Multilingual Voices**: Dynamically lists all voices packaged in the model and allows interactive voice selection (e.g. `af_heart`, `ef_dora`, `zf_xiaobei`).
-- **Interactive UI**: Built with modern SwiftUI, offering preset phrase shortcuts, custom text input, status indicators, and playback controls.
+- [Kokoro 82M (CPU)](https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm)
+  (`kokoro_int8_fp16.litertlm`, 54 multilingual voices, 24 kHz, CPU & Metal GPU) — default
+- [Kokoro 82M (GPU)](https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm)
+  (`kokoro_int8_gpu_fp16.litertlm`, 54 multilingual voices, 24 kHz, FP16 vocoder tuned for Metal GPU)
+- [PocketTTS EN](https://huggingface.co/litert-community/pocket-tts/resolve/main/pocket_tts_en_int8.litertlm)
+  (`pocket_tts_en_int8.litertlm`, 14 English voices, 24 kHz, CPU)
+- [Phonon 31M EN](https://huggingface.co/litert-community/phonon-31m-en/resolve/main/phonon_int8.litertlm)
+  (`phonon_int8.litertlm`, 5 compact voices, 24 kHz, CPU)
 
-### API in a Nutshell
+![Text to Speech iOS Demo](texttospeech.png?raw=true "Text to Speech iOS Demo")
 
-```swift
-import MediaPipeTasksAudio
+Models are downloaded automatically during the Xcode build via
+`RunScripts/download_models.sh` with pinned SHA-256 verification. Shared SwiftUI
+components and test helpers live in [`ios-common/`](../../../ios-common).
 
-// 1. Initialize TextToSpeech engine
-let options = TextToSpeechOptions(
-  baseOptions: TTSBaseOptions(
-    modelAssetPath: modelPath,
-    delegate: .gpu
-  ),
-  defaultVoiceId: "af_heart",
-  speakingRate: 1.0
-)
-let tts = try createTextToSpeech(options: options)
+## Architecture
 
-// 2. Query available voices
-let voices = try tts.listVoices()
+The sample follows a uniform 4-file SwiftUI + Swift 6 architecture designed for
+both standalone execution and shared validation harnesses:
 
-// 3. Synthesize speech (unary)
-let result = try await tts.synthesizeAsync("Hello world!", options: SynthesisOptions(voiceId: "af_heart"))
+- `TextToSpeech/TextToSpeechApp.swift` — minimal `@main` SwiftUI entry point
+- `TextToSpeech/TextToSpeechView.swift` — SwiftUI interface, waveform hero card,
+  and Settings sheet accepting an injectable `TextToSpeechViewModel`
+- `TextToSpeech/TextToSpeechViewModel.swift` — `@Observable @MainActor` state
+  container managing `AVAudioEngine` playback and exposing awaitable operations
+  (`loadEngine()`, `configure(...)`, `synthesize(playAudio:)`,
+  `synthesizeStreaming(playAudio:)`)
+- `TextToSpeech/TextToSpeechHelper.swift` — Swift `actor` wrapping
+  `MediaPipeTasksAudio.TextToSpeech` off the main thread with structured audio
+  metrics and 16-bit PCM WAV encoding
 
-// 4. Or synthesize with streaming
-for try await chunk in tts.synthesizeStream("Hello world!", options: SynthesisOptions(voiceId: "af_heart")) {
-  player.enqueue(chunk)
-}
-```
-
-## Build the Demo Using Xcode
+## Build and run
 
 ### Prerequisites
 
-*   Xcode 15.0 or later.
-*   iOS 16.0 or later (physical device recommended for GPU acceleration, or simulator).
+- **Xcode 16 or newer** (iOS 18.0+ deployment target).
+- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
 
-The MediaPipe dependency is resolved automatically via Swift Package Manager (SPM) using `MediaPipeTasksAudio`.
+### Building from Xcode
 
-### Model Setup
+1. Open `examples/text_to_speech/ios/TextToSpeech.xcodeproj` in Xcode.
+2. Wait for Swift Package Manager to resolve `MediaPipeTasksAudio` and the local
+   `ios-common` package.
+3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
+   verifies all four LiteRT-LM model assets on the first build.
 
-The app requires a Kokoro-82M LiteRT-LM model bundle from the [LiteRT Kokoro-82M Hugging Face repository](https://huggingface.co/litert-community/Kokoro-82M).
+### Building and testing from the command line
 
-#### Choosing the Right Model Variant
+```bash
+cd examples/text_to_speech/ios
 
-| Model Bundle | Recommended Target | Delegate | Description |
-|---|---|---|---|
-| **`kokoro_int8_gpu_fp16.litertlm`** ⭐ | **Physical iOS Device** | **GPU** (`.gpu`) | **Recommended for devices**. Vocoder convolutions run natively on Metal in FP16. Fast (RTF ~0.12) with minimal peak RAM (~350 MB). *Note: running this model on CPU causes audible high-pitched quantization overtones.* |
-| **`kokoro_int8_fp16.litertlm`** | **iOS Simulator & CPU** | **CPU** (`.cpu`) | **Recommended for simulator / CPU**. Contains explicit dequantization ops for XNNPACK, producing clean audio on CPU without quantization harmonics (~700–850 MB peak RAM). |
+# Download and verify model SHA-256 checksums
+./RunScripts/download_models.sh --verify
 
-> **Note on Simulator vs. Device:**
-> Apple's iOS Simulator does not support the Metal compute pipeline features (argument buffer residency) required by LiteRT's GPU delegate, so the simulator always runs on the CPU delegate. When testing on a simulator, use `kokoro_int8_fp16.litertlm` to avoid vocoder quantization noise.
+# Run real-model XCTests on an iOS Simulator
+xcodebuild test \
+  -project TextToSpeech.xcodeproj \
+  -scheme TextToSpeech \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  CODE_SIGNING_ALLOWED=NO
 
-The app automatically searches for the model in:
-1. The app bundle (`TextToSpeech/kokoro_int8_gpu_fp16.litertlm` or `kokoro.litertlm`)
-2. The app's `Documents` directory (on iOS device)
-3. `~/models/kokoro_int8_gpu_fp16.litertlm` or `~/models/kokoro.litertlm` (on macOS / simulator)
-
-To bundle the model with the app:
-1. Place the chosen `.litertlm` file into the `TextToSpeech/` directory.
-2. Ensure it is added to the Xcode target under **Build Phases > Copy Bundle Resources**.
-
-### Building
-
-1. Open `TextToSpeech.xcodeproj` in Xcode.
-2. Select your development team under **Signing & Capabilities**.
-3. Select your device or simulator and click **Run**.
+# Build for generic iOS device (CI check)
+xcodebuild build \
+  -project TextToSpeech.xcodeproj \
+  -scheme TextToSpeech \
+  -destination "generic/platform=iOS" \
+  CODE_SIGNING_ALLOWED=NO
+```

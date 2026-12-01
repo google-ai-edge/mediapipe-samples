@@ -12,17 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import MediaPipeSampleUI
 import SwiftUI
 
 @main
-public struct TextToSpeechApp: App {
-  public init() {}
+struct TextToSpeechApp: App {
+  @State private var viewModel = TextToSpeechViewModel(
+    autoSynthesizeOnInitialLoad: true,
+    playAudioOnInitialAutoSynthesize: false
+  )
 
-  public var body: some Scene {
+  var body: some Scene {
     WindowGroup {
-      ContentView()
+      TextToSpeechView(viewModel: viewModel)
+        .tint(MediaPipePalette.tealPrimary)
     }
   }
 }
-
-public typealias MediaPipeTTSGUIApp = TextToSpeechApp
