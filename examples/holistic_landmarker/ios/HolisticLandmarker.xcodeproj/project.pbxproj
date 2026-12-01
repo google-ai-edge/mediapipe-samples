@@ -7,24 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		BF3499D62ACA646E007E6081 /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499D22ACA646E007E6081 /* MediaLibraryViewController.swift */; };
-		BF3499D72ACA646E007E6081 /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499D32ACA646E007E6081 /* CameraViewController.swift */; };
-		BF3499D82ACA646E007E6081 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499D42ACA646E007E6081 /* RootViewController.swift */; };
-		BF3499D92ACA646E007E6081 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499D52ACA646E007E6081 /* BottomSheetViewController.swift */; };
-		BF3499E22ACA6484007E6081 /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499DB2ACA6484007E6081 /* DefaultConstants.swift */; };
-		BF3499E32ACA6484007E6081 /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499DC2ACA6484007E6081 /* InferenceConfigurationManager.swift */; };
-		BF3499E42ACA6484007E6081 /* HolisticLandmarkerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499DE2ACA6484007E6081 /* HolisticLandmarkerService.swift */; };
-		BF3499E52ACA6484007E6081 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499DF2ACA6484007E6081 /* CameraFeedService.swift */; };
-		BF3499E62ACA6484007E6081 /* HolisticOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499E12ACA6484007E6081 /* HolisticOverlay.swift */; };
+		A1B2C3D4E5F60718293A4B91 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F60718293A4B92 /* MediaPipeTasksVision */; };
+		4B0000010000000000000001 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4B0000020000000000000001 /* MediaPipeSampleUI */; };
+		4B0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 4B0000020000000000000002 /* MediaPipeSampleTesting */; };
+		4B0000030000000000000001 /* HolisticLandmarkerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000001 /* HolisticLandmarkerApp.swift */; };
+		4B0000030000000000000002 /* HolisticLandmarkerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000002 /* HolisticLandmarkerView.swift */; };
+		4B0000030000000000000003 /* HolisticLandmarkerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000003 /* HolisticLandmarkerViewModel.swift */; };
+		4B0000030000000000000004 /* HolisticLandmarkerHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000004 /* HolisticLandmarkerHelper.swift */; };
+		4B0000030000000000000005 /* images in Resources */ = {isa = PBXBuildFile; fileRef = 4B0000040000000000000005 /* images */; };
 		BF3499E82ACA708D007E6081 /* HolisticLandmarkerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3499E72ACA708D007E6081 /* HolisticLandmarkerTests.swift */; };
 		BF3499EA2ACA720A007E6081 /* business-person.png in Resources */ = {isa = PBXBuildFile; fileRef = BF3499E92ACA720A007E6081 /* business-person.png */; };
 		BFD91ED62A74F2F300FD4649 /* holistic_landmarker.task in Resources */ = {isa = PBXBuildFile; fileRef = BFD91ED52A74F2F300FD4649 /* holistic_landmarker.task */; };
 		BFD91ED92A7889DF00FD4649 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BFD91ED82A7889DF00FD4649 /* Assets.xcassets */; };
-		BFEE41EB2A45351E00BA1A35 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEE41EA2A45351E00BA1A35 /* AppDelegate.swift */; };
-		BFEE41ED2A45351E00BA1A35 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEE41EC2A45351E00BA1A35 /* SceneDelegate.swift */; };
-		BFEE41F72A45351F00BA1A35 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BFEE41F52A45351F00BA1A35 /* LaunchScreen.storyboard */; };
-		BFEE42302A4542B400BA1A35 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BFEE422E2A4542B400BA1A35 /* Main.storyboard */; };
-		A1B2C3D4E5F60718293A4B91 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F60718293A4B92 /* MediaPipeTasksVision */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,26 +32,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		BF3499D22ACA646E007E6081 /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BF3499D32ACA646E007E6081 /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BF3499D42ACA646E007E6081 /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BF3499D52ACA646E007E6081 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BF3499DB2ACA6484007E6081 /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BF3499DC2ACA6484007E6081 /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BF3499DE2ACA6484007E6081 /* HolisticLandmarkerService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HolisticLandmarkerService.swift; sourceTree = "<group>"; };
-		BF3499DF2ACA6484007E6081 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BF3499E12ACA6484007E6081 /* HolisticOverlay.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HolisticOverlay.swift; sourceTree = "<group>"; };
+		4B0000040000000000000001 /* HolisticLandmarkerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolisticLandmarkerApp.swift; sourceTree = "<group>"; };
+		4B0000040000000000000002 /* HolisticLandmarkerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolisticLandmarkerView.swift; sourceTree = "<group>"; };
+		4B0000040000000000000003 /* HolisticLandmarkerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolisticLandmarkerViewModel.swift; sourceTree = "<group>"; };
+		4B0000040000000000000004 /* HolisticLandmarkerHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolisticLandmarkerHelper.swift; sourceTree = "<group>"; };
+		4B0000040000000000000005 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
 		BF3499E72ACA708D007E6081 /* HolisticLandmarkerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HolisticLandmarkerTests.swift; sourceTree = "<group>"; };
 		BF3499E92ACA720A007E6081 /* business-person.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "business-person.png"; sourceTree = "<group>"; };
 		BFD91ED52A74F2F300FD4649 /* holistic_landmarker.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = holistic_landmarker.task; sourceTree = "<group>"; };
 		BFD91ED82A7889DF00FD4649 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BFEE41E72A45351E00BA1A35 /* HolisticLandmarker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HolisticLandmarker.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BFEE41EA2A45351E00BA1A35 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BFEE41EC2A45351E00BA1A35 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BFEE41F62A45351F00BA1A35 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		BFEE41F82A45351F00BA1A35 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BFEE41FD2A45351F00BA1A35 /* HolisticLandmarkerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HolisticLandmarkerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		BFEE422F2A4542B400BA1A35 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +52,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1B2C3D4E5F60718293A4B91 /* MediaPipeTasksVision in Frameworks */,
+				4B0000010000000000000001 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -73,38 +60,13 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4B0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		BF3499DA2ACA6484007E6081 /* Configurations */ = {
-			isa = PBXGroup;
-			children = (
-				BF3499DB2ACA6484007E6081 /* DefaultConstants.swift */,
-				BF3499DC2ACA6484007E6081 /* InferenceConfigurationManager.swift */,
-			);
-			path = Configurations;
-			sourceTree = "<group>";
-		};
-		BF3499DD2ACA6484007E6081 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BF3499DE2ACA6484007E6081 /* HolisticLandmarkerService.swift */,
-				BF3499DF2ACA6484007E6081 /* CameraFeedService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BF3499E02ACA6484007E6081 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BF3499E12ACA6484007E6081 /* HolisticOverlay.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
 		BFEE41DE2A45351E00BA1A35 = {
 			isa = PBXGroup;
 			children = (
@@ -126,17 +88,14 @@
 		BFEE41E92A45351E00BA1A35 /* HolisticLandmarker */ = {
 			isa = PBXGroup;
 			children = (
-				BF3499DA2ACA6484007E6081 /* Configurations */,
-				BF3499DD2ACA6484007E6081 /* Services */,
-				BF3499E02ACA6484007E6081 /* Views */,
-				BFD91ED52A74F2F300FD4649 /* holistic_landmarker.task */,
-				BFEE42252A45395400BA1A35 /* ViewContoller */,
-				BFEE41EA2A45351E00BA1A35 /* AppDelegate.swift */,
-				BFEE41EC2A45351E00BA1A35 /* SceneDelegate.swift */,
-				BFEE41F52A45351F00BA1A35 /* LaunchScreen.storyboard */,
+				4B0000040000000000000001 /* HolisticLandmarkerApp.swift */,
+				4B0000040000000000000002 /* HolisticLandmarkerView.swift */,
+				4B0000040000000000000003 /* HolisticLandmarkerViewModel.swift */,
+				4B0000040000000000000004 /* HolisticLandmarkerHelper.swift */,
 				BFD91ED82A7889DF00FD4649 /* Assets.xcassets */,
-				BFEE422E2A4542B400BA1A35 /* Main.storyboard */,
 				BFEE41F82A45351F00BA1A35 /* Info.plist */,
+				4B0000040000000000000005 /* images */,
+				BFD91ED52A74F2F300FD4649 /* holistic_landmarker.task */,
 			);
 			path = HolisticLandmarker;
 			sourceTree = "<group>";
@@ -150,17 +109,6 @@
 			path = HolisticLandmarkerTests;
 			sourceTree = "<group>";
 		};
-		BFEE42252A45395400BA1A35 /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BF3499D52ACA646E007E6081 /* BottomSheetViewController.swift */,
-				BF3499D32ACA646E007E6081 /* CameraViewController.swift */,
-				BF3499D22ACA646E007E6081 /* MediaLibraryViewController.swift */,
-				BF3499D42ACA646E007E6081 /* RootViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -168,7 +116,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BFEE42112A45351F00BA1A35 /* Build configuration list for PBXNativeTarget "HolisticLandmarker" */;
 			buildPhases = (
-				BFD91ED72A74F31600FD4649 /* Download  models */,
+				BFD91ED72A74F31600FD4649 /* Download Models */,
 				BFEE41E32A45351E00BA1A35 /* Sources */,
 				BFEE41E42A45351E00BA1A35 /* Frameworks */,
 				BFEE41E52A45351E00BA1A35 /* Resources */,
@@ -180,6 +128,7 @@
 			name = HolisticLandmarker;
 			packageProductDependencies = (
 				A1B2C3D4E5F60718293A4B92 /* MediaPipeTasksVision */,
+				4B0000020000000000000001 /* MediaPipeSampleUI */,
 			);
 			productName = HolisticLandmarker;
 			productReference = BFEE41E72A45351E00BA1A35 /* HolisticLandmarker.app */;
@@ -199,6 +148,9 @@
 				BFEE41FF2A45351F00BA1A35 /* PBXTargetDependency */,
 			);
 			name = HolisticLandmarkerTests;
+			packageProductDependencies = (
+				4B0000020000000000000002 /* MediaPipeSampleTesting */,
+			);
 			productName = HolisticLandmarkerTests;
 			productReference = BFEE41FD2A45351F00BA1A35 /* HolisticLandmarkerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -210,21 +162,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BFEE41E62A45351E00BA1A35 = {
-						CreatedOnToolsVersion = 14.3;
+						CreatedOnToolsVersion = 16.0;
 					};
 					BFEE41FC2A45351F00BA1A35 = {
-						CreatedOnToolsVersion = 14.3;
-						LastSwiftMigration = 1430;
+						CreatedOnToolsVersion = 16.0;
 						TestTargetID = BFEE41E62A45351E00BA1A35;
 					};
 				};
 			};
 			buildConfigurationList = BFEE41E22A45351E00BA1A35 /* Build configuration list for PBXProject "HolisticLandmarker" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -234,6 +185,7 @@
 			mainGroup = BFEE41DE2A45351E00BA1A35;
 			packageReferences = (
 				A1B2C3D4E5F60718293A4B90 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = BFEE41E82A45351E00BA1A35 /* Products */;
 			projectDirPath = "";
@@ -251,9 +203,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				BFD91ED62A74F2F300FD4649 /* holistic_landmarker.task in Resources */,
-				BFEE42302A4542B400BA1A35 /* Main.storyboard in Resources */,
+				4B0000030000000000000005 /* images in Resources */,
 				BFD91ED92A7889DF00FD4649 /* Assets.xcassets in Resources */,
-				BFEE41F72A45351F00BA1A35 /* LaunchScreen.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -268,8 +219,9 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		BFD91ED72A74F31600FD4649 /* Download  models */ = {
+		BFD91ED72A74F31600FD4649 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -277,7 +229,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download  models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -293,17 +245,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF3499D82ACA646E007E6081 /* RootViewController.swift in Sources */,
-				BF3499D92ACA646E007E6081 /* BottomSheetViewController.swift in Sources */,
-				BFEE41EB2A45351E00BA1A35 /* AppDelegate.swift in Sources */,
-				BF3499E42ACA6484007E6081 /* HolisticLandmarkerService.swift in Sources */,
-				BF3499E62ACA6484007E6081 /* HolisticOverlay.swift in Sources */,
-				BF3499E52ACA6484007E6081 /* CameraFeedService.swift in Sources */,
-				BF3499D72ACA646E007E6081 /* CameraViewController.swift in Sources */,
-				BF3499D62ACA646E007E6081 /* MediaLibraryViewController.swift in Sources */,
-				BF3499E22ACA6484007E6081 /* DefaultConstants.swift in Sources */,
-				BFEE41ED2A45351E00BA1A35 /* SceneDelegate.swift in Sources */,
-				BF3499E32ACA6484007E6081 /* InferenceConfigurationManager.swift in Sources */,
+				4B0000030000000000000001 /* HolisticLandmarkerApp.swift in Sources */,
+				4B0000030000000000000002 /* HolisticLandmarkerView.swift in Sources */,
+				4B0000030000000000000003 /* HolisticLandmarkerViewModel.swift in Sources */,
+				4B0000030000000000000004 /* HolisticLandmarkerHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -324,25 +269,6 @@
 			targetProxy = BFEE41FE2A45351F00BA1A35 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		BFEE41F52A45351F00BA1A35 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BFEE41F62A45351F00BA1A35 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-		BFEE422E2A4542B400BA1A35 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BFEE422F2A4542B400BA1A35 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		BFEE420F2A45351F00BA1A35 /* Debug */ = {
@@ -381,6 +307,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -395,7 +322,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -441,6 +368,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -449,7 +377,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -464,20 +392,18 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HolisticLandmarker/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to get holistic landmarks that appear in the camera feed.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to detect real-time face, pose, and hand landmarks on-device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -485,9 +411,8 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.holisticlandmarker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -497,20 +422,18 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HolisticLandmarker/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to get holistic landmarks that appear in the camera feed.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to detect real-time face, pose, and hand landmarks on-device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -518,9 +441,8 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.holisticlandmarker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -530,18 +452,16 @@
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.holisticLandmarkerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HolisticLandmarker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HolisticLandmarker";
 			};
@@ -552,17 +472,16 @@
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.holisticLandmarkerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HolisticLandmarker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HolisticLandmarker";
 			};
@@ -600,6 +519,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		A1B2C3D4E5F60718293A4B90 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -612,6 +538,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		4B0000020000000000000001 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		4B0000020000000000000002 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
+		};
 		A1B2C3D4E5F60718293A4B92 /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1B2C3D4E5F60718293A4B90 /* XCRemoteSwiftPackageReference "mediapipe" */;
