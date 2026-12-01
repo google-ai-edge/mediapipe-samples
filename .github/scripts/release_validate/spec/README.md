@@ -93,7 +93,7 @@ every platform.
 | `samples` | Where the sample of each platform is. A task has cases on the platforms listed here. |
 | `models` | `asset` names a model of `assets.json`. `large: true` leaves the model out with `--small-models-only`. The first model is the one the samples download by default. |
 | `modes` | The ways the task is run, each with the options that make it that mode. |
-| `unsupported` | Combinations MediaPipe itself rejects, with the text of its error. A case is `UNSUPPORTED` only while it fails with exactly that error. An entry applies to a `delegate`, and optionally to one `platform`, `model` and `system` (as Python's `platform.system()` names it). The entries so far were observed with the Python API. |
+| `unsupported` | Combinations MediaPipe itself rejects, with the text of its error (`error` may be a string or a list of accepted substrings). A case is `UNSUPPORTED` only while it fails with a matching error. An entry applies to a `delegate`, and optionally to one `platform`, `model` and `system` (as Python's `platform.system()` names it). The entries so far were observed with the Python API. |
 | `tests` | The ground truths. Every model in every mode is covered by exactly one test. |
 
 `note`, anywhere, is a comment: JSON has none. Notes say how a ground truth was

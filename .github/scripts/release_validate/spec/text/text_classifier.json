@@ -19,8 +19,11 @@
       "platform": "python",
       "system": "Darwin",
       "delegate": "GPU",
-      "error": "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
-      "reason": "The macOS GPU delegate rejects integer token input tensors."
+      "error": [
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
+        "Model contains operations or configurations not supported by the GPU delegate"
+      ],
+      "reason": "The macOS GPU delegate rejects integer token input tensors and unsupported text classifier operations."
     }
   ],
   "tests": [
