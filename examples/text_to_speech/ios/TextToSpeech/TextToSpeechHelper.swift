@@ -74,16 +74,27 @@ public enum TextToSpeechModelOption: String, CaseIterable, Identifiable, Sendabl
   /// Whether this model supports Metal GPU acceleration on physical iOS devices.
   public var supportsGpuOnDevice: Bool {
     switch self {
-    case .kokoro82mCpu, .kokoro82mGpu:
+    case .kokoro82mGpu:
       return true
-    case .pocketTtsEn, .phonon31mEn:
+    case .kokoro82mCpu, .pocketTtsEn, .phonon31mEn:
       return false
     }
   }
 
-  /// Hardware delegates safe to expose in the Settings UI for this model.
+  /// Default hardware delegate matching this model's compiled target.
+  public var defaultDelegate: TextToSpeechDelegateOption {
+    switch self {
+    case .kokoro82mGpu:
+      return .gpu
+    case .kokoro82mCpu, .pocketTtsEn, .phonon31mEn:
+      return .cpu
+    }
+  }
+
+  /// Hardware delegates exposed in the Settings UI for this model.
+  /// Each bundled TTS variant targets either CPU or Metal GPU directly.
   public var supportedUiDelegates: [TextToSpeechDelegateOption] {
-    supportsGpuOnDevice ? [.cpu, .gpu] : [.cpu]
+    [defaultDelegate]
   }
 }
 

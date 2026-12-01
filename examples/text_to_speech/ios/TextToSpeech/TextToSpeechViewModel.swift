@@ -543,7 +543,7 @@ public final class TextToSpeechViewModel {
     stopPlayback()
     selectedModel = model
     if !model.supportedUiDelegates.contains(selectedDelegate) {
-      selectedDelegate = .cpu
+      selectedDelegate = model.defaultDelegate
     }
     result = nil
     scheduleReload()

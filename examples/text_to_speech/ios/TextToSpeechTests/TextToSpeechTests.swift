@@ -282,12 +282,18 @@ final class TextToSpeechTests: XCTestCase {
   @MainActor
   func testSelectModelAutoSwitchesToCpuForCpuOnlyModels() async {
     let viewModel = TextToSpeechViewModel(
-      model: .kokoro82mGpu,
-      delegate: .gpu,
+      model: .kokoro82mCpu,
+      delegate: .cpu,
       autoLoad: false
     )
+    XCTAssertEqual(viewModel.selectedDelegate, .cpu)
+    XCTAssertEqual(viewModel.availableUiDelegates, [.cpu])
+
+    viewModel.selectModel(.kokoro82mGpu)
+    XCTAssertEqual(viewModel.selectedModel, .kokoro82mGpu)
     XCTAssertEqual(viewModel.selectedDelegate, .gpu)
-    XCTAssertEqual(viewModel.availableUiDelegates, [.cpu, .gpu])
+    XCTAssertEqual(viewModel.availableUiDelegates, [.gpu])
+    viewModel.stop()
 
     viewModel.selectModel(.pocketTtsEn)
     XCTAssertEqual(viewModel.selectedModel, .pocketTtsEn)
