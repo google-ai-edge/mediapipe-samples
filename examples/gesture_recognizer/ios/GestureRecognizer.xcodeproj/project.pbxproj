@@ -8,23 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		43159A8B98CD087D0B11336D /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 624D3B1727FD89412A73A80E /* MediaPipeTasksVision */; };
-		BF5EEC762AB7FDE600189276 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EEC752AB7FDE600189276 /* AppDelegate.swift */; };
-		BF5EEC782AB7FDE600189276 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EEC772AB7FDE600189276 /* SceneDelegate.swift */; };
-		BF5EEC7D2AB7FDE600189276 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF5EEC7B2AB7FDE600189276 /* Main.storyboard */; };
+		4A0000010000000000000001 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4A0000020000000000000001 /* MediaPipeSampleUI */; };
+		4A0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 4A0000020000000000000002 /* MediaPipeSampleTesting */; };
+		4A0000030000000000000001 /* GestureRecognizerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000001 /* GestureRecognizerApp.swift */; };
+		4A0000030000000000000002 /* GestureRecognizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000002 /* GestureRecognizerView.swift */; };
+		4A0000030000000000000003 /* GestureRecognizerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000003 /* GestureRecognizerViewModel.swift */; };
+		4A0000030000000000000004 /* GestureRecognizerHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000004 /* GestureRecognizerHelper.swift */; };
+		4A0000030000000000000005 /* images in Resources */ = {isa = PBXBuildFile; fileRef = 4A0000040000000000000005 /* images */; };
 		BF5EEC7F2AB7FDE700189276 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF5EEC7E2AB7FDE700189276 /* Assets.xcassets */; };
-		BF5EEC822AB7FDE700189276 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF5EEC802AB7FDE700189276 /* LaunchScreen.storyboard */; };
 		BF5EEC8D2AB7FDE700189276 /* GestureRecognizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EEC8C2AB7FDE700189276 /* GestureRecognizerTests.swift */; };
 		BF5EECA92AB8011E00189276 /* gesture_recognizer.task in Resources */ = {isa = PBXBuildFile; fileRef = BF5EECA82AB8011E00189276 /* gesture_recognizer.task */; };
-		BF5EECB82AB801F200189276 /* OverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECAC2AB801F200189276 /* OverlayView.swift */; };
-		BF5EECB92AB801F200189276 /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECAE2AB801F200189276 /* MediaLibraryViewController.swift */; };
-		BF5EECBA2AB801F200189276 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECAF2AB801F200189276 /* RootViewController.swift */; };
-		BF5EECBB2AB801F200189276 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECB02AB801F200189276 /* BottomSheetViewController.swift */; };
-		BF5EECBC2AB801F200189276 /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECB12AB801F200189276 /* CameraViewController.swift */; };
-		BF5EECBD2AB801F200189276 /* GestureRecognizerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECB32AB801F200189276 /* GestureRecognizerService.swift */; };
-		BF5EECBE2AB801F200189276 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECB42AB801F200189276 /* CameraFeedService.swift */; };
-		BF5EECBF2AB801F200189276 /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECB62AB801F200189276 /* DefaultConstants.swift */; };
-		BF5EECC02AB801F200189276 /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5EECB72AB801F200189276 /* InferenceConfigurationManager.swift */; };
-		BF5EECC22AB98E2100189276 /* thumbs-up.png in Resources */ = {isa = PBXBuildFile; fileRef = BF5EECC12AB98E2100189276 /* thumbs-up.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,26 +31,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		4A0000040000000000000001 /* GestureRecognizerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureRecognizerApp.swift; sourceTree = "<group>"; };
+		4A0000040000000000000002 /* GestureRecognizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureRecognizerView.swift; sourceTree = "<group>"; };
+		4A0000040000000000000003 /* GestureRecognizerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureRecognizerViewModel.swift; sourceTree = "<group>"; };
+		4A0000040000000000000004 /* GestureRecognizerHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureRecognizerHelper.swift; sourceTree = "<group>"; };
+		4A0000040000000000000005 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
+		4A0000040000000000000006 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = download_models.sh; path = RunScripts/download_models.sh; sourceTree = "<group>"; };
 		BF5EEC722AB7FDE600189276 /* GestureRecognizer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestureRecognizer.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF5EEC752AB7FDE600189276 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BF5EEC772AB7FDE600189276 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BF5EEC7C2AB7FDE600189276 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		BF5EEC7E2AB7FDE700189276 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BF5EEC812AB7FDE700189276 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		BF5EEC832AB7FDE700189276 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BF5EEC882AB7FDE700189276 /* GestureRecognizerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GestureRecognizerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF5EEC8C2AB7FDE700189276 /* GestureRecognizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureRecognizerTests.swift; sourceTree = "<group>"; };
 		BF5EECA82AB8011E00189276 /* gesture_recognizer.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = gesture_recognizer.task; sourceTree = "<group>"; };
-		BF5EECAC2AB801F200189276 /* OverlayView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OverlayView.swift; sourceTree = "<group>"; };
-		BF5EECAE2AB801F200189276 /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BF5EECAF2AB801F200189276 /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BF5EECB02AB801F200189276 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BF5EECB12AB801F200189276 /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BF5EECB32AB801F200189276 /* GestureRecognizerService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GestureRecognizerService.swift; sourceTree = "<group>"; };
-		BF5EECB42AB801F200189276 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BF5EECB62AB801F200189276 /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BF5EECB72AB801F200189276 /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BF5EECC12AB98E2100189276 /* thumbs-up.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "thumbs-up.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +51,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				43159A8B98CD087D0B11336D /* MediaPipeTasksVision in Frameworks */,
+				4A0000010000000000000001 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -73,17 +59,27 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4A0000010000000000000002 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		4A0000060000000000000001 /* RunScripts */ = {
+			isa = PBXGroup;
+			children = (
+				4A0000040000000000000006 /* download_models.sh */,
+			);
+			name = RunScripts;
+			sourceTree = "<group>";
+		};
 		BF5EEC692AB7FDE600189276 = {
 			isa = PBXGroup;
 			children = (
 				BF5EEC742AB7FDE600189276 /* GestureRecognizer */,
 				BF5EEC8B2AB7FDE700189276 /* GestureRecognizerTests */,
+				4A0000060000000000000001 /* RunScripts */,
 				BF5EEC732AB7FDE600189276 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -100,16 +96,13 @@
 		BF5EEC742AB7FDE600189276 /* GestureRecognizer */ = {
 			isa = PBXGroup;
 			children = (
-				BF5EECB52AB801F200189276 /* Configurations */,
-				BF5EECB22AB801F200189276 /* Services */,
-				BF5EECAD2AB801F200189276 /* ViewContoller */,
-				BF5EECAB2AB801F200189276 /* Views */,
-				BF5EEC752AB7FDE600189276 /* AppDelegate.swift */,
-				BF5EEC772AB7FDE600189276 /* SceneDelegate.swift */,
-				BF5EEC7B2AB7FDE600189276 /* Main.storyboard */,
+				4A0000040000000000000001 /* GestureRecognizerApp.swift */,
+				4A0000040000000000000002 /* GestureRecognizerView.swift */,
+				4A0000040000000000000003 /* GestureRecognizerViewModel.swift */,
+				4A0000040000000000000004 /* GestureRecognizerHelper.swift */,
 				BF5EEC7E2AB7FDE700189276 /* Assets.xcassets */,
-				BF5EEC802AB7FDE700189276 /* LaunchScreen.storyboard */,
 				BF5EEC832AB7FDE700189276 /* Info.plist */,
+				4A0000040000000000000005 /* images */,
 				BF5EECA82AB8011E00189276 /* gesture_recognizer.task */,
 			);
 			path = GestureRecognizer;
@@ -118,47 +111,9 @@
 		BF5EEC8B2AB7FDE700189276 /* GestureRecognizerTests */ = {
 			isa = PBXGroup;
 			children = (
-				BF5EECC12AB98E2100189276 /* thumbs-up.png */,
 				BF5EEC8C2AB7FDE700189276 /* GestureRecognizerTests.swift */,
 			);
 			path = GestureRecognizerTests;
-			sourceTree = "<group>";
-		};
-		BF5EECAB2AB801F200189276 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BF5EECAC2AB801F200189276 /* OverlayView.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		BF5EECAD2AB801F200189276 /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BF5EECAE2AB801F200189276 /* MediaLibraryViewController.swift */,
-				BF5EECAF2AB801F200189276 /* RootViewController.swift */,
-				BF5EECB02AB801F200189276 /* BottomSheetViewController.swift */,
-				BF5EECB12AB801F200189276 /* CameraViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
-		BF5EECB22AB801F200189276 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BF5EECB32AB801F200189276 /* GestureRecognizerService.swift */,
-				BF5EECB42AB801F200189276 /* CameraFeedService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BF5EECB52AB801F200189276 /* Configurations */ = {
-			isa = PBXGroup;
-			children = (
-				BF5EECB62AB801F200189276 /* DefaultConstants.swift */,
-				BF5EECB72AB801F200189276 /* InferenceConfigurationManager.swift */,
-			);
-			path = Configurations;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -168,7 +123,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BF5EEC9C2AB7FDE700189276 /* Build configuration list for PBXNativeTarget "GestureRecognizer" */;
 			buildPhases = (
-				BF5EECAA2AB801CE00189276 /* Download model */,
+				BF5EECAA2AB801CE00189276 /* Download Models */,
 				BF5EEC6E2AB7FDE600189276 /* Sources */,
 				BF5EEC6F2AB7FDE600189276 /* Frameworks */,
 				BF5EEC702AB7FDE600189276 /* Resources */,
@@ -178,10 +133,11 @@
 			dependencies = (
 			);
 			name = GestureRecognizer;
-			productName = GestureRecognizer;
 			packageProductDependencies = (
 				624D3B1727FD89412A73A80E /* MediaPipeTasksVision */,
+				4A0000020000000000000001 /* MediaPipeSampleUI */,
 			);
+			productName = GestureRecognizer;
 			productReference = BF5EEC722AB7FDE600189276 /* GestureRecognizer.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -199,6 +155,9 @@
 				BF5EEC8A2AB7FDE700189276 /* PBXTargetDependency */,
 			);
 			name = GestureRecognizerTests;
+			packageProductDependencies = (
+				4A0000020000000000000002 /* MediaPipeSampleTesting */,
+			);
 			productName = GestureRecognizerTests;
 			productReference = BF5EEC882AB7FDE700189276 /* GestureRecognizerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -210,20 +169,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1430;
-				LastUpgradeCheck = 1430;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BF5EEC712AB7FDE600189276 = {
-						CreatedOnToolsVersion = 14.3.1;
+						CreatedOnToolsVersion = 16.0;
 					};
 					BF5EEC872AB7FDE700189276 = {
-						CreatedOnToolsVersion = 14.3.1;
+						CreatedOnToolsVersion = 16.0;
 						TestTargetID = BF5EEC712AB7FDE600189276;
 					};
 				};
 			};
 			buildConfigurationList = BF5EEC6D2AB7FDE600189276 /* Build configuration list for PBXProject "GestureRecognizer" */;
-			compatibilityVersion = "Xcode 14.0";
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -233,6 +192,7 @@
 			mainGroup = BF5EEC692AB7FDE600189276;
 			packageReferences = (
 				18AC588118F4DFDB46ADD152 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
 			productRefGroup = BF5EEC732AB7FDE600189276 /* Products */;
 			projectDirPath = "";
@@ -249,10 +209,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF5EEC822AB7FDE700189276 /* LaunchScreen.storyboard in Resources */,
+				4A0000030000000000000005 /* images in Resources */,
 				BF5EEC7F2AB7FDE700189276 /* Assets.xcassets in Resources */,
 				BF5EECA92AB8011E00189276 /* gesture_recognizer.task in Resources */,
-				BF5EEC7D2AB7FDE600189276 /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -260,15 +219,15 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF5EECC22AB98E2100189276 /* thumbs-up.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		BF5EECAA2AB801CE00189276 /* Download model */ = {
+		BF5EECAA2AB801CE00189276 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -276,7 +235,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download model";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -292,17 +251,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF5EECC02AB801F200189276 /* InferenceConfigurationManager.swift in Sources */,
-				BF5EECBA2AB801F200189276 /* RootViewController.swift in Sources */,
-				BF5EECBB2AB801F200189276 /* BottomSheetViewController.swift in Sources */,
-				BF5EECB82AB801F200189276 /* OverlayView.swift in Sources */,
-				BF5EECBD2AB801F200189276 /* GestureRecognizerService.swift in Sources */,
-				BF5EECBE2AB801F200189276 /* CameraFeedService.swift in Sources */,
-				BF5EEC762AB7FDE600189276 /* AppDelegate.swift in Sources */,
-				BF5EECBC2AB801F200189276 /* CameraViewController.swift in Sources */,
-				BF5EECBF2AB801F200189276 /* DefaultConstants.swift in Sources */,
-				BF5EECB92AB801F200189276 /* MediaLibraryViewController.swift in Sources */,
-				BF5EEC782AB7FDE600189276 /* SceneDelegate.swift in Sources */,
+				4A0000030000000000000001 /* GestureRecognizerApp.swift in Sources */,
+				4A0000030000000000000002 /* GestureRecognizerView.swift in Sources */,
+				4A0000030000000000000003 /* GestureRecognizerViewModel.swift in Sources */,
+				4A0000030000000000000004 /* GestureRecognizerHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -323,25 +275,6 @@
 			targetProxy = BF5EEC892AB7FDE700189276 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		BF5EEC7B2AB7FDE600189276 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF5EEC7C2AB7FDE600189276 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BF5EEC802AB7FDE700189276 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF5EEC812AB7FDE700189276 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		BF5EEC9A2AB7FDE700189276 /* Debug */ = {
@@ -380,6 +313,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -394,7 +328,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -440,6 +374,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -448,7 +383,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -468,13 +403,12 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = GestureRecognizer/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to get the gesture that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -483,7 +417,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.GestureRecognizer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -498,13 +432,12 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = GestureRecognizer/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to get the gesture that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -513,7 +446,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.GestureRecognizer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -527,12 +460,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.GestureRecognizerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GestureRecognizer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GestureRecognizer";
 			};
@@ -547,12 +480,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.GestureRecognizerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GestureRecognizer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GestureRecognizer";
 			};
@@ -590,6 +523,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		18AC588118F4DFDB46ADD152 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -602,6 +542,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		4A0000020000000000000001 /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		4A0000020000000000000002 /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4A0000050000000000000001 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
+		};
 		624D3B1727FD89412A73A80E /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 18AC588118F4DFDB46ADD152 /* XCRemoteSwiftPackageReference "mediapipe" */;
