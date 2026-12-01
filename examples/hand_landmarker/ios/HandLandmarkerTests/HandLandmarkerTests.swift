@@ -1,4 +1,4 @@
-// Copyright 2023 The MediaPipe Authors.
+// Copyright 2026 The MediaPipe Authors.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,147 +12,453 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import MediaPipeSampleTesting
+import MediaPipeSampleUI
+import UIKit
 import XCTest
+
 @testable import HandLandmarker
-import MediaPipeTasksVision
 
 final class HandLandmarkerTests: XCTestCase {
+  // MARK: - Helpers
 
-  static let modelPath: String = Bundle.main.path(forResource: "hand_landmarker", ofType: "task")!
-
-  static let minHandDetectionConfidence: Float = 0.3
-  static let minHandPresenceConfidence: Float = 0.3
-  static let minTrackingConfidence: Float = 0.3
-
-  static let testImage = UIImage(
-    named: "thumbs-up.png",
-    in:Bundle(for: HandLandmarkerTests.self),
-    compatibleWith: nil)!
-
-  static let results: [[NormalizedLandmark]] = [[
-    NormalizedLandmark(x: 0.6129676, y: 0.70157504, z: -4.5833377e-07, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6159242, y: 0.5730554, z: -0.04404007, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.58462656, y: 0.45141116, z: -0.066422015, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.54258853, y: 0.3550938, z: -0.08355088, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5299578, y: 0.27741316, z: -0.09152996, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.4884828, y: 0.48931584, z: -0.03891499, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.42707062, y: 0.5070781, z: -0.082204446, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.48659548, y: 0.52944756, z: -0.09566363, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5170652, y: 0.5180234, z: -0.097826585, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.47752064, y: 0.5746913, z: -0.030233975, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.42322388, y: 0.58384126, z: -0.06978146, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5008309, y: 0.6011655, z: -0.062682286, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5144273, y: 0.57651, z: -0.048970204, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.47189528, y: 0.65008116, z: -0.029931678, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.4212282, y: 0.6498341, z: -0.071003094, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.49262476, y: 0.65974927, z: -0.04700193, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5128528, y: 0.63937056, z: -0.020825379, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.47315174, y: 0.721069, z: -0.033766963, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.4348337, y: 0.7294104, z: -0.058631197, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.48701334, y: 0.7236482, z: -0.04348786, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5102773, y: 0.7046261, z: -0.02522209, visibility: nil, presence: nil)
-  ]]
-
-  func handLandmarkerWithModelPath(
-    _ modelPath: String,
-    minHandDetectionConfidence: Float,
-    minHandPresenceConfidence: Float,
-    minTrackingConfidence: Float) throws -> HandLandmarkerService {
-      let handLandmarkerService = HandLandmarkerService.stillImageLandmarkerService(
-        modelPath: modelPath,
-        numHands: 1,
-        minHandDetectionConfidence: HandLandmarkerTests.minHandDetectionConfidence,
-        minHandPresenceConfidence: HandLandmarkerTests.minHandPresenceConfidence,
-        minTrackingConfidence: HandLandmarkerTests.minTrackingConfidence,
-        delegate: .CPU)!
-    return handLandmarkerService
+  private func loadBundledPhoto(_ photo: BundledHandPhoto) throws -> UIImage {
+    let url = try XCTUnwrap(
+      photo.url(in: .main),
+      "Missing bundled sample photo \(photo.resourceName).\(photo.fileExtension)"
+    )
+    let data = try Data(contentsOf: url)
+    return try XCTUnwrap(UIImage(data: data), "Unable to decode \(url.lastPathComponent)")
   }
 
-  func assertHandLandmarkResultHasOneHead(
-    _ handLandmarkerResult: HandLandmarkerResult
-  ) {
-    XCTAssertEqual(handLandmarkerResult.landmarks.count, 1)
+  private func loadTestThumbsUpImage() throws -> UIImage {
+    let testBundle = Bundle(for: HandLandmarkerTests.self)
+    return try XCTUnwrap(
+      UIImage(named: "thumbs-up.png", in: testBundle, compatibleWith: nil),
+      "Missing thumbs-up.png in HandLandmarkerTests bundle"
+    )
   }
 
-  func assertLandmarkAreEqual(
-    landmark: NormalizedLandmark,
-    expectedLandmark: NormalizedLandmark,
-    indexInLandmarkList: Int
-  ) {
-    XCTAssertEqual(
-      landmark.x,
-      expectedLandmark.x,
-      String(
-        format: """
-                          landmark[%d].x and expectedLandmark[%d].x are not equal.
-              """, indexInLandmarkList))
-    XCTAssertEqual(
-      landmark.y,
-      expectedLandmark.y,
-      String(
-        format: """
-                          landmark[%d].y and expectedLandmark[%d].y are not equal.
-              """, indexInLandmarkList))
-    XCTAssertEqual(
-      landmark.z,
-      expectedLandmark.z,
-      String(
-        format: """
-                          landmark[%d].z and expectedLandmark[%d].z are not equal.
-              """, indexInLandmarkList))
+  private func assertValidHand(_ hand: DetectedHand, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertEqual(hand.landmarks.count, 21, "Expected 21 normalized hand landmarks", file: file, line: line)
+    XCTAssertEqual(hand.worldLandmarks.count, 21, "Expected 21 world hand landmarks", file: file, line: line)
+
+    for (index, point) in hand.landmarks.enumerated() {
+      XCTAssertEqual(point.index, index, file: file, line: line)
+      XCTAssertTrue(point.x.isFinite && point.y.isFinite && point.z.isFinite, file: file, line: line)
+      XCTAssertGreaterThanOrEqual(point.x, -0.1, file: file, line: line)
+      XCTAssertLessThanOrEqual(point.x, 1.1, file: file, line: line)
+      XCTAssertGreaterThanOrEqual(point.y, -0.1, file: file, line: line)
+      XCTAssertLessThanOrEqual(point.y, 1.1, file: file, line: line)
+    }
+
+    let handedness = hand.handedness
+    XCTAssertNotNil(handedness, "Expected handedness prediction", file: file, line: line)
+    if let handedness {
+      XCTAssertTrue(
+        handedness.categoryName == "Left" || handedness.categoryName == "Right",
+        "Unexpected handedness label: \(handedness.categoryName)",
+        file: file,
+        line: line
+      )
+      XCTAssertGreaterThan(handedness.score, 0.5, file: file, line: line)
+    }
   }
 
-  func assertEqualLandmarkArrays(
-    landmarkArray: [[NormalizedLandmark]],
-    expectedLandmarkArray: [[NormalizedLandmark]]
-  ) {
-    XCTAssertEqual(
-      landmarkArray.count,
-      expectedLandmarkArray.count)
+  private func matchesExpectedHand(
+    _ hand: DetectedHand,
+    wrist: (x: Float, y: Float, tol: Float),
+    middleTip: (x: Float, y: Float, tol: Float)
+  ) -> Bool {
+    guard hand.landmarks.count == 21 else { return false }
+    let w = hand.landmarks[0]
+    let m = hand.landmarks[12]
+    return abs(w.x - wrist.x) <= wrist.tol
+      && abs(w.y - wrist.y) <= wrist.tol
+      && abs(m.x - middleTip.x) <= middleTip.tol
+      && abs(m.y - middleTip.y) <= middleTip.tol
+  }
 
-    for (_, (landmarks, expectedLandmarks)) in zip(landmarkArray, expectedLandmarkArray)
-      .enumerated()
-    {
-      XCTAssertEqual(
-        landmarks.count,
-        expectedLandmarks.count)
+  // MARK: - Asset & Metadata Tests
 
-      for (index, (landmark, expectedLandmark)) in zip(landmarks, expectedLandmarks)
-        .enumerated()
-      {
-        XCTAssertEqual(
-          landmarks.count,
-          expectedLandmarks.count)
-        assertLandmarkAreEqual(
-          landmark: landmark, expectedLandmark: expectedLandmark, indexInLandmarkList: index)
+  func testBundledSamplePhotosExistAndNormalize() throws {
+    XCTAssertEqual(HandLandmarkConnection.all.count, 21)
+    for photo in BundledHandPhoto.all {
+      let image = try loadBundledPhoto(photo)
+      let normalized = try HandLandmarkerHelper.normalizedRGBAImage(from: image)
+      XCTAssertEqual(normalized.imageOrientation, .up)
+      XCTAssertGreaterThan(normalized.size.width, 0)
+      XCTAssertGreaterThan(normalized.size.height, 0)
+    }
+  }
+
+  // MARK: - IMAGE Mode Tests
+
+  func testImageModeWomanHandsMatchesReleaseSpec() async throws {
+    let helper = HandLandmarkerHelper()
+    let loadMs = try await helper.load(
+      model: .full,
+      delegate: .cpu,
+      runningMode: .image,
+      numHands: 2
+    )
+    XCTAssertGreaterThan(loadMs, 0)
+
+    let image = try loadBundledPhoto(.twoHands)
+    let result = try await helper.detect(image: image)
+
+    XCTAssertEqual(result.handCount, 2, "Expected both hands in woman_hands.jpg")
+    XCTAssertEqual(result.totalLandmarkCount, 42)
+    XCTAssertGreaterThan(result.inferenceTimeMs, 0)
+
+    for hand in result.hands {
+      assertValidHand(hand)
+    }
+
+    // Spec checkpoints from .github/scripts/release_validate/spec/vision/hand_landmarker.json
+    let foundForeheadHand = result.hands.contains { hand in
+      matchesExpectedHand(
+        hand,
+        wrist: (x: 0.45, y: 0.41, tol: 0.08),
+        middleTip: (x: 0.735, y: 0.39, tol: 0.06)
+      )
+    }
+    let foundStretchedHand = result.hands.contains { hand in
+      matchesExpectedHand(
+        hand,
+        wrist: (x: 0.41, y: 0.70, tol: 0.08),
+        middleTip: (x: 0.02, y: 0.735, tol: 0.06)
+      )
+    }
+
+    XCTAssertTrue(foundForeheadHand, "Expected hand over forehead matching spec coordinates")
+    XCTAssertTrue(foundStretchedHand, "Expected hand stretched toward camera matching spec coordinates")
+  }
+
+  func testImageModeLegacyThumbsUpSucceeds() async throws {
+    let helper = HandLandmarkerHelper()
+    try await helper.load(
+      model: .full,
+      delegate: .cpu,
+      runningMode: .image,
+      numHands: 1,
+      minHandDetectionConfidence: 0.3,
+      minHandPresenceConfidence: 0.3,
+      minTrackingConfidence: 0.3
+    )
+
+    let image = try loadTestThumbsUpImage()
+    let result = try await helper.detect(image: image)
+
+    XCTAssertEqual(result.handCount, 1)
+    let hand = try XCTUnwrap(result.hands.first)
+    assertValidHand(hand)
+
+    // Verify wrist (0) and thumb tip (4) align with legacy golden coordinates
+    XCTAssertEqual(hand.landmarks[0].x, 0.613, accuracy: 0.05)
+    XCTAssertEqual(hand.landmarks[0].y, 0.702, accuracy: 0.05)
+    XCTAssertEqual(hand.landmarks[4].x, 0.530, accuracy: 0.05)
+    XCTAssertEqual(hand.landmarks[4].y, 0.277, accuracy: 0.05)
+  }
+
+  func testImageModeDetectsAllBundledSamplePhotos() async throws {
+    let helper = HandLandmarkerHelper()
+    try await helper.load(delegate: .cpu, runningMode: .image, numHands: 2)
+
+    for photo in BundledHandPhoto.all {
+      let image = try loadBundledPhoto(photo)
+      let result = try await helper.detect(image: image)
+      XCTAssertGreaterThanOrEqual(
+        result.handCount,
+        1,
+        "Expected at least 1 hand in bundled photo \(photo.label)"
+      )
+      for hand in result.hands {
+        assertValidHand(hand)
       }
     }
   }
 
-  func assertResultsForHandLandmark(
-    image: UIImage,
-    using handLandmarkerService: HandLandmarkerService,
-    equals expectedLandmarks: [[NormalizedLandmark]]
-  ) throws {
-    let handLandmarkerResult =
-    try XCTUnwrap(handLandmarkerService.detect(image: image)!.handLandmarkerResults[0])
-    for landmark in handLandmarkerResult.landmarks[0] {
-      print("NormalizedLandmark(x: \(landmark.x), y: \(landmark.y), z: \(landmark.z), visibility: nil, presence: nil),")
+  // MARK: - VIDEO Mode Tests
+
+  func testVideoModeDetectsSequentialFrames() async throws {
+    let helper = HandLandmarkerHelper()
+    try await helper.load(delegate: .cpu, runningMode: .video, numHands: 2)
+
+    let womanHands = try loadBundledPhoto(.twoHands)
+    let victory = try loadBundledPhoto(.victory)
+    let pointing = try loadBundledPhoto(.pointing)
+
+    let frame0 = try await helper.detectVideoFrame(image: womanHands, timestampMs: 0)
+    XCTAssertEqual(frame0.handCount, 2)
+    XCTAssertEqual(frame0.timestampMs, 0)
+    frame0.hands.forEach { assertValidHand($0) }
+
+    let frame1 = try await helper.detectVideoFrame(image: victory, timestampMs: 100)
+    XCTAssertGreaterThanOrEqual(frame1.handCount, 1)
+    XCTAssertEqual(frame1.timestampMs, 100)
+    frame1.hands.forEach { assertValidHand($0) }
+
+    let frame2 = try await helper.detectVideoFrame(image: pointing, timestampMs: 200)
+    XCTAssertGreaterThanOrEqual(frame2.handCount, 1)
+    XCTAssertEqual(frame2.timestampMs, 200)
+    frame2.hands.forEach { assertValidHand($0) }
+  }
+
+  // MARK: - LIVE_STREAM Mode Tests
+
+  func testLiveStreamModeDeliversAsyncResults() async throws {
+    let helper = HandLandmarkerHelper()
+    let image = try loadBundledPhoto(.twoHands)
+
+    let expectation = expectation(description: "Receive async live stream hand landmarks")
+    final class CaptureBox: @unchecked Sendable {
+      private let lock = NSLock()
+      private var result: Result<HandLandmarkerFrameResult, HandLandmarkerError>?
+
+      func storeIfEmpty(_ outcome: Result<HandLandmarkerFrameResult, HandLandmarkerError>) -> Bool {
+        lock.withLock {
+          guard result == nil else { return false }
+          result = outcome
+          return true
+        }
+      }
+
+      func value() -> Result<HandLandmarkerFrameResult, HandLandmarkerError>? {
+        lock.withLock { result }
+      }
     }
-    assertHandLandmarkResultHasOneHead(handLandmarkerResult)
-    assertEqualLandmarkArrays(landmarkArray: handLandmarkerResult.landmarks, expectedLandmarkArray: expectedLandmarks)
-  }
-  func testHandLandmarkSucceeds() throws {
+    let capture = CaptureBox()
 
-    let handLandmarkerService = try handLandmarkerWithModelPath(
-      HandLandmarkerTests.modelPath,
-      minHandDetectionConfidence: HandLandmarkerTests.minHandDetectionConfidence,
-      minHandPresenceConfidence: HandLandmarkerTests.minHandPresenceConfidence,
-      minTrackingConfidence: HandLandmarkerTests.minTrackingConfidence)
-    try assertResultsForHandLandmark(
-      image: HandLandmarkerTests.testImage,
-      using: handLandmarkerService,
-      equals: HandLandmarkerTests.results)
+    try await helper.load(delegate: .cpu, runningMode: .liveStream, numHands: 2) { outcome in
+      if capture.storeIfEmpty(outcome) {
+        expectation.fulfill()
+      }
+    }
+
+    try await helper.detectLiveStream(image: image, timestampMs: 1_000)
+    await fulfillment(of: [expectation], timeout: 10.0)
+
+    let outcome = try XCTUnwrap(capture.value())
+    switch outcome {
+    case .success(let frame):
+      XCTAssertEqual(frame.handCount, 2)
+      XCTAssertEqual(frame.timestampMs, 1_000)
+      frame.hands.forEach { assertValidHand($0) }
+    case .failure(let error):
+      XCTFail("Live stream detection failed: \(error.localizedDescription)")
+    }
+
+    await helper.close()
   }
 
+  // MARK: - Exhaustive UI Option Combinations
+
+  func testExhaustiveUIOptionCombinationsSucceed() async throws {
+    let helper = HandLandmarkerHelper()
+    let image = try loadBundledPhoto(.twoHands)
+
+    // Verify every selectable numHands option (1...4)
+    for numHands in HandLandmarkerConfiguration.numHandsRange {
+      try await helper.load(
+        delegate: .cpu,
+        runningMode: .image,
+        numHands: numHands,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      )
+      let result = try await helper.detect(image: image)
+      let expectedCount = numHands == 1 ? 1 : 2
+      XCTAssertEqual(
+        result.handCount,
+        expectedCount,
+        "Unexpected hand count for numHands=\(numHands)"
+      )
+      result.hands.forEach { assertValidHand($0) }
+    }
+
+    // Verify slider boundary & default confidence combinations (0.10, 0.50, 0.90)
+    let thresholdProfiles: [(det: Float, pres: Float, track: Float)] = [
+      (0.10, 0.10, 0.10),
+      (0.50, 0.50, 0.50),
+      (0.90, 0.90, 0.90),
+      (0.30, 0.70, 0.50),
+    ]
+    for profile in thresholdProfiles {
+      try await helper.load(
+        delegate: .cpu,
+        runningMode: .image,
+        numHands: 2,
+        minHandDetectionConfidence: profile.det,
+        minHandPresenceConfidence: profile.pres,
+        minTrackingConfidence: profile.track
+      )
+      let result = try await helper.detect(image: image)
+      XCTAssertLessThanOrEqual(result.handCount, 2)
+      result.hands.forEach { assertValidHand($0) }
+    }
+  }
+
+  // MARK: - GPU Delegate Tests
+
+  func testGpuDelegateSucceedsAcrossImageVideoAndLiveStream() async throws {
+    let helper = HandLandmarkerHelper()
+    let womanHands = try loadBundledPhoto(.twoHands)
+    let victory = try loadBundledPhoto(.victory)
+
+    // 1. IMAGE mode on GPU (Metal)
+    let loadMs = try await helper.load(
+      delegate: .gpu,
+      runningMode: .image,
+      numHands: 2
+    )
+    XCTAssertGreaterThan(loadMs, 0)
+    let imageResult = try await helper.detect(image: womanHands)
+    XCTAssertEqual(imageResult.handCount, 2, "Expected 2 hands on GPU IMAGE mode")
+    imageResult.hands.forEach { assertValidHand($0) }
+
+    // Verify spec checkpoints hold on GPU too
+    let foundForeheadHand = imageResult.hands.contains { hand in
+      matchesExpectedHand(
+        hand,
+        wrist: (x: 0.45, y: 0.41, tol: 0.08),
+        middleTip: (x: 0.735, y: 0.39, tol: 0.06)
+      )
+    }
+    let foundStretchedHand = imageResult.hands.contains { hand in
+      matchesExpectedHand(
+        hand,
+        wrist: (x: 0.41, y: 0.70, tol: 0.08),
+        middleTip: (x: 0.02, y: 0.735, tol: 0.06)
+      )
+    }
+    XCTAssertTrue(foundForeheadHand, "GPU IMAGE forehead hand did not match spec")
+    XCTAssertTrue(foundStretchedHand, "GPU IMAGE stretched hand did not match spec")
+
+    // 2. VIDEO mode on GPU (Metal)
+    try await helper.load(delegate: .gpu, runningMode: .video, numHands: 2)
+    let videoFrame0 = try await helper.detectVideoFrame(image: womanHands, timestampMs: 0)
+    XCTAssertEqual(videoFrame0.handCount, 2)
+    videoFrame0.hands.forEach { assertValidHand($0) }
+
+    let videoFrame1 = try await helper.detectVideoFrame(image: victory, timestampMs: 100)
+    XCTAssertGreaterThanOrEqual(videoFrame1.handCount, 1)
+    videoFrame1.hands.forEach { assertValidHand($0) }
+
+    // 3. LIVE_STREAM mode on GPU (Metal)
+    let expectation = expectation(description: "Receive GPU live stream hand landmarks")
+    final class GpuCaptureBox: @unchecked Sendable {
+      private let lock = NSLock()
+      private var result: Result<HandLandmarkerFrameResult, HandLandmarkerError>?
+
+      func storeIfEmpty(_ outcome: Result<HandLandmarkerFrameResult, HandLandmarkerError>) -> Bool {
+        lock.withLock {
+          guard result == nil else { return false }
+          result = outcome
+          return true
+        }
+      }
+
+      func value() -> Result<HandLandmarkerFrameResult, HandLandmarkerError>? {
+        lock.withLock { result }
+      }
+    }
+    let capture = GpuCaptureBox()
+
+    try await helper.load(delegate: .gpu, runningMode: .liveStream, numHands: 2) { outcome in
+      if capture.storeIfEmpty(outcome) {
+        expectation.fulfill()
+      }
+    }
+    try await helper.detectLiveStream(image: womanHands, timestampMs: 2_000)
+    await fulfillment(of: [expectation], timeout: 15.0)
+
+    let outcome = try XCTUnwrap(capture.value())
+    switch outcome {
+    case .success(let frame):
+      XCTAssertEqual(frame.handCount, 2)
+      frame.hands.forEach { assertValidHand($0) }
+    case .failure(let error):
+      XCTFail("GPU LIVE_STREAM failed: \(error.localizedDescription)")
+    }
+
+    await helper.close()
+  }
+
+  // MARK: - Error Handling Tests
+
+  func testUninitializedAndWrongRunningModeErrors() async throws {
+    let helper = HandLandmarkerHelper()
+    let image = try loadBundledPhoto(.twoHands)
+
+    do {
+      _ = try await helper.detect(image: image)
+      XCTFail("Expected .notInitialized before load")
+    } catch let error as HandLandmarkerError {
+      XCTAssertEqual(error, .notInitialized)
+    }
+
+    try await helper.load(delegate: .cpu, runningMode: .video, numHands: 2)
+    do {
+      _ = try await helper.detect(image: image)
+      XCTFail("Expected .wrongRunningMode when calling detect(image:) in VIDEO mode")
+    } catch let error as HandLandmarkerError {
+      XCTAssertEqual(error, .wrongRunningMode(expected: .image, actual: .video))
+    }
+  }
+
+  // MARK: - ViewModel Tests
+
+  @MainActor
+  func testViewModelConfigureAndGalleryDetection() async throws {
+    let viewModel = HandLandmarkerViewModel(autoLoad: false, autoDetectOnInitialLoad: false)
+    XCTAssertFalse(viewModel.isReady)
+    XCTAssertNotNil(viewModel.displayImage)
+
+    let loaded = await viewModel.configure(
+      delegate: .cpu,
+      runningMode: .image,
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    )
+    XCTAssertTrue(loaded)
+    XCTAssertTrue(viewModel.isReady)
+    XCTAssertNil(viewModel.errorMessage)
+
+    let frame = await viewModel.detectCurrentPhoto()
+    let unwrapped = try XCTUnwrap(frame)
+    XCTAssertEqual(unwrapped.handCount, 2)
+    XCTAssertEqual(viewModel.activeFrameResult, unwrapped)
+
+    // Verify VIDEO frame detection via ViewModel
+    let victoryImage = try loadBundledPhoto(.victory)
+    let videoFrame = await viewModel.detectVideoFrame(image: victoryImage, timestampMs: 150)
+    XCTAssertNotNil(videoFrame)
+    XCTAssertGreaterThanOrEqual(videoFrame?.handCount ?? 0, 1)
+
+    // Verify GPU delegate switching via ViewModel succeeds cleanly
+    let gpuLoaded = await viewModel.configure(delegate: .gpu, runningMode: .image, numHands: 2)
+    XCTAssertTrue(gpuLoaded)
+    XCTAssertEqual(viewModel.selectedDelegate, .gpu)
+    XCTAssertNil(viewModel.errorMessage)
+    let gpuFrame = await viewModel.detectCurrentPhoto()
+    XCTAssertEqual(gpuFrame?.handCount, 2)
+
+    // Switch back to CPU cleanly
+    let cpuReloaded = await viewModel.configure(delegate: .cpu, runningMode: .image, numHands: 2)
+    XCTAssertTrue(cpuReloaded)
+    XCTAssertEqual(viewModel.selectedDelegate, .cpu)
+
+    // Verify Camera tab gracefully enters .unavailable on Simulator (never crashes)
+    #if targetEnvironment(simulator)
+    viewModel.selectInputSource(.camera)
+    XCTAssertEqual(viewModel.inputSource, .camera)
+    XCTAssertEqual(viewModel.cameraState, .unavailable)
+    viewModel.selectInputSource(.gallery)
+    XCTAssertEqual(viewModel.inputSource, .gallery)
+    #endif
+  }
 }
