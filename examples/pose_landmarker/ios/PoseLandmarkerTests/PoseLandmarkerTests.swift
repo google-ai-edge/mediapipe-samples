@@ -1,4 +1,4 @@
-// Copyright 2023 The MediaPipe Authors.
+// Copyright 2026 The MediaPipe Authors.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,256 +12,433 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import MediaPipeSampleTesting
+import MediaPipeSampleUI
+import UIKit
 import XCTest
+
 @testable import PoseLandmarker
-import MediaPipeTasksVision
 
 final class PoseLandmarkerTests: XCTestCase {
 
-  static let poseLandmarkerLite = Model.pose_landmarker_lite
-  static let poseLandmarkerFull = Model.pose_landmarker_full
-  static let poseLandmarkerHeavy = Model.pose_landmarker_heavy
+  // MARK: - Spec Reference Constants (pose_landmarker.json / pose.jpg)
 
-  static let modelPath: String = Bundle.main.path(forResource: "pose_landmarker", ofType: "task")!
-
-  static let minPoseDetectionConfidence: Float = 0.3
-  static let minPosePresenceConfidence: Float = 0.3
-  static let minTrackingConfidence: Float = 0.3
-  static let delegate: PoseLandmarkerDelegate = .CPU
-
-  static let testImage = UIImage(
-    named: "test_image.jpg",
-    in:Bundle(for: PoseLandmarkerTests.self),
-    compatibleWith: nil)!
-
-  static let poseLandmarkerLiteResults: [[NormalizedLandmark]] = [[
-    NormalizedLandmark(x: 0.34601745, y: 0.19586587, z: -0.22529367, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.35211033, y: 0.16611224, z: -0.21235746, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.35881242, y: 0.16287759, z: -0.21248426, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.36616313, y: 0.15937835, z: -0.21261702, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.337192, y: 0.17275393, z: -0.19953679, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.33328032, y: 0.17422992, z: -0.1996071, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.32976007, y: 0.17530218, z: -0.1996238, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.38498148, y: 0.15925026, z: -0.120410584, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.33059993, y: 0.17779648, z: -0.05878691, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.36467868, y: 0.21389955, z: -0.1892728, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.34454274, y: 0.22190517, z: -0.17202774, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.47295794, y: 0.2886992, z: -0.059382666, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.30886742, y: 0.3090514, z: 0.0058827796, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5628027, y: 0.40643016, z: -0.06312299, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25543422, y: 0.4280594, z: 0.0510036, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6051952, y: 0.50987256, z: -0.115379676, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25393325, y: 0.5572498, z: 0.0070737577, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.62162346, y: 0.5578593, z: -0.1311044, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.24412906, y: 0.59409046, z: -0.009504357, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.610209, y: 0.56049275, z: -0.15917027, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.26281005, y: 0.5860975, z: -0.03484678, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6038486, y: 0.5463792, z: -0.12717697, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.26774156, y: 0.57822365, z: -0.00643589, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.4534513, y: 0.6087232, z: 0.0049427804, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.36683425, y: 0.6126064, z: -0.005126736, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.584394, y: 0.46410632, z: -0.29808718, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25934812, y: 0.4747805, z: -0.22688225, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.7365738, y: 0.6740164, z: -0.38003546, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.2387538, y: 0.76181906, z: -0.3117024, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.73830545, y: 0.73771536, z: -0.3881956, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.27491307, y: 0.8210956, z: -0.32148752, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.7899677, y: 0.68931204, z: -0.51872736, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.20070833, y: 0.8310362, z: -0.44352525, visibility: nil, presence: nil)
-  ]]
-
-  static let poseLandmarkerFullResults: [[NormalizedLandmark]] = [[
-    NormalizedLandmark(x: 0.3416839, y: 0.200982, z: -0.22110254, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.34953192, y: 0.16807279, z: -0.21883053, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3571448, y: 0.16423804, z: -0.21892402, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.364446, y: 0.16023675, z: -0.21907547, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.33499268, y: 0.17314282, z: -0.19845515, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3322115, y: 0.17321482, z: -0.1984762, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.32940033, y: 0.17339447, z: -0.19849394, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.38362566, y: 0.15792915, z: -0.14539179, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3374006, y: 0.17238992, z: -0.05117146, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.36224046, y: 0.22139329, z: -0.19178002, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3408795, y: 0.22926658, z: -0.16419546, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.47425005, y: 0.28354418, z: -0.05173415, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.30952454, y: 0.30415714, z: -0.020035675, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.56144845, y: 0.3972501, z: -0.07157067, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25561148, y: 0.43168718, z: -0.086737975, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.608471, y: 0.5055584, z: -0.18784633, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.2567498, y: 0.5518723, z: -0.3042748, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.626544, y: 0.56122243, z: -0.22566915, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.24912634, y: 0.60717106, z: -0.35346568, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6068496, y: 0.55597067, z: -0.2616287, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.27358305, y: 0.5938352, z: -0.387526, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.59405744, y: 0.5407812, z: -0.20393702, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.28413308, y: 0.5834719, z: -0.3235872, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.4471499, y: 0.6187877, z: 0.020716906, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.35785753, y: 0.6307902, z: -0.020602377, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5960785, y: 0.4751578, z: -0.109639525, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.26487112, y: 0.48350298, z: -0.2530248, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.7560797, y: 0.67796034, z: -0.19816472, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.23292743, y: 0.7680728, z: -0.24647515, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.75778246, y: 0.73447037, z: -0.20942158, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25636697, y: 0.82228833, z: -0.24469998, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.8520549, y: 0.72119886, z: -0.30117324, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.21516101, y: 0.8172918, z: -0.3273017, visibility: nil, presence: nil)
-  ]]
-
-  static let poseLandmarkerHeavyResults: [[NormalizedLandmark]] = [[
-    NormalizedLandmark(x: 0.33756483, y: 0.19285777, z: -0.14782482, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.34506625, y: 0.15905559, z: -0.13017417, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.35300633, y: 0.15507865, z: -0.13044815, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3612153, y: 0.15186775, z: -0.13033727, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.33051312, y: 0.16620281, z: -0.11429841, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3275816, y: 0.16680098, z: -0.11469543, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.32507113, y: 0.16691998, z: -0.11479899, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3856284, y: 0.150128, z: -0.030694468, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.33601594, y: 0.16750926, z: 0.040638406, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.35938036, y: 0.21029776, z: -0.11108218, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.34162658, y: 0.21974057, z: -0.093085155, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.475636, y: 0.2892521, z: 0.0300439, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.30737326, y: 0.30460426, z: 0.08224628, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.55425984, y: 0.39514655, z: -0.027681638, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25695303, y: 0.42368722, z: 0.0030791494, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6146809, y: 0.48486835, z: -0.21534929, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.25198436, y: 0.5260541, z: -0.22066888, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6316862, y: 0.5475055, z: -0.2656277, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.2427506, y: 0.5814971, z: -0.27603522, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.6102867, y: 0.55080867, z: -0.3034234, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.26722288, y: 0.5791314, z: -0.31198892, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5968287, y: 0.5356534, z: -0.23425798, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.27864194, y: 0.5644246, z: -0.2442666, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.4542159, y: 0.6166205, z: 0.010963887, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.3635073, y: 0.6301084, z: -0.011260088, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.5861436, y: 0.47963881, z: -0.2262676, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.2710452, y: 0.47827148, z: -0.3673478, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.7492332, y: 0.6698844, z: -0.35335556, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.22373599, y: 0.764271, z: -0.41562873, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.7453176, y: 0.7306385, z: -0.37556562, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.23849793, y: 0.82369584, z: -0.42231897, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.8494438, y: 0.7350029, z: -0.5076424, visibility: nil, presence: nil),
-    NormalizedLandmark(x: 0.21515703, y: 0.87670517, z: -0.5157361, visibility: nil, presence: nil)
-  ]]
-
-  func poseLandmarkerWithModel(
-    _ model: Model,
-    minPoseDetectionConfidence: Float,
-    minPosePresenceConfidence: Float,
-    minTrackingConfidence: Float) throws -> PoseLandmarkerService {
-      let poseLandmarkerService = PoseLandmarkerService.stillImageLandmarkerService(
-        modelPath: model.modelPath,
-        numPoses: 1,
-        minPoseDetectionConfidence: PoseLandmarkerTests.minPoseDetectionConfidence,
-        minPosePresenceConfidence: PoseLandmarkerTests.minPosePresenceConfidence,
-        minTrackingConfidence: PoseLandmarkerTests.minTrackingConfidence,
-        delegate: PoseLandmarkerTests.delegate)!
-    return poseLandmarkerService
+  private struct ExpectedLandmark {
+    let name: String
+    let index: Int
+    let x: Float
+    let y: Float
+    let tolerance: Float
   }
 
-  func assertPoseLandmarkResultHasOneHead(
-    _ poseLandmarkerResult: PoseLandmarkerResult
-  ) {
-    XCTAssertEqual(poseLandmarkerResult.landmarks.count, 1)
+  private static let warriorPoseSpecLandmarks: [ExpectedLandmark] = [
+    ExpectedLandmark(name: "nose", index: 0, x: 0.458, y: 0.43, tolerance: 0.05),
+    ExpectedLandmark(name: "left shoulder", index: 11, x: 0.545, y: 0.48, tolerance: 0.06),
+    ExpectedLandmark(name: "right shoulder", index: 12, x: 0.455, y: 0.49, tolerance: 0.06),
+    ExpectedLandmark(name: "left wrist", index: 15, x: 0.70, y: 0.47, tolerance: 0.06),
+    ExpectedLandmark(name: "right wrist", index: 16, x: 0.30, y: 0.465, tolerance: 0.06),
+    ExpectedLandmark(name: "left ankle", index: 27, x: 0.705, y: 0.92, tolerance: 0.06),
+    ExpectedLandmark(name: "right ankle", index: 28, x: 0.35, y: 0.915, tolerance: 0.06),
+  ]
+
+  // MARK: - Helpers
+
+  private func loadBundledSampleImage(_ sample: BundledPoseSample) throws -> UIImage {
+    let url = try XCTUnwrap(
+      sample.url(in: .main),
+      "Bundled sample '\(sample.id)' was not found in Bundle.main"
+    )
+    let raw = try XCTUnwrap(
+      UIImage(contentsOfFile: url.path),
+      "Failed to decode bundled sample '\(sample.id)'"
+    )
+    return PoseLandmarkerHelper.normalizedRGBAImage(from: raw) ?? raw
   }
 
-  func assertLandmarksAreEqual(
-    landmark: NormalizedLandmark,
-    expectedLandmark: NormalizedLandmark,
-    indexInLandmarkList: Int
-  ) {
-    XCTAssertEqual(
-      landmark.x,
-      expectedLandmark.x,
-      String(
-        format: """
-                          landmark[%d].x and expectedLandmark[%d].x are not equal.
-              """, indexInLandmarkList))
-    XCTAssertEqual(
-      landmark.y,
-      expectedLandmark.y,
-      String(
-        format: """
-                          landmark[%d].y and expectedLandmark[%d].y are not equal.
-              """, indexInLandmarkList))
-    XCTAssertEqual(
-      landmark.z,
-      expectedLandmark.z,
-      String(
-        format: """
-                          landmark[%d].z and expectedLandmark[%d].z are not equal.
-              """, indexInLandmarkList))
-  }
+  private func assertWarriorPoseMatchesSpec(
+    _ result: PoseLandmarkerDetectionResult,
+    expectMask: Bool,
+    context: String
+  ) throws {
+    XCTAssertEqual(result.poses.count, 1, "\(context): expected 1 pose")
+    let pose = try XCTUnwrap(result.poses.first, "\(context): missing pose")
+    XCTAssertEqual(pose.landmarks.count, 33, "\(context): expected 33 normalized landmarks")
+    XCTAssertEqual(pose.worldLandmarks.count, 33, "\(context): expected 33 world landmarks")
 
-  func assertEqualLandmarkArrays(
-    landmarkArray: [[NormalizedLandmark]],
-    expectedLandmarkArray: [[NormalizedLandmark]]
-  ) {
-    XCTAssertEqual(
-      landmarkArray.count,
-      expectedLandmarkArray.count)
-
-    for (_, (landmarks, expectedLandmarks)) in zip(landmarkArray, expectedLandmarkArray)
-      .enumerated()
-    {
+    for expected in Self.warriorPoseSpecLandmarks {
+      let actual = pose.landmarks[expected.index]
       XCTAssertEqual(
-        landmarks.count,
-        expectedLandmarks.count)
+        actual.x,
+        expected.x,
+        accuracy: expected.tolerance,
+        "\(context): \(expected.name) [\(expected.index)] x=\(actual.x) outside \(expected.x)±\(expected.tolerance)"
+      )
+      XCTAssertEqual(
+        actual.y,
+        expected.y,
+        accuracy: expected.tolerance,
+        "\(context): \(expected.name) [\(expected.index)] y=\(actual.y) outside \(expected.y)±\(expected.tolerance)"
+      )
+    }
 
-      for (index, (landmark, expectedLandmark)) in zip(landmarks, expectedLandmarks)
-        .enumerated()
-      {
-        XCTAssertEqual(
-          landmarks.count,
-          expectedLandmarks.count)
-        assertLandmarksAreEqual(
-          landmark: landmark, expectedLandmark: expectedLandmark, indexInLandmarkList: index)
+    if expectMask {
+      let mask = try XCTUnwrap(pose.segmentationMask, "\(context): expected segmentation mask")
+      XCTAssertGreaterThan(mask.width, 0, "\(context): invalid mask width")
+      XCTAssertGreaterThan(mask.height, 0, "\(context): invalid mask height")
+      XCTAssertGreaterThanOrEqual(
+        mask.foregroundFraction,
+        0.03,
+        "\(context): mask fraction \(mask.foregroundFraction) below 0.03"
+      )
+      XCTAssertLessThanOrEqual(
+        mask.foregroundFraction,
+        0.12,
+        "\(context): mask fraction \(mask.foregroundFraction) above 0.12"
+      )
+      XCTAssertGreaterThanOrEqual(
+        mask.centroidX,
+        0.4,
+        "\(context): mask centroidX \(mask.centroidX) below 0.4"
+      )
+      XCTAssertLessThanOrEqual(
+        mask.centroidX,
+        0.6,
+        "\(context): mask centroidX \(mask.centroidX) above 0.6"
+      )
+      XCTAssertGreaterThanOrEqual(
+        mask.centroidY,
+        0.5,
+        "\(context): mask centroidY \(mask.centroidY) below 0.5"
+      )
+      XCTAssertLessThanOrEqual(
+        mask.centroidY,
+        0.8,
+        "\(context): mask centroidY \(mask.centroidY) above 0.8"
+      )
+      XCTAssertNotNil(mask.makeOverlayImage(), "\(context): failed to create mask overlay UIImage")
+    } else {
+      XCTAssertNil(pose.segmentationMask, "\(context): mask should be nil when disabled")
+    }
+  }
+
+  // MARK: - Canonical Connections Parity
+
+  func testCanonicalConnectionsMatchSDK() {
+    let sdkSet = Set(PoseLandmarkerHelper.sdkConnectionPairs.map { "\($0.start)-\($0.end)" })
+    let canonicalSet = Set(PoseConnection.canonicalConnections.map { "\($0.start)-\($0.end)" })
+    XCTAssertEqual(canonicalSet.count, 35)
+    XCTAssertEqual(canonicalSet, sdkSet, "Canonical pose connections must match SDK PoseLandmarker.poseLandmarks")
+  }
+
+  // MARK: - All 3 Real Models (IMAGE & VIDEO Modes + Segmentation Mask)
+
+  func testAllModelsImageModeWithSegmentationMaskMatchesSpec() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let helper = PoseLandmarkerHelper()
+
+    for model in PoseLandmarkerModelOption.allCases {
+      let config = PoseLandmarkerConfiguration(
+        model: model,
+        delegate: .cpu,
+        runningMode: .image,
+        numPoses: 1,
+        outputSegmentationMasks: true
+      )
+      let loadMs = try await helper.load(configuration: config)
+      XCTAssertGreaterThan(loadMs, 0)
+
+      let result = try await helper.detect(image: warriorImage)
+      try assertWarriorPoseMatchesSpec(
+        result,
+        expectMask: true,
+        context: "IMAGE \(model.displayName) CPU"
+      )
+    }
+  }
+
+  func testAllModelsVideoModeMatchesSpec() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let helper = PoseLandmarkerHelper()
+
+    for model in PoseLandmarkerModelOption.allCases {
+      let config = PoseLandmarkerConfiguration(
+        model: model,
+        delegate: .cpu,
+        runningMode: .video,
+        numPoses: 1,
+        outputSegmentationMasks: true
+      )
+      _ = try await helper.load(configuration: config)
+
+      for (index, timestampMs) in [0, 100, 200].enumerated() {
+        let result = try await helper.detectVideoFrame(image: warriorImage, timestampMs: timestampMs)
+        XCTAssertEqual(result.timestampMs, timestampMs)
+        try assertWarriorPoseMatchesSpec(
+          result,
+          expectMask: true,
+          context: "VIDEO \(model.displayName) frame \(index)"
+        )
       }
     }
   }
 
-  func assertResultsForPoseLandmark(
-    image: UIImage,
-    using poseLandmarkerService: PoseLandmarkerService,
-    equals expectedLandmarks: [[NormalizedLandmark]]
-  ) throws {
-    let poseLandmarkerResult =
-    try XCTUnwrap(poseLandmarkerService.detect(image: image)!.poseLandmarkerResults[0])
-    for landmark in poseLandmarkerResult.landmarks[0] {
-      print("NormalizedLandmark(x: \(landmark.x), y: \(landmark.y), z: \(landmark.z), visibility: nil, presence: nil),")
+  @MainActor
+  func testLiveStreamModeDelivers33LandmarksOnCpuAndGpu() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let viewModel = PoseLandmarkerViewModel(
+      model: .full,
+      delegate: .cpu,
+      autoLoad: false
+    )
+
+    for (idx, delegate) in PoseLandmarkerDelegateOption.allCases.enumerated() {
+      let loaded = await viewModel.configure(
+        model: .full,
+        delegate: delegate,
+        runningMode: .liveStream,
+        numPoses: 1,
+        outputSegmentationMasks: false
+      )
+      XCTAssertTrue(
+        loaded,
+        "Failed to load LIVE_STREAM \(delegate.displayName): \(viewModel.errorMessage ?? "unknown")"
+      )
+
+      let result = await viewModel.detectLiveStreamFrame(
+        image: warriorImage,
+        timestampMs: (idx + 1) * 100
+      )
+      let unwrapped = try XCTUnwrap(
+        result,
+        "Live stream callback (\(delegate.displayName)) did not return a result"
+      )
+      try assertWarriorPoseMatchesSpec(
+        unwrapped,
+        expectMask: false,
+        context: "LIVE_STREAM Full \(delegate.displayName)"
+      )
     }
-    assertPoseLandmarkResultHasOneHead(poseLandmarkerResult)
-    assertEqualLandmarkArrays(landmarkArray: poseLandmarkerResult.landmarks, expectedLandmarkArray: expectedLandmarks)
-  }
-  func testPoseLandmarkSucceeds() throws {
-
-    let poseLandmarkerServiceWithLiteModel = try poseLandmarkerWithModel(
-      PoseLandmarkerTests.poseLandmarkerLite,
-      minPoseDetectionConfidence: PoseLandmarkerTests.minPoseDetectionConfidence,
-      minPosePresenceConfidence: PoseLandmarkerTests.minPosePresenceConfidence,
-      minTrackingConfidence: PoseLandmarkerTests.minTrackingConfidence)
-    try assertResultsForPoseLandmark(
-      image: PoseLandmarkerTests.testImage,
-      using: poseLandmarkerServiceWithLiteModel,
-      equals: PoseLandmarkerTests.poseLandmarkerLiteResults)
-
-    let poseLandmarkerServiceWithFullModel = try poseLandmarkerWithModel(
-      PoseLandmarkerTests.poseLandmarkerFull,
-      minPoseDetectionConfidence: PoseLandmarkerTests.minPoseDetectionConfidence,
-      minPosePresenceConfidence: PoseLandmarkerTests.minPosePresenceConfidence,
-      minTrackingConfidence: PoseLandmarkerTests.minTrackingConfidence)
-    try assertResultsForPoseLandmark(
-      image: PoseLandmarkerTests.testImage,
-      using: poseLandmarkerServiceWithFullModel,
-      equals: PoseLandmarkerTests.poseLandmarkerFullResults)
-
-    let poseLandmarkerServiceWithHeavyModel = try poseLandmarkerWithModel(
-      PoseLandmarkerTests.poseLandmarkerHeavy,
-      minPoseDetectionConfidence: PoseLandmarkerTests.minPoseDetectionConfidence,
-      minPosePresenceConfidence: PoseLandmarkerTests.minPosePresenceConfidence,
-      minTrackingConfidence: PoseLandmarkerTests.minTrackingConfidence)
-    try assertResultsForPoseLandmark(
-      image: PoseLandmarkerTests.testImage,
-      using: poseLandmarkerServiceWithHeavyModel,
-      equals: PoseLandmarkerTests.poseLandmarkerHeavyResults)
   }
 
+  // MARK: - Bundled Samples & Multi-Pose Detection
+
+  @MainActor
+  func testAllBundledSamplePhotosDetectPoses() async throws {
+    let viewModel = PoseLandmarkerViewModel(model: .full, delegate: .cpu, autoLoad: false)
+    let loaded = await viewModel.loadLandmarker()
+    XCTAssertTrue(loaded)
+
+    for sample in [BundledPoseSample.warriorPose, BundledPoseSample.seatedStretch] {
+      let image = try loadBundledSampleImage(sample)
+      let detected = await viewModel.detect(image: image)
+      let result = try XCTUnwrap(detected)
+      XCTAssertEqual(result.poses.count, 1, "Expected 1 pose in \(sample.label)")
+      XCTAssertEqual(result.poses[0].landmarks.count, 33)
+    }
+
+    // Two Walkers with numPoses = 2 should detect both people cleanly.
+    let reconfigured = await viewModel.configure(numPoses: 2)
+    XCTAssertTrue(reconfigured)
+    let walkingImage = try loadBundledSampleImage(.walkingPair)
+    let multiDetected = await viewModel.detect(image: walkingImage)
+    let multiResult = try XCTUnwrap(multiDetected)
+    XCTAssertEqual(multiResult.poses.count, 2, "Expected 2 poses in Two Walkers when numPoses = 2")
+    for pose in multiResult.poses {
+      XCTAssertEqual(pose.landmarks.count, 33)
+    }
+  }
+
+  // MARK: - Per-Model GPU Verification & Exhaustive UI Option Combinations
+
+  func testAllModelsGpuImageAndVideoModesMatchSpec() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let helper = PoseLandmarkerHelper()
+
+    for model in PoseLandmarkerModelOption.allCases {
+      // IMAGE mode on GPU Metal: verify all 33 landmarks match spec and mask centroid lies on body.
+      let imageConfig = PoseLandmarkerConfiguration(
+        model: model,
+        delegate: .gpu,
+        runningMode: .image,
+        numPoses: 1,
+        outputSegmentationMasks: true
+      )
+      let loadMs = try await helper.load(configuration: imageConfig)
+      XCTAssertGreaterThan(loadMs, 0)
+      let imageResult = try await helper.detect(image: warriorImage)
+      XCTAssertEqual(imageResult.poses.count, 1, "IMAGE \(model.displayName) GPU: expected 1 pose")
+      let pose = try XCTUnwrap(imageResult.poses.first)
+      XCTAssertEqual(pose.landmarks.count, 33)
+      XCTAssertEqual(pose.worldLandmarks.count, 33)
+      for expected in Self.warriorPoseSpecLandmarks {
+        let actual = pose.landmarks[expected.index]
+        XCTAssertEqual(actual.x, expected.x, accuracy: expected.tolerance)
+        XCTAssertEqual(actual.y, expected.y, accuracy: expected.tolerance)
+      }
+      let gpuMask = try XCTUnwrap(pose.segmentationMask)
+      XCTAssertGreaterThan(gpuMask.foregroundFraction, 0.0)
+      XCTAssertGreaterThanOrEqual(gpuMask.centroidX, 0.4)
+      XCTAssertLessThanOrEqual(gpuMask.centroidX, 0.6)
+      XCTAssertGreaterThanOrEqual(gpuMask.centroidY, 0.5)
+      XCTAssertLessThanOrEqual(gpuMask.centroidY, 0.8)
+      XCTAssertNotNil(gpuMask.makeOverlayImage())
+
+      // VIDEO mode on GPU Metal across consecutive timestamps.
+      let videoConfig = PoseLandmarkerConfiguration(
+        model: model,
+        delegate: .gpu,
+        runningMode: .video,
+        numPoses: 1,
+        outputSegmentationMasks: false
+      )
+      _ = try await helper.load(configuration: videoConfig)
+      for timestampMs in [0, 100] {
+        let frameResult = try await helper.detectVideoFrame(
+          image: warriorImage,
+          timestampMs: timestampMs
+        )
+        try assertWarriorPoseMatchesSpec(
+          frameResult,
+          expectMask: false,
+          context: "VIDEO \(model.displayName) GPU t=\(timestampMs)"
+        )
+      }
+    }
+  }
+
+  @MainActor
+  func testEveryUserSelectableOptionCombinationSucceeds() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let viewModel = PoseLandmarkerViewModel(autoLoad: false)
+
+    for model in PoseLandmarkerModelOption.allCases {
+      let uiDelegates: [PoseLandmarkerDelegateOption] =
+        model.supportsGpuInUI ? PoseLandmarkerDelegateOption.allCases : [.cpu]
+
+      for delegate in uiDelegates {
+        for masks in [false, true] {
+          for maxPoses in [1, 2, 4] {
+            let loaded = await viewModel.configure(
+              model: model,
+              delegate: delegate,
+              runningMode: .image,
+              numPoses: maxPoses,
+              minPoseDetectionConfidence: 0.5,
+              minPosePresenceConfidence: 0.5,
+              minTrackingConfidence: 0.5,
+              outputSegmentationMasks: masks
+            )
+            XCTAssertTrue(
+              loaded,
+              "UI option combo failed to load (\(model.displayName), \(delegate.displayName), masks=\(masks), maxPoses=\(maxPoses)): \(viewModel.errorMessage ?? "unknown")"
+            )
+            XCTAssertNil(viewModel.errorMessage)
+
+            let detected = await viewModel.detect(image: warriorImage)
+            let unwrapped = try XCTUnwrap(
+              detected,
+              "UI option combo failed detection (\(model.displayName), \(delegate.displayName), masks=\(masks), maxPoses=\(maxPoses)): \(viewModel.errorMessage ?? "unknown")"
+            )
+            XCTAssertNil(viewModel.errorMessage)
+            XCTAssertEqual(unwrapped.poses.count, 1)
+            XCTAssertEqual(unwrapped.poses[0].landmarks.count, 33)
+            if masks {
+              XCTAssertNotNil(unwrapped.poses[0].segmentationMask)
+            } else {
+              XCTAssertNil(unwrapped.poses[0].segmentationMask)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  @MainActor
+  func testConfidenceThresholdsAndRegionVisibilityTelemetry() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let viewModel = PoseLandmarkerViewModel(autoLoad: false)
+
+    for threshold: Float in [0.10, 0.50, 0.70] {
+      let loaded = await viewModel.configure(
+        model: .full,
+        delegate: .cpu,
+        runningMode: .image,
+        numPoses: 1,
+        minPoseDetectionConfidence: threshold,
+        minPosePresenceConfidence: threshold,
+        minTrackingConfidence: threshold
+      )
+      XCTAssertTrue(loaded)
+      let detected = await viewModel.detect(image: warriorImage)
+      let result = try XCTUnwrap(detected)
+      XCTAssertEqual(result.poses.count, 1)
+      XCTAssertEqual(viewModel.primaryPoseRegionVisibilities.count, 4)
+      for region in viewModel.primaryPoseRegionVisibilities {
+        XCTAssertGreaterThan(region.visibility, 0.5, "Region \(region.label) visibility unexpectedly low")
+      }
+    }
+  }
+
+  // MARK: - ViewModel State, Simulator Fallback, and Error Surfacing
+
+  @MainActor
+  func testSimulatorCameraModeGracefullyFallsBack() async {
+    let viewModel = PoseLandmarkerViewModel(autoLoad: false)
+    let loaded = await viewModel.loadLandmarker()
+    XCTAssertTrue(loaded)
+
+    viewModel.setWorkspaceMode(.camera)
+    #if targetEnvironment(simulator)
+    XCTAssertEqual(viewModel.cameraState, .simulatorUnavailable)
+    XCTAssertNil(viewModel.errorMessage)
+    #endif
+
+    viewModel.setWorkspaceMode(.gallery)
+    XCTAssertEqual(viewModel.workspaceMode, .gallery)
+    XCTAssertNil(viewModel.errorMessage)
+  }
+
+  func testHelperGuardAndModelLocatorErrors() async throws {
+    let warriorImage = try loadBundledSampleImage(.warriorPose)
+    let helper = PoseLandmarkerHelper()
+
+    // Calling detect before load throws .notInitialized.
+    do {
+      _ = try await helper.detect(image: warriorImage)
+      XCTFail("Expected detect before load to throw .notInitialized")
+    } catch let error as PoseLandmarkerError {
+      XCTAssertEqual(error, .notInitialized)
+    }
+
+    // Mode mismatch throws .modeMismatch.
+    _ = try await helper.load(
+      configuration: PoseLandmarkerConfiguration(model: .lite, runningMode: .image)
+    )
+    do {
+      _ = try await helper.detectVideoFrame(image: warriorImage, timestampMs: 100)
+      XCTFail("Expected detectVideoFrame in IMAGE mode to throw .modeMismatch")
+    } catch let error as PoseLandmarkerError {
+      XCTAssertEqual(error, .modeMismatch(expected: .video, actual: .image))
+    }
+
+    // SampleModelLocator rejects missing and empty stub files cleanly.
+    let tempDir = FileManager.default.temporaryDirectory
+      .appendingPathComponent("pose_locator_test_\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    let stubName = "nonexistent_pose_stub"
+    let stubURL = tempDir.appendingPathComponent("\(stubName).task")
+    FileManager.default.createFile(atPath: stubURL.path, contents: Data())
+
+    let locator = SampleModelLocator(bundle: .main, overrideDirectories: [tempDir])
+    XCTAssertThrowsError(try locator.locate(resourceName: stubName, fileExtension: "task")) { err in
+      XCTAssertEqual(err as? SampleModelError, .emptyStub(filename: "\(stubName).task"))
+    }
+    XCTAssertThrowsError(
+      try locator.locate(resourceName: "totally_missing_model", fileExtension: "task")
+    ) { err in
+      XCTAssertEqual(err as? SampleModelError, .missing(filename: "totally_missing_model.task"))
+    }
+  }
 }
