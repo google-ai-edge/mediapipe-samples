@@ -7,334 +7,231 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		9CFA7462C7DACE0B8E5A47B9 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = C9DA41538E895B62583165A7 /* MediaPipeTasksVision */; };
-		BF2D8E652B830C7B0050C3B6 /* deeplab_v3.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BF2D8E642B830C7A0050C3B6 /* deeplab_v3.tflite */; };
-		BF6EBB4F2B1EB5BE00CD13FB /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB4E2B1EB5BE00CD13FB /* AppDelegate.swift */; };
-		BF6EBB512B1EB5BE00CD13FB /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB502B1EB5BE00CD13FB /* SceneDelegate.swift */; };
-		BF6EBB562B1EB5BE00CD13FB /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF6EBB542B1EB5BE00CD13FB /* Main.storyboard */; };
-		BF6EBB582B1EB5BF00CD13FB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF6EBB572B1EB5BF00CD13FB /* Assets.xcassets */; };
-		BF6EBB5B2B1EB5BF00CD13FB /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = BF6EBB592B1EB5BF00CD13FB /* LaunchScreen.storyboard */; };
-		BF6EBB662B1EB5BF00CD13FB /* ImageSegmenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB652B1EB5BF00CD13FB /* ImageSegmenterTests.swift */; };
-		BF6EBB702B1EB5BF00CD13FB /* ImageSegmenterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB6F2B1EB5BF00CD13FB /* ImageSegmenterUITests.swift */; };
-		BF6EBB722B1EB5BF00CD13FB /* ImageSegmenterUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB712B1EB5BF00CD13FB /* ImageSegmenterUITestsLaunchTests.swift */; };
-		BF6EBB912B1EB75B00CD13FB /* ImageSegmenterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB822B1EB75B00CD13FB /* ImageSegmenterService.swift */; };
-		BF6EBB922B1EB75B00CD13FB /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB832B1EB75B00CD13FB /* CameraFeedService.swift */; };
-		BF6EBB932B1EB75B00CD13FB /* MergeColorShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB842B1EB75B00CD13FB /* MergeColorShaders.metal */; };
-		BF6EBB952B1EB75B00CD13FB /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB882B1EB75B00CD13FB /* InferenceConfigurationManager.swift */; };
-		BF6EBB962B1EB75B00CD13FB /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB892B1EB75B00CD13FB /* DefaultConstants.swift */; };
-		BF6EBB972B1EB75B00CD13FB /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB8B2B1EB75B00CD13FB /* MediaLibraryViewController.swift */; };
-		BF6EBB982B1EB75B00CD13FB /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB8C2B1EB75B00CD13FB /* RootViewController.swift */; };
-		BF6EBB992B1EB75B00CD13FB /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB8D2B1EB75B00CD13FB /* BottomSheetViewController.swift */; };
-		BF6EBB9A2B1EB75B00CD13FB /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB8E2B1EB75B00CD13FB /* CameraViewController.swift */; };
-		BF6EBB9C2B200D9400CD13FB /* PreviewMetalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBB9B2B200D9400CD13FB /* PreviewMetalView.swift */; };
-		BF6EBBA22B20531800CD13FB /* SegmentedImageRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBBA12B20531800CD13FB /* SegmentedImageRenderer.swift */; };
-		BF6EBBA62B2070F000CD13FB /* RenderToMtlViewShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = BF6EBBA52B2070F000CD13FB /* RenderToMtlViewShaders.metal */; };
-		BF6EBBA82B20712600CD13FB /* selfie_segmenter.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BF6EBBA72B20712600CD13FB /* selfie_segmenter.tflite */; };
+		C0000001 /* ImageSegmenterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000001 /* ImageSegmenterApp.swift */; };
+		C0000002 /* ImageSegmenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000002 /* ImageSegmenterView.swift */; };
+		C0000003 /* ImageSegmenterViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000003 /* ImageSegmenterViewModel.swift */; };
+		C0000004 /* ImageSegmenterHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000004 /* ImageSegmenterHelper.swift */; };
+		C0000008 /* deeplab_v3.tflite in Resources */ = {isa = PBXBuildFile; fileRef = C1000008 /* deeplab_v3.tflite */; };
+		C0000009 /* selfie_multiclass_256x256.tflite in Resources */ = {isa = PBXBuildFile; fileRef = C1000009 /* selfie_multiclass_256x256.tflite */; };
+		C000000A /* hair_segmenter.tflite in Resources */ = {isa = PBXBuildFile; fileRef = C100000A /* hair_segmenter.tflite */; };
+		C000000B /* selfie_segmenter.tflite in Resources */ = {isa = PBXBuildFile; fileRef = C100000B /* selfie_segmenter.tflite */; };
+		C000000C /* selfie_segmenter_landscape.tflite in Resources */ = {isa = PBXBuildFile; fileRef = C100000C /* selfie_segmenter_landscape.tflite */; };
+		C000000D /* images in Resources */ = {isa = PBXBuildFile; fileRef = C100000D /* images */; };
+		C000000E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C100000E /* Assets.xcassets */; };
+		C000000F /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = C900000A /* MediaPipeTasksVision */; };
+		C0000010 /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = C900000B /* MediaPipeSampleUI */; };
+		C0000011 /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = C900000C /* MediaPipeSampleTesting */; };
+		C0000012 /* ImageSegmenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000010 /* ImageSegmenterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		BF6EBB622B1EB5BF00CD13FB /* PBXContainerItemProxy */ = {
+		C4100001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = BF6EBB432B1EB5BE00CD13FB /* Project object */;
+			containerPortal = C7000001 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = BF6EBB4A2B1EB5BE00CD13FB;
-			remoteInfo = ImageSegmenter;
-		};
-		BF6EBB6C2B1EB5BF00CD13FB /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = BF6EBB432B1EB5BE00CD13FB /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = BF6EBB4A2B1EB5BE00CD13FB;
+			remoteGlobalIDString = C4000001;
 			remoteInfo = ImageSegmenter;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		BF2D8E642B830C7A0050C3B6 /* deeplab_v3.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = deeplab_v3.tflite; sourceTree = "<group>"; };
-		BF6EBB4B2B1EB5BE00CD13FB /* ImageSegmenter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageSegmenter.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF6EBB4E2B1EB5BE00CD13FB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BF6EBB502B1EB5BE00CD13FB /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BF6EBB552B1EB5BE00CD13FB /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
-		BF6EBB572B1EB5BF00CD13FB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BF6EBB5A2B1EB5BF00CD13FB /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		BF6EBB5C2B1EB5BF00CD13FB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		BF6EBB612B1EB5BF00CD13FB /* ImageSegmenterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageSegmenterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF6EBB652B1EB5BF00CD13FB /* ImageSegmenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterTests.swift; sourceTree = "<group>"; };
-		BF6EBB6B2B1EB5BF00CD13FB /* ImageSegmenterUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageSegmenterUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF6EBB6F2B1EB5BF00CD13FB /* ImageSegmenterUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterUITests.swift; sourceTree = "<group>"; };
-		BF6EBB712B1EB5BF00CD13FB /* ImageSegmenterUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterUITestsLaunchTests.swift; sourceTree = "<group>"; };
-		BF6EBB822B1EB75B00CD13FB /* ImageSegmenterService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImageSegmenterService.swift; sourceTree = "<group>"; };
-		BF6EBB832B1EB75B00CD13FB /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BF6EBB842B1EB75B00CD13FB /* MergeColorShaders.metal */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.metal; path = MergeColorShaders.metal; sourceTree = "<group>"; };
-		BF6EBB882B1EB75B00CD13FB /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BF6EBB892B1EB75B00CD13FB /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BF6EBB8B2B1EB75B00CD13FB /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BF6EBB8C2B1EB75B00CD13FB /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BF6EBB8D2B1EB75B00CD13FB /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BF6EBB8E2B1EB75B00CD13FB /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BF6EBB9B2B200D9400CD13FB /* PreviewMetalView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PreviewMetalView.swift; sourceTree = "<group>"; };
-		BF6EBBA12B20531800CD13FB /* SegmentedImageRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentedImageRenderer.swift; sourceTree = "<group>"; };
-		BF6EBBA52B2070F000CD13FB /* RenderToMtlViewShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = RenderToMtlViewShaders.metal; sourceTree = "<group>"; };
-		BF6EBBA72B20712600CD13FB /* selfie_segmenter.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = selfie_segmenter.tflite; sourceTree = "<group>"; };
+		C1000001 /* ImageSegmenterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterApp.swift; sourceTree = "<group>"; };
+		C1000002 /* ImageSegmenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterView.swift; sourceTree = "<group>"; };
+		C1000003 /* ImageSegmenterViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterViewModel.swift; sourceTree = "<group>"; };
+		C1000004 /* ImageSegmenterHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterHelper.swift; sourceTree = "<group>"; };
+		C1000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C1000006 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = download_models.sh; path = RunScripts/download_models.sh; sourceTree = "<group>"; };
+		C1000007 /* ImageSegmenter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageSegmenter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1000008 /* deeplab_v3.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = deeplab_v3.tflite; sourceTree = "<group>"; };
+		C1000009 /* selfie_multiclass_256x256.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = selfie_multiclass_256x256.tflite; sourceTree = "<group>"; };
+		C100000A /* hair_segmenter.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = hair_segmenter.tflite; sourceTree = "<group>"; };
+		C100000B /* selfie_segmenter.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = selfie_segmenter.tflite; sourceTree = "<group>"; };
+		C100000C /* selfie_segmenter_landscape.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = selfie_segmenter_landscape.tflite; sourceTree = "<group>"; };
+		C100000D /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
+		C100000E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C100000F /* ImageSegmenterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageSegmenterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1000010 /* ImageSegmenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageSegmenterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		BF6EBB482B1EB5BE00CD13FB /* Frameworks */ = {
+		C2000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9CFA7462C7DACE0B8E5A47B9 /* MediaPipeTasksVision in Frameworks */,
+				C000000F /* MediaPipeTasksVision in Frameworks */,
+				C0000010 /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF6EBB5E2B1EB5BF00CD13FB /* Frameworks */ = {
+		C2000002 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BF6EBB682B1EB5BF00CD13FB /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+				C0000011 /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		BF6EBB422B1EB5BE00CD13FB = {
+		C3000001 = {
 			isa = PBXGroup;
 			children = (
-				BF6EBB4D2B1EB5BE00CD13FB /* ImageSegmenter */,
-				BF6EBB642B1EB5BF00CD13FB /* ImageSegmenterTests */,
-				BF6EBB6E2B1EB5BF00CD13FB /* ImageSegmenterUITests */,
-				BF6EBB4C2B1EB5BE00CD13FB /* Products */,
+				C3000002 /* ImageSegmenter */,
+				C3000005 /* ImageSegmenterTests */,
+				C3000003 /* RunScripts */,
+				C3000004 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		BF6EBB4C2B1EB5BE00CD13FB /* Products */ = {
+		C3000002 /* ImageSegmenter */ = {
 			isa = PBXGroup;
 			children = (
-				BF6EBB4B2B1EB5BE00CD13FB /* ImageSegmenter.app */,
-				BF6EBB612B1EB5BF00CD13FB /* ImageSegmenterTests.xctest */,
-				BF6EBB6B2B1EB5BF00CD13FB /* ImageSegmenterUITests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		BF6EBB4D2B1EB5BE00CD13FB /* ImageSegmenter */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB872B1EB75B00CD13FB /* Configurations */,
-				BF6EBB812B1EB75B00CD13FB /* Services */,
-				BF6EBB852B1EB75B00CD13FB /* Units */,
-				BF6EBB8A2B1EB75B00CD13FB /* ViewContoller */,
-				BF6EBB7E2B1EB75B00CD13FB /* Views */,
-				BF6EBB4E2B1EB5BE00CD13FB /* AppDelegate.swift */,
-				BF6EBB502B1EB5BE00CD13FB /* SceneDelegate.swift */,
-				BF6EBB542B1EB5BE00CD13FB /* Main.storyboard */,
-				BF6EBBA72B20712600CD13FB /* selfie_segmenter.tflite */,
-				BF2D8E642B830C7A0050C3B6 /* deeplab_v3.tflite */,
-				BF6EBB572B1EB5BF00CD13FB /* Assets.xcassets */,
-				BF6EBB592B1EB5BF00CD13FB /* LaunchScreen.storyboard */,
-				BF6EBB5C2B1EB5BF00CD13FB /* Info.plist */,
+				C1000001 /* ImageSegmenterApp.swift */,
+				C1000002 /* ImageSegmenterView.swift */,
+				C1000003 /* ImageSegmenterViewModel.swift */,
+				C1000004 /* ImageSegmenterHelper.swift */,
+				C100000E /* Assets.xcassets */,
+				C1000005 /* Info.plist */,
+				C100000D /* images */,
+				C1000008 /* deeplab_v3.tflite */,
+				C1000009 /* selfie_multiclass_256x256.tflite */,
+				C100000A /* hair_segmenter.tflite */,
+				C100000B /* selfie_segmenter.tflite */,
+				C100000C /* selfie_segmenter_landscape.tflite */,
 			);
 			path = ImageSegmenter;
 			sourceTree = "<group>";
 		};
-		BF6EBB642B1EB5BF00CD13FB /* ImageSegmenterTests */ = {
+		C3000003 /* RunScripts */ = {
 			isa = PBXGroup;
 			children = (
-				BF6EBB652B1EB5BF00CD13FB /* ImageSegmenterTests.swift */,
+				C1000006 /* download_models.sh */,
+			);
+			name = RunScripts;
+			sourceTree = "<group>";
+		};
+		C3000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C1000007 /* ImageSegmenter.app */,
+				C100000F /* ImageSegmenterTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C3000005 /* ImageSegmenterTests */ = {
+			isa = PBXGroup;
+			children = (
+				C1000010 /* ImageSegmenterTests.swift */,
 			);
 			path = ImageSegmenterTests;
-			sourceTree = "<group>";
-		};
-		BF6EBB6E2B1EB5BF00CD13FB /* ImageSegmenterUITests */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB6F2B1EB5BF00CD13FB /* ImageSegmenterUITests.swift */,
-				BF6EBB712B1EB5BF00CD13FB /* ImageSegmenterUITestsLaunchTests.swift */,
-			);
-			path = ImageSegmenterUITests;
-			sourceTree = "<group>";
-		};
-		BF6EBB7E2B1EB75B00CD13FB /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB9B2B200D9400CD13FB /* PreviewMetalView.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		BF6EBB812B1EB75B00CD13FB /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB822B1EB75B00CD13FB /* ImageSegmenterService.swift */,
-				BF6EBB832B1EB75B00CD13FB /* CameraFeedService.swift */,
-				BF6EBBA12B20531800CD13FB /* SegmentedImageRenderer.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BF6EBB852B1EB75B00CD13FB /* Units */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB842B1EB75B00CD13FB /* MergeColorShaders.metal */,
-				BF6EBBA52B2070F000CD13FB /* RenderToMtlViewShaders.metal */,
-			);
-			path = Units;
-			sourceTree = "<group>";
-		};
-		BF6EBB872B1EB75B00CD13FB /* Configurations */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB882B1EB75B00CD13FB /* InferenceConfigurationManager.swift */,
-				BF6EBB892B1EB75B00CD13FB /* DefaultConstants.swift */,
-			);
-			path = Configurations;
-			sourceTree = "<group>";
-		};
-		BF6EBB8A2B1EB75B00CD13FB /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BF6EBB8B2B1EB75B00CD13FB /* MediaLibraryViewController.swift */,
-				BF6EBB8C2B1EB75B00CD13FB /* RootViewController.swift */,
-				BF6EBB8D2B1EB75B00CD13FB /* BottomSheetViewController.swift */,
-				BF6EBB8E2B1EB75B00CD13FB /* CameraViewController.swift */,
-			);
-			path = ViewContoller;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		BF6EBB4A2B1EB5BE00CD13FB /* ImageSegmenter */ = {
+		C4000001 /* ImageSegmenter */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BF6EBB752B1EB5BF00CD13FB /* Build configuration list for PBXNativeTarget "ImageSegmenter" */;
+			buildConfigurationList = C5000001 /* Build configuration list for PBXNativeTarget "ImageSegmenter" */;
 			buildPhases = (
-				BF6EBBAB2B20749E00CD13FB /* Download model */,
-				BF6EBB472B1EB5BE00CD13FB /* Sources */,
-				BF6EBB482B1EB5BE00CD13FB /* Frameworks */,
-				BF6EBB492B1EB5BE00CD13FB /* Resources */,
+				C6000001 /* Download Models */,
+				C6000002 /* Sources */,
+				C2000001 /* Frameworks */,
+				C6000003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = ImageSegmenter;
-			productName = ImageSegmenter;
 			packageProductDependencies = (
-				C9DA41538E895B62583165A7 /* MediaPipeTasksVision */,
+				C900000A /* MediaPipeTasksVision */,
+				C900000B /* MediaPipeSampleUI */,
 			);
-			productReference = BF6EBB4B2B1EB5BE00CD13FB /* ImageSegmenter.app */;
+			productName = ImageSegmenter;
+			productReference = C1000007 /* ImageSegmenter.app */;
 			productType = "com.apple.product-type.application";
 		};
-		BF6EBB602B1EB5BF00CD13FB /* ImageSegmenterTests */ = {
+		C4000002 /* ImageSegmenterTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BF6EBB782B1EB5BF00CD13FB /* Build configuration list for PBXNativeTarget "ImageSegmenterTests" */;
+			buildConfigurationList = C5000003 /* Build configuration list for PBXNativeTarget "ImageSegmenterTests" */;
 			buildPhases = (
-				BF6EBB5D2B1EB5BF00CD13FB /* Sources */,
-				BF6EBB5E2B1EB5BF00CD13FB /* Frameworks */,
-				BF6EBB5F2B1EB5BF00CD13FB /* Resources */,
+				C6000004 /* Sources */,
+				C2000002 /* Frameworks */,
+				C6000005 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				BF6EBB632B1EB5BF00CD13FB /* PBXTargetDependency */,
+				C4200001 /* PBXTargetDependency */,
 			);
 			name = ImageSegmenterTests;
+			packageProductDependencies = (
+				C900000C /* MediaPipeSampleTesting */,
+			);
 			productName = ImageSegmenterTests;
-			productReference = BF6EBB612B1EB5BF00CD13FB /* ImageSegmenterTests.xctest */;
+			productReference = C100000F /* ImageSegmenterTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		BF6EBB6A2B1EB5BF00CD13FB /* ImageSegmenterUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = BF6EBB7B2B1EB5BF00CD13FB /* Build configuration list for PBXNativeTarget "ImageSegmenterUITests" */;
-			buildPhases = (
-				BF6EBB672B1EB5BF00CD13FB /* Sources */,
-				BF6EBB682B1EB5BF00CD13FB /* Frameworks */,
-				BF6EBB692B1EB5BF00CD13FB /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				BF6EBB6D2B1EB5BF00CD13FB /* PBXTargetDependency */,
-			);
-			name = ImageSegmenterUITests;
-			productName = ImageSegmenterUITests;
-			productReference = BF6EBB6B2B1EB5BF00CD13FB /* ImageSegmenterUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		BF6EBB432B1EB5BE00CD13FB /* Project object */ = {
+		C7000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1500;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					BF6EBB4A2B1EB5BE00CD13FB = {
-						CreatedOnToolsVersion = 15.0;
+					C4000001 = {
+						CreatedOnToolsVersion = 16.0;
 					};
-					BF6EBB602B1EB5BF00CD13FB = {
-						CreatedOnToolsVersion = 15.0;
-						TestTargetID = BF6EBB4A2B1EB5BE00CD13FB;
-					};
-					BF6EBB6A2B1EB5BF00CD13FB = {
-						CreatedOnToolsVersion = 15.0;
-						TestTargetID = BF6EBB4A2B1EB5BE00CD13FB;
+					C4000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = C4000001;
 					};
 				};
 			};
-			buildConfigurationList = BF6EBB462B1EB5BE00CD13FB /* Build configuration list for PBXProject "ImageSegmenter" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = C5000002 /* Build configuration list for PBXProject "ImageSegmenter" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = BF6EBB422B1EB5BE00CD13FB;
+			mainGroup = C3000001;
 			packageReferences = (
-				F8E6FDABE848CB37C801E012 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				C8000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
-			productRefGroup = BF6EBB4C2B1EB5BE00CD13FB /* Products */;
+			productRefGroup = C3000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				BF6EBB4A2B1EB5BE00CD13FB /* ImageSegmenter */,
-				BF6EBB602B1EB5BF00CD13FB /* ImageSegmenterTests */,
-				BF6EBB6A2B1EB5BF00CD13FB /* ImageSegmenterUITests */,
+				C4000001 /* ImageSegmenter */,
+				C4000002 /* ImageSegmenterTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		BF6EBB492B1EB5BE00CD13FB /* Resources */ = {
+		C6000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF6EBB5B2B1EB5BF00CD13FB /* LaunchScreen.storyboard in Resources */,
-				BF6EBB582B1EB5BF00CD13FB /* Assets.xcassets in Resources */,
-				BF2D8E652B830C7B0050C3B6 /* deeplab_v3.tflite in Resources */,
-				BF6EBBA82B20712600CD13FB /* selfie_segmenter.tflite in Resources */,
-				BF6EBB562B1EB5BE00CD13FB /* Main.storyboard in Resources */,
+				C000000D /* images in Resources */,
+				C000000E /* Assets.xcassets in Resources */,
+				C0000008 /* deeplab_v3.tflite in Resources */,
+				C0000009 /* selfie_multiclass_256x256.tflite in Resources */,
+				C000000A /* hair_segmenter.tflite in Resources */,
+				C000000B /* selfie_segmenter.tflite in Resources */,
+				C000000C /* selfie_segmenter_landscape.tflite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF6EBB5F2B1EB5BF00CD13FB /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BF6EBB692B1EB5BF00CD13FB /* Resources */ = {
+		C6000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -344,8 +241,9 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		BF6EBBAB2B20749E00CD13FB /* Download model */ = {
+		C6000001 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -353,7 +251,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download model";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -365,84 +263,40 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		BF6EBB472B1EB5BE00CD13FB /* Sources */ = {
+		C6000002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF6EBB982B1EB75B00CD13FB /* RootViewController.swift in Sources */,
-				BF6EBBA62B2070F000CD13FB /* RenderToMtlViewShaders.metal in Sources */,
-				BF6EBBA22B20531800CD13FB /* SegmentedImageRenderer.swift in Sources */,
-				BF6EBB912B1EB75B00CD13FB /* ImageSegmenterService.swift in Sources */,
-				BF6EBB4F2B1EB5BE00CD13FB /* AppDelegate.swift in Sources */,
-				BF6EBB922B1EB75B00CD13FB /* CameraFeedService.swift in Sources */,
-				BF6EBB952B1EB75B00CD13FB /* InferenceConfigurationManager.swift in Sources */,
-				BF6EBB972B1EB75B00CD13FB /* MediaLibraryViewController.swift in Sources */,
-				BF6EBB962B1EB75B00CD13FB /* DefaultConstants.swift in Sources */,
-				BF6EBB9C2B200D9400CD13FB /* PreviewMetalView.swift in Sources */,
-				BF6EBB512B1EB5BE00CD13FB /* SceneDelegate.swift in Sources */,
-				BF6EBB9A2B1EB75B00CD13FB /* CameraViewController.swift in Sources */,
-				BF6EBB932B1EB75B00CD13FB /* MergeColorShaders.metal in Sources */,
-				BF6EBB992B1EB75B00CD13FB /* BottomSheetViewController.swift in Sources */,
+				C0000001 /* ImageSegmenterApp.swift in Sources */,
+				C0000002 /* ImageSegmenterView.swift in Sources */,
+				C0000003 /* ImageSegmenterViewModel.swift in Sources */,
+				C0000004 /* ImageSegmenterHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF6EBB5D2B1EB5BF00CD13FB /* Sources */ = {
+		C6000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF6EBB662B1EB5BF00CD13FB /* ImageSegmenterTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BF6EBB672B1EB5BF00CD13FB /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				BF6EBB702B1EB5BF00CD13FB /* ImageSegmenterUITests.swift in Sources */,
-				BF6EBB722B1EB5BF00CD13FB /* ImageSegmenterUITestsLaunchTests.swift in Sources */,
+				C0000012 /* ImageSegmenterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		BF6EBB632B1EB5BF00CD13FB /* PBXTargetDependency */ = {
+		C4200001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = BF6EBB4A2B1EB5BE00CD13FB /* ImageSegmenter */;
-			targetProxy = BF6EBB622B1EB5BF00CD13FB /* PBXContainerItemProxy */;
-		};
-		BF6EBB6D2B1EB5BF00CD13FB /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = BF6EBB4A2B1EB5BE00CD13FB /* ImageSegmenter */;
-			targetProxy = BF6EBB6C2B1EB5BF00CD13FB /* PBXContainerItemProxy */;
+			target = C4000001 /* ImageSegmenter */;
+			targetProxy = C4100001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
-/* Begin PBXVariantGroup section */
-		BF6EBB542B1EB5BE00CD13FB /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF6EBB552B1EB5BE00CD13FB /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BF6EBB592B1EB5BF00CD13FB /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF6EBB5A2B1EB5BF00CD13FB /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
-
 /* Begin XCBuildConfiguration section */
-		BF6EBB732B1EB5BF00CD13FB /* Debug */ = {
+		C8000101 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -475,7 +329,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -490,22 +344,20 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		BF6EBB742B1EB5BF00CD13FB /* Release */ = {
+		C8000102 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -538,7 +390,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -547,205 +399,155 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		BF6EBB762B1EB5BF00CD13FB /* Debug */ = {
+		C8000103 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
-				ENABLE_APP_SANDBOX = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageSegmenter/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "AVCamFilter uses the camera to take photos and video.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AVCamFilter saves captured photos and videos to your photo library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter.ImageSegmenter;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		BF6EBB772B1EB5BF00CD13FB /* Release */ = {
+		C8000104 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
-				ENABLE_APP_SANDBOX = NO;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageSegmenter/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "AVCamFilter uses the camera to take photos and video.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AVCamFilter saves captured photos and videos to your photo library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter.ImageSegmenter;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		BF6EBB792B1EB5BF00CD13FB /* Debug */ = {
+		C8000105 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = H83UK2M7VU;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter.ImageSegmenterTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenterTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ImageSegmenter.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ImageSegmenter";
 			};
 			name = Debug;
 		};
-		BF6EBB7A2B1EB5BF00CD13FB /* Release */ = {
+		C8000106 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = H83UK2M7VU;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter.ImageSegmenterTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenterTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ImageSegmenter.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ImageSegmenter";
-			};
-			name = Release;
-		};
-		BF6EBB7C2B1EB5BF00CD13FB /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = H83UK2M7VU;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter.ImageSegmenterUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = ImageSegmenter;
-			};
-			name = Debug;
-		};
-		BF6EBB7D2B1EB5BF00CD13FB /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = H83UK2M7VU;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imagesegmenter.ImageSegmenterUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = ImageSegmenter;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		BF6EBB462B1EB5BE00CD13FB /* Build configuration list for PBXProject "ImageSegmenter" */ = {
+		C5000001 /* Build configuration list for PBXNativeTarget "ImageSegmenter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF6EBB732B1EB5BF00CD13FB /* Debug */,
-				BF6EBB742B1EB5BF00CD13FB /* Release */,
+				C8000103 /* Debug */,
+				C8000104 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BF6EBB752B1EB5BF00CD13FB /* Build configuration list for PBXNativeTarget "ImageSegmenter" */ = {
+		C5000002 /* Build configuration list for PBXProject "ImageSegmenter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF6EBB762B1EB5BF00CD13FB /* Debug */,
-				BF6EBB772B1EB5BF00CD13FB /* Release */,
+				C8000101 /* Debug */,
+				C8000102 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BF6EBB782B1EB5BF00CD13FB /* Build configuration list for PBXNativeTarget "ImageSegmenterTests" */ = {
+		C5000003 /* Build configuration list for PBXNativeTarget "ImageSegmenterTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF6EBB792B1EB5BF00CD13FB /* Debug */,
-				BF6EBB7A2B1EB5BF00CD13FB /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		BF6EBB7B2B1EB5BF00CD13FB /* Build configuration list for PBXNativeTarget "ImageSegmenterUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				BF6EBB7C2B1EB5BF00CD13FB /* Debug */,
-				BF6EBB7D2B1EB5BF00CD13FB /* Release */,
+				C8000105 /* Debug */,
+				C8000106 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		F8E6FDABE848CB37C801E012 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+		C8000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
 			requirement = {
@@ -756,12 +558,22 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C9DA41538E895B62583165A7 /* MediaPipeTasksVision */ = {
+		C900000A /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = F8E6FDABE848CB37C801E012 /* XCRemoteSwiftPackageReference "mediapipe" */;
+			package = C8000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		C900000B /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		C900000C /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = BF6EBB432B1EB5BE00CD13FB /* Project object */;
+	rootObject = C7000001 /* Project object */;
 }

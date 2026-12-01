@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1500"
+   LastUpgradeVersion = "1600"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "BF6EBB4A2B1EB5BE00CD13FB"
+               BlueprintIdentifier = "C4000001"
                BuildableName = "ImageSegmenter.app"
                BlueprintName = "ImageSegmenter"
                ReferencedContainer = "container:ImageSegmenter.xcodeproj">
@@ -26,28 +26,15 @@
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
-      shouldUseLaunchSchemeArgsEnv = "YES"
-      shouldAutocreateTestPlan = "YES">
+      shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
          <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
+            skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "BF6EBB602B1EB5BF00CD13FB"
+               BlueprintIdentifier = "C4000002"
                BuildableName = "ImageSegmenterTests.xctest"
                BlueprintName = "ImageSegmenterTests"
-               ReferencedContainer = "container:ImageSegmenter.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "BF6EBB6A2B1EB5BF00CD13FB"
-               BuildableName = "ImageSegmenterUITests.xctest"
-               BlueprintName = "ImageSegmenterUITests"
                ReferencedContainer = "container:ImageSegmenter.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -67,7 +54,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "BF6EBB4A2B1EB5BE00CD13FB"
+            BlueprintIdentifier = "C4000001"
             BuildableName = "ImageSegmenter.app"
             BlueprintName = "ImageSegmenter"
             ReferencedContainer = "container:ImageSegmenter.xcodeproj">
@@ -84,7 +71,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "BF6EBB4A2B1EB5BE00CD13FB"
+            BlueprintIdentifier = "C4000001"
             BuildableName = "ImageSegmenter.app"
             BlueprintName = "ImageSegmenter"
             ReferencedContainer = "container:ImageSegmenter.xcodeproj">
