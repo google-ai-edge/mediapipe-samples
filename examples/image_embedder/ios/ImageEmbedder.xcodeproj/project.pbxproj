@@ -7,321 +7,284 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0E0B32050D8455F6178DEC12 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 6E7690B323C6A1BCAE64A9E8 /* MediaPipeTasksVision */; };
-		BF7F3D7A2BC77AB100219CCC /* cup.png in Resources */ = {isa = PBXBuildFile; fileRef = BF7F3D792BC77AB100219CCC /* cup.png */; };
-		BF931EB32BBCF3AD00844805 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EB22BBCF3AD00844805 /* AppDelegate.swift */; };
-		BF931EB52BBCF3AD00844805 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EB42BBCF3AD00844805 /* SceneDelegate.swift */; };
-		BF931EBA2BBCF3AD00844805 /* Base in Resources */ = {isa = PBXBuildFile; fileRef = BF931EB92BBCF3AD00844805 /* Base */; };
-		BF931EBC2BBCF3B400844805 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BF931EBB2BBCF3B400844805 /* Assets.xcassets */; };
-		BF931EBF2BBCF3B400844805 /* Base in Resources */ = {isa = PBXBuildFile; fileRef = BF931EBE2BBCF3B400844805 /* Base */; };
-		BF931ECA2BBCF3B400844805 /* ImageEmbedderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EC92BBCF3B400844805 /* ImageEmbedderTests.swift */; };
-		BF931EED2BBCF70000844805 /* CameraFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EE22BBCF6FF00844805 /* CameraFeedService.swift */; };
-		BF931EEE2BBCF70000844805 /* ImageEmbedderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EE32BBCF6FF00844805 /* ImageEmbedderService.swift */; };
-		BF931EEF2BBCF70000844805 /* BottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EE52BBCF70000844805 /* BottomSheetViewController.swift */; };
-		BF931EF02BBCF70000844805 /* CameraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EE62BBCF70000844805 /* CameraViewController.swift */; };
-		BF931EF12BBCF70000844805 /* MediaLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EE72BBCF70000844805 /* MediaLibraryViewController.swift */; };
-		BF931EF22BBCF70000844805 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EE82BBCF70000844805 /* RootViewController.swift */; };
-		BF931EF32BBCF70000844805 /* DefaultConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EEA2BBCF70000844805 /* DefaultConstants.swift */; };
-		BF931EF42BBCF70000844805 /* InferenceConfigurationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF931EEB2BBCF70000844805 /* InferenceConfigurationManager.swift */; };
-		BF931EF72BBCFE1500844805 /* mobilenet_v3_large.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BF931EF52BBCFE1400844805 /* mobilenet_v3_large.tflite */; };
-		BF931EF82BBCFE1500844805 /* mobilenet_v3_small.tflite in Resources */ = {isa = PBXBuildFile; fileRef = BF931EF62BBCFE1500844805 /* mobilenet_v3_small.tflite */; };
+		B0000001 /* ImageEmbedderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001 /* ImageEmbedderApp.swift */; };
+		B0000002 /* ImageEmbedderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000002 /* ImageEmbedderView.swift */; };
+		B0000003 /* ImageEmbedderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000003 /* ImageEmbedderViewModel.swift */; };
+		B0000004 /* ImageEmbedderHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000004 /* ImageEmbedderHelper.swift */; };
+		B0000008 /* mobilenet_v3_small.tflite in Resources */ = {isa = PBXBuildFile; fileRef = B1000008 /* mobilenet_v3_small.tflite */; };
+		B0000009 /* mobilenet_v3_large.tflite in Resources */ = {isa = PBXBuildFile; fileRef = B1000009 /* mobilenet_v3_large.tflite */; };
+		B000000A /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = B900000A /* MediaPipeTasksVision */; };
+		B000000B /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = B900000B /* MediaPipeSampleUI */; };
+		B000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B100000C /* Assets.xcassets */; };
+		B000000D /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = B900000C /* MediaPipeSampleTesting */; };
+		B000000E /* ImageEmbedderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000E /* ImageEmbedderTests.swift */; };
+		B000000F /* images in Resources */ = {isa = PBXBuildFile; fileRef = B100000F /* images */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		BF931EC62BBCF3B400844805 /* PBXContainerItemProxy */ = {
+		B4100001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = BF931EA72BBCF3AD00844805 /* Project object */;
+			containerPortal = B7000001 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = BF931EAE2BBCF3AD00844805;
+			remoteGlobalIDString = B4000001;
 			remoteInfo = ImageEmbedder;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		BF7F3D792BC77AB100219CCC /* cup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = cup.png; path = ImageEmbedder/cup.png; sourceTree = SOURCE_ROOT; };
-		BF931EAF2BBCF3AD00844805 /* ImageEmbedder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageEmbedder.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF931EB22BBCF3AD00844805 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		BF931EB42BBCF3AD00844805 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		BF931EB92BBCF3AD00844805 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
-		BF931EBB2BBCF3B400844805 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BF931EBE2BBCF3B400844805 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		BF931EC02BBCF3B400844805 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		BF931EC52BBCF3B400844805 /* ImageEmbedderTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageEmbedderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		BF931EC92BBCF3B400844805 /* ImageEmbedderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEmbedderTests.swift; sourceTree = "<group>"; };
-		BF931EE22BBCF6FF00844805 /* CameraFeedService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraFeedService.swift; sourceTree = "<group>"; };
-		BF931EE32BBCF6FF00844805 /* ImageEmbedderService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImageEmbedderService.swift; sourceTree = "<group>"; };
-		BF931EE52BBCF70000844805 /* BottomSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BottomSheetViewController.swift; sourceTree = "<group>"; };
-		BF931EE62BBCF70000844805 /* CameraViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraViewController.swift; sourceTree = "<group>"; };
-		BF931EE72BBCF70000844805 /* MediaLibraryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaLibraryViewController.swift; sourceTree = "<group>"; };
-		BF931EE82BBCF70000844805 /* RootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
-		BF931EEA2BBCF70000844805 /* DefaultConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultConstants.swift; sourceTree = "<group>"; };
-		BF931EEB2BBCF70000844805 /* InferenceConfigurationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InferenceConfigurationManager.swift; sourceTree = "<group>"; };
-		BF931EF52BBCFE1400844805 /* mobilenet_v3_large.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = mobilenet_v3_large.tflite; sourceTree = "<group>"; };
-		BF931EF62BBCFE1500844805 /* mobilenet_v3_small.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = mobilenet_v3_small.tflite; sourceTree = "<group>"; };
+		B1000001 /* ImageEmbedderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEmbedderApp.swift; sourceTree = "<group>"; };
+		B1000002 /* ImageEmbedderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEmbedderView.swift; sourceTree = "<group>"; };
+		B1000003 /* ImageEmbedderViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEmbedderViewModel.swift; sourceTree = "<group>"; };
+		B1000004 /* ImageEmbedderHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEmbedderHelper.swift; sourceTree = "<group>"; };
+		B1000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1000006 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = download_models.sh; path = RunScripts/download_models.sh; sourceTree = "<group>"; };
+		B1000007 /* ImageEmbedder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageEmbedder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000008 /* mobilenet_v3_small.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = mobilenet_v3_small.tflite; sourceTree = "<group>"; };
+		B1000009 /* mobilenet_v3_large.tflite */ = {isa = PBXFileReference; lastKnownFileType = file; path = mobilenet_v3_large.tflite; sourceTree = "<group>"; };
+		B100000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B100000D /* ImageEmbedderTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageEmbedderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B100000E /* ImageEmbedderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEmbedderTests.swift; sourceTree = "<group>"; };
+		B100000F /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		BF931EAC2BBCF3AD00844805 /* Frameworks */ = {
+		B2000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0E0B32050D8455F6178DEC12 /* MediaPipeTasksVision in Frameworks */,
+				B000000A /* MediaPipeTasksVision in Frameworks */,
+				B000000B /* MediaPipeSampleUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF931EC22BBCF3B400844805 /* Frameworks */ = {
+		B2000002 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B000000D /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		BF931EA62BBCF3AD00844805 = {
+		B3000001 = {
 			isa = PBXGroup;
 			children = (
-				BF931EB12BBCF3AD00844805 /* ImageEmbedder */,
-				BF931EC82BBCF3B400844805 /* ImageEmbedderTests */,
-				BF931EB02BBCF3AD00844805 /* Products */,
+				B3000002 /* ImageEmbedder */,
+				B3000005 /* ImageEmbedderTests */,
+				B3000003 /* RunScripts */,
+				B3000004 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		BF931EB02BBCF3AD00844805 /* Products */ = {
+		B3000002 /* ImageEmbedder */ = {
 			isa = PBXGroup;
 			children = (
-				BF931EAF2BBCF3AD00844805 /* ImageEmbedder.app */,
-				BF931EC52BBCF3B400844805 /* ImageEmbedderTests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		BF931EB12BBCF3AD00844805 /* ImageEmbedder */ = {
-			isa = PBXGroup;
-			children = (
-				BF931EEC2BBCF70000844805 /* Configs */,
-				BF931EE42BBCF6FF00844805 /* Services */,
-				BF931EE92BBCF70000844805 /* ViewContoller */,
-				BF931EB22BBCF3AD00844805 /* AppDelegate.swift */,
-				BF931EB42BBCF3AD00844805 /* SceneDelegate.swift */,
-				BF931EB82BBCF3AD00844805 /* Main.storyboard */,
-				BF931EBB2BBCF3B400844805 /* Assets.xcassets */,
-				BF931EBD2BBCF3B400844805 /* LaunchScreen.storyboard */,
-				BF931EC02BBCF3B400844805 /* Info.plist */,
-				BF931EF52BBCFE1400844805 /* mobilenet_v3_large.tflite */,
-				BF931EF62BBCFE1500844805 /* mobilenet_v3_small.tflite */,
+				B1000001 /* ImageEmbedderApp.swift */,
+				B1000002 /* ImageEmbedderView.swift */,
+				B1000003 /* ImageEmbedderViewModel.swift */,
+				B1000004 /* ImageEmbedderHelper.swift */,
+				B100000C /* Assets.xcassets */,
+				B1000005 /* Info.plist */,
+				B100000F /* images */,
+				B1000008 /* mobilenet_v3_small.tflite */,
+				B1000009 /* mobilenet_v3_large.tflite */,
 			);
 			path = ImageEmbedder;
 			sourceTree = "<group>";
 		};
-		BF931EC82BBCF3B400844805 /* ImageEmbedderTests */ = {
+		B3000003 /* RunScripts */ = {
 			isa = PBXGroup;
 			children = (
-				BF931EC92BBCF3B400844805 /* ImageEmbedderTests.swift */,
-				BF7F3D792BC77AB100219CCC /* cup.png */,
+				B1000006 /* download_models.sh */,
+			);
+			name = RunScripts;
+			sourceTree = "<group>";
+		};
+		B3000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B1000007 /* ImageEmbedder.app */,
+				B100000D /* ImageEmbedderTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B3000005 /* ImageEmbedderTests */ = {
+			isa = PBXGroup;
+			children = (
+				B100000E /* ImageEmbedderTests.swift */,
 			);
 			path = ImageEmbedderTests;
-			sourceTree = "<group>";
-		};
-		BF931EE42BBCF6FF00844805 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BF931EE22BBCF6FF00844805 /* CameraFeedService.swift */,
-				BF931EE32BBCF6FF00844805 /* ImageEmbedderService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		BF931EE92BBCF70000844805 /* ViewContoller */ = {
-			isa = PBXGroup;
-			children = (
-				BF931EE52BBCF70000844805 /* BottomSheetViewController.swift */,
-				BF931EE62BBCF70000844805 /* CameraViewController.swift */,
-				BF931EE72BBCF70000844805 /* MediaLibraryViewController.swift */,
-				BF931EE82BBCF70000844805 /* RootViewController.swift */,
-			);
-			path = ViewContoller;
-			sourceTree = "<group>";
-		};
-		BF931EEC2BBCF70000844805 /* Configs */ = {
-			isa = PBXGroup;
-			children = (
-				BF931EEA2BBCF70000844805 /* DefaultConstants.swift */,
-				BF931EEB2BBCF70000844805 /* InferenceConfigurationManager.swift */,
-			);
-			path = Configs;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		BF931EAE2BBCF3AD00844805 /* ImageEmbedder */ = {
+		B4000001 /* ImageEmbedder */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BF931ED92BBCF3B400844805 /* Build configuration list for PBXNativeTarget "ImageEmbedder" */;
+			buildConfigurationList = B5000001 /* Build configuration list for PBXNativeTarget "ImageEmbedder" */;
 			buildPhases = (
-				BF931EAB2BBCF3AD00844805 /* Sources */,
-				BF931EAC2BBCF3AD00844805 /* Frameworks */,
-				BF931EAD2BBCF3AD00844805 /* Resources */,
+				B6000001 /* Download Models */,
+				B6000002 /* Sources */,
+				B2000001 /* Frameworks */,
+				B6000003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = ImageEmbedder;
-			productName = ImageEmbedder;
 			packageProductDependencies = (
-				6E7690B323C6A1BCAE64A9E8 /* MediaPipeTasksVision */,
+				B900000A /* MediaPipeTasksVision */,
+				B900000B /* MediaPipeSampleUI */,
 			);
-			productReference = BF931EAF2BBCF3AD00844805 /* ImageEmbedder.app */;
+			productName = ImageEmbedder;
+			productReference = B1000007 /* ImageEmbedder.app */;
 			productType = "com.apple.product-type.application";
 		};
-		BF931EC42BBCF3B400844805 /* ImageEmbedderTests */ = {
+		B4000002 /* ImageEmbedderTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BF931EDC2BBCF3B400844805 /* Build configuration list for PBXNativeTarget "ImageEmbedderTests" */;
+			buildConfigurationList = B5000003 /* Build configuration list for PBXNativeTarget "ImageEmbedderTests" */;
 			buildPhases = (
-				BF931EC12BBCF3B400844805 /* Sources */,
-				BF931EC22BBCF3B400844805 /* Frameworks */,
-				BF931EC32BBCF3B400844805 /* Resources */,
+				B6000004 /* Sources */,
+				B2000002 /* Frameworks */,
+				B6000005 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				BF931EC72BBCF3B400844805 /* PBXTargetDependency */,
+				B4200001 /* PBXTargetDependency */,
 			);
 			name = ImageEmbedderTests;
+			packageProductDependencies = (
+				B900000C /* MediaPipeSampleTesting */,
+			);
 			productName = ImageEmbedderTests;
-			productReference = BF931EC52BBCF3B400844805 /* ImageEmbedderTests.xctest */;
+			productReference = B100000D /* ImageEmbedderTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		BF931EA72BBCF3AD00844805 /* Project object */ = {
+		B7000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1530;
-				LastUpgradeCheck = 1530;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					BF931EAE2BBCF3AD00844805 = {
-						CreatedOnToolsVersion = 15.3;
+					B4000001 = {
+						CreatedOnToolsVersion = 16.0;
 					};
-					BF931EC42BBCF3B400844805 = {
-						CreatedOnToolsVersion = 15.3;
-						TestTargetID = BF931EAE2BBCF3AD00844805;
+					B4000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = B4000001;
 					};
 				};
 			};
-			buildConfigurationList = BF931EAA2BBCF3AD00844805 /* Build configuration list for PBXProject "ImageEmbedder" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = B5000002 /* Build configuration list for PBXProject "ImageEmbedder" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = BF931EA62BBCF3AD00844805;
+			mainGroup = B3000001;
 			packageReferences = (
-				D3944C95B9FBB717FD54E573 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				B8000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				B8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
-			productRefGroup = BF931EB02BBCF3AD00844805 /* Products */;
+			productRefGroup = B3000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				BF931EAE2BBCF3AD00844805 /* ImageEmbedder */,
-				BF931EC42BBCF3B400844805 /* ImageEmbedderTests */,
+				B4000001 /* ImageEmbedder */,
+				B4000002 /* ImageEmbedderTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		BF931EAD2BBCF3AD00844805 /* Resources */ = {
+		B6000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF931EF72BBCFE1500844805 /* mobilenet_v3_large.tflite in Resources */,
-				BF931EBC2BBCF3B400844805 /* Assets.xcassets in Resources */,
-				BF931EBF2BBCF3B400844805 /* Base in Resources */,
-				BF931EBA2BBCF3AD00844805 /* Base in Resources */,
-				BF931EF82BBCFE1500844805 /* mobilenet_v3_small.tflite in Resources */,
+				B000000F /* images in Resources */,
+				B000000C /* Assets.xcassets in Resources */,
+				B0000008 /* mobilenet_v3_small.tflite in Resources */,
+				B0000009 /* mobilenet_v3_large.tflite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF931EC32BBCF3B400844805 /* Resources */ = {
+		B6000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF7F3D7A2BC77AB100219CCC /* cup.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		B6000001 /* Download Models */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Download Models";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/RunScripts/download_models.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		BF931EAB2BBCF3AD00844805 /* Sources */ = {
+		B6000002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF931EEE2BBCF70000844805 /* ImageEmbedderService.swift in Sources */,
-				BF931EEF2BBCF70000844805 /* BottomSheetViewController.swift in Sources */,
-				BF931EF22BBCF70000844805 /* RootViewController.swift in Sources */,
-				BF931EED2BBCF70000844805 /* CameraFeedService.swift in Sources */,
-				BF931EF02BBCF70000844805 /* CameraViewController.swift in Sources */,
-				BF931EB32BBCF3AD00844805 /* AppDelegate.swift in Sources */,
-				BF931EF32BBCF70000844805 /* DefaultConstants.swift in Sources */,
-				BF931EF12BBCF70000844805 /* MediaLibraryViewController.swift in Sources */,
-				BF931EF42BBCF70000844805 /* InferenceConfigurationManager.swift in Sources */,
-				BF931EB52BBCF3AD00844805 /* SceneDelegate.swift in Sources */,
+				B0000001 /* ImageEmbedderApp.swift in Sources */,
+				B0000002 /* ImageEmbedderView.swift in Sources */,
+				B0000003 /* ImageEmbedderViewModel.swift in Sources */,
+				B0000004 /* ImageEmbedderHelper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BF931EC12BBCF3B400844805 /* Sources */ = {
+		B6000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BF931ECA2BBCF3B400844805 /* ImageEmbedderTests.swift in Sources */,
+				B000000E /* ImageEmbedderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		BF931EC72BBCF3B400844805 /* PBXTargetDependency */ = {
+		B4200001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = BF931EAE2BBCF3AD00844805 /* ImageEmbedder */;
-			targetProxy = BF931EC62BBCF3B400844805 /* PBXContainerItemProxy */;
+			target = B4000001 /* ImageEmbedder */;
+			targetProxy = B4100001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
-/* Begin PBXVariantGroup section */
-		BF931EB82BBCF3AD00844805 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF931EB92BBCF3AD00844805 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		BF931EBD2BBCF3B400844805 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				BF931EBE2BBCF3B400844805 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
-
 /* Begin XCBuildConfiguration section */
-		BF931ED72BBCF3B400844805 /* Debug */ = {
+		B8000101 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -354,8 +317,8 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -369,22 +332,20 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		BF931ED82BBCF3B400844805 /* Release */ = {
+		B8000102 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -417,8 +378,8 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
@@ -426,117 +387,109 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		BF931EDA2BBCF3B400844805 /* Debug */ = {
+		B8000103 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageEmbedder/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to embedding the objects that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imageembedder.ImageEmbedder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageEmbedder;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		BF931EDB2BBCF3B400844805 /* Release */ = {
+		B8000104 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageEmbedder/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses camera to embedding the objects that appear in the camera feed.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imageembedder.ImageEmbedder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageEmbedder;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		BF931EDD2BBCF3B400844805 /* Debug */ = {
+		B8000105 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imageembedder.ImageEmbedderTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageEmbedderTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ImageEmbedder.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ImageEmbedder";
 			};
 			name = Debug;
 		};
-		BF931EDE2BBCF3B400844805 /* Release */ = {
+		B8000106 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.imageembedder.ImageEmbedderTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.ImageEmbedderTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ImageEmbedder.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ImageEmbedder";
 			};
@@ -545,37 +498,44 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		BF931EAA2BBCF3AD00844805 /* Build configuration list for PBXProject "ImageEmbedder" */ = {
+		B5000001 /* Build configuration list for PBXNativeTarget "ImageEmbedder" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF931ED72BBCF3B400844805 /* Debug */,
-				BF931ED82BBCF3B400844805 /* Release */,
+				B8000103 /* Debug */,
+				B8000104 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BF931ED92BBCF3B400844805 /* Build configuration list for PBXNativeTarget "ImageEmbedder" */ = {
+		B5000002 /* Build configuration list for PBXProject "ImageEmbedder" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF931EDA2BBCF3B400844805 /* Debug */,
-				BF931EDB2BBCF3B400844805 /* Release */,
+				B8000101 /* Debug */,
+				B8000102 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BF931EDC2BBCF3B400844805 /* Build configuration list for PBXNativeTarget "ImageEmbedderTests" */ = {
+		B5000003 /* Build configuration list for PBXNativeTarget "ImageEmbedderTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BF931EDD2BBCF3B400844805 /* Debug */,
-				BF931EDE2BBCF3B400844805 /* Release */,
+				B8000105 /* Debug */,
+				B8000106 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		B8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		D3944C95B9FBB717FD54E573 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+		B8000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
 			requirement = {
@@ -586,12 +546,22 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		6E7690B323C6A1BCAE64A9E8 /* MediaPipeTasksVision */ = {
+		B900000A /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = D3944C95B9FBB717FD54E573 /* XCRemoteSwiftPackageReference "mediapipe" */;
+			package = B8000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		B900000B /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		B900000C /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = BF931EA72BBCF3AD00844805 /* Project object */;
+	rootObject = B7000001 /* Project object */;
 }
