@@ -7,140 +7,227 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		3411A9E72682892A5FF96F44 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 8528E5D4D5ABEE265F279AB1 /* MediaPipeTasksVision */; };
-		100000000000000000000102 /* InteractiveSegmenterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000101 /* InteractiveSegmenterApp.swift */; };
-		100000000000000000000104 /* InteractiveSegmenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000103 /* InteractiveSegmenterView.swift */; };
-		100000000000000000000106 /* InteractiveSegmenterViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000105 /* InteractiveSegmenterViewModel.swift */; };
-		100000000000000000000111 /* interactive_segmentation.task in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000110 /* interactive_segmentation.task */; };
-		100000000000000000000113 /* cats_and_dogs.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000112 /* cats_and_dogs.jpg */; };
+		C0000001 /* InteractiveSegmenterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000001 /* InteractiveSegmenterApp.swift */; };
+		C0000002 /* InteractiveSegmenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000002 /* InteractiveSegmenterView.swift */; };
+		C0000003 /* InteractiveSegmenterViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000003 /* InteractiveSegmenterViewModel.swift */; };
+		C0000004 /* InteractiveSegmenterHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000004 /* InteractiveSegmenterHelper.swift */; };
+		C0000008 /* interactive_segmentation.task in Resources */ = {isa = PBXBuildFile; fileRef = C1000008 /* interactive_segmentation.task */; };
+		C0000009 /* images in Resources */ = {isa = PBXBuildFile; fileRef = C1000009 /* images */; };
+		C000000A /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = C900000A /* MediaPipeTasksVision */; };
+		C000000B /* MediaPipeSampleUI in Frameworks */ = {isa = PBXBuildFile; productRef = C900000B /* MediaPipeSampleUI */; };
+		C000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C100000C /* Assets.xcassets */; };
+		C000000D /* MediaPipeSampleTesting in Frameworks */ = {isa = PBXBuildFile; productRef = C900000C /* MediaPipeSampleTesting */; };
+		C000000E /* InteractiveSegmenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C100000E /* InteractiveSegmenterTests.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		C4100001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C7000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C4000001;
+			remoteInfo = InteractiveSegmenter;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-		100000000000000000000010 /* InteractiveSegmenter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InteractiveSegmenter.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		100000000000000000000101 /* InteractiveSegmenterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterApp.swift; sourceTree = "<group>"; };
-		100000000000000000000103 /* InteractiveSegmenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterView.swift; sourceTree = "<group>"; };
-		100000000000000000000105 /* InteractiveSegmenterViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterViewModel.swift; sourceTree = "<group>"; };
-		100000000000000000000109 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		100000000000000000000110 /* interactive_segmentation.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = interactive_segmentation.task; sourceTree = "<group>"; };
-		100000000000000000000112 /* cats_and_dogs.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = cats_and_dogs.jpg; sourceTree = "<group>"; };
+		C1000001 /* InteractiveSegmenterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterApp.swift; sourceTree = "<group>"; };
+		C1000002 /* InteractiveSegmenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterView.swift; sourceTree = "<group>"; };
+		C1000003 /* InteractiveSegmenterViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterViewModel.swift; sourceTree = "<group>"; };
+		C1000004 /* InteractiveSegmenterHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterHelper.swift; sourceTree = "<group>"; };
+		C1000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C1000006 /* download_models.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = download_models.sh; path = RunScripts/download_models.sh; sourceTree = "<group>"; };
+		C1000007 /* InteractiveSegmenter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InteractiveSegmenter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1000008 /* interactive_segmentation.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = interactive_segmentation.task; sourceTree = "<group>"; };
+		C1000009 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; path = images; sourceTree = "<group>"; };
+		C100000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C100000D /* InteractiveSegmenterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InteractiveSegmenterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C100000E /* InteractiveSegmenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveSegmenterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		100000000000000000000203 /* Frameworks */ = {
+		C2000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3411A9E72682892A5FF96F44 /* MediaPipeTasksVision in Frameworks */,
+				C000000A /* MediaPipeTasksVision in Frameworks */,
+				C000000B /* MediaPipeSampleUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C2000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C000000D /* MediaPipeSampleTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		100000000000000000000002 = {
+		C3000001 = {
 			isa = PBXGroup;
 			children = (
-				100000000000000000000003 /* InteractiveSegmenter */,
-				100000000000000000000004 /* Products */,
+				C3000002 /* InteractiveSegmenter */,
+				C3000005 /* InteractiveSegmenterTests */,
+				C3000003 /* RunScripts */,
+				C3000004 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		100000000000000000000003 /* InteractiveSegmenter */ = {
+		C3000002 /* InteractiveSegmenter */ = {
 			isa = PBXGroup;
 			children = (
-				100000000000000000000101 /* InteractiveSegmenterApp.swift */,
-				100000000000000000000103 /* InteractiveSegmenterView.swift */,
-				100000000000000000000105 /* InteractiveSegmenterViewModel.swift */,
-				100000000000000000000109 /* Info.plist */,
-				100000000000000000000110 /* interactive_segmentation.task */,
-				100000000000000000000112 /* cats_and_dogs.jpg */,
+				C1000001 /* InteractiveSegmenterApp.swift */,
+				C1000002 /* InteractiveSegmenterView.swift */,
+				C1000003 /* InteractiveSegmenterViewModel.swift */,
+				C1000004 /* InteractiveSegmenterHelper.swift */,
+				C100000C /* Assets.xcassets */,
+				C1000005 /* Info.plist */,
+				C1000009 /* images */,
+				C1000008 /* interactive_segmentation.task */,
 			);
 			path = InteractiveSegmenter;
 			sourceTree = "<group>";
 		};
-		100000000000000000000004 /* Products */ = {
+		C3000003 /* RunScripts */ = {
 			isa = PBXGroup;
 			children = (
-				100000000000000000000010 /* InteractiveSegmenter.app */,
+				C1000006 /* download_models.sh */,
+			);
+			name = RunScripts;
+			sourceTree = "<group>";
+		};
+		C3000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C1000007 /* InteractiveSegmenter.app */,
+				C100000D /* InteractiveSegmenterTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		C3000005 /* InteractiveSegmenterTests */ = {
+			isa = PBXGroup;
+			children = (
+				C100000E /* InteractiveSegmenterTests.swift */,
+			);
+			path = InteractiveSegmenterTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		100000000000000000000020 /* InteractiveSegmenter */ = {
+		C4000001 /* InteractiveSegmenter */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 100000000000000000000304 /* Build configuration list for PBXNativeTarget "InteractiveSegmenter" */;
+			buildConfigurationList = C5000001 /* Build configuration list for PBXNativeTarget "InteractiveSegmenter" */;
 			buildPhases = (
-				100000000000000000000201 /* Download models */,
-				100000000000000000000202 /* Sources */,
-				100000000000000000000203 /* Frameworks */,
-				100000000000000000000204 /* Resources */,
+				C6000001 /* Download Models */,
+				C6000002 /* Sources */,
+				C2000001 /* Frameworks */,
+				C6000003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = InteractiveSegmenter;
-			productName = InteractiveSegmenter;
 			packageProductDependencies = (
-				8528E5D4D5ABEE265F279AB1 /* MediaPipeTasksVision */,
+				C900000A /* MediaPipeTasksVision */,
+				C900000B /* MediaPipeSampleUI */,
 			);
-			productReference = 100000000000000000000010 /* InteractiveSegmenter.app */;
+			productName = InteractiveSegmenter;
+			productReference = C1000007 /* InteractiveSegmenter.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C4000002 /* InteractiveSegmenterTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C5000003 /* Build configuration list for PBXNativeTarget "InteractiveSegmenterTests" */;
+			buildPhases = (
+				C6000004 /* Sources */,
+				C2000002 /* Frameworks */,
+				C6000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C4200001 /* PBXTargetDependency */,
+			);
+			name = InteractiveSegmenterTests;
+			packageProductDependencies = (
+				C900000C /* MediaPipeSampleTesting */,
+			);
+			productName = InteractiveSegmenterTests;
+			productReference = C100000D /* InteractiveSegmenterTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		100000000000000000000001 /* Project object */ = {
+		C7000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1500;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					100000000000000000000020 = {
-						CreatedOnToolsVersion = 15.0;
+					C4000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					C4000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = C4000001;
 					};
 				};
 			};
-			buildConfigurationList = 100000000000000000000301 /* Build configuration list for PBXProject "InteractiveSegmenter" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = C5000002 /* Build configuration list for PBXProject "InteractiveSegmenter" */;
+			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 100000000000000000000002;
+			mainGroup = C3000001;
 			packageReferences = (
-				4A4B8E05DF2EE063076CE01F /* XCRemoteSwiftPackageReference "mediapipe" */,
+				C8000001 /* XCRemoteSwiftPackageReference "mediapipe" */,
+				C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */,
 			);
-			productRefGroup = 100000000000000000000004 /* Products */;
+			productRefGroup = C3000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				100000000000000000000020 /* InteractiveSegmenter */,
+				C4000001 /* InteractiveSegmenter */,
+				C4000002 /* InteractiveSegmenterTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		100000000000000000000204 /* Resources */ = {
+		C6000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				100000000000000000000111 /* interactive_segmentation.task in Resources */,
-				100000000000000000000113 /* cats_and_dogs.jpg in Resources */,
+				C0000009 /* images in Resources */,
+				C000000C /* Assets.xcassets in Resources */,
+				C0000008 /* interactive_segmentation.task in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C6000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		100000000000000000000201 /* Download models */ = {
+		C6000001 /* Download Models */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -148,7 +235,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Download models";
+			name = "Download Models";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -160,20 +247,37 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		100000000000000000000202 /* Sources */ = {
+		C6000002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				100000000000000000000102 /* InteractiveSegmenterApp.swift in Sources */,
-				100000000000000000000104 /* InteractiveSegmenterView.swift in Sources */,
-				100000000000000000000106 /* InteractiveSegmenterViewModel.swift in Sources */,
+				C0000001 /* InteractiveSegmenterApp.swift in Sources */,
+				C0000002 /* InteractiveSegmenterView.swift in Sources */,
+				C0000003 /* InteractiveSegmenterViewModel.swift in Sources */,
+				C0000004 /* InteractiveSegmenterHelper.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C6000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C000000E /* InteractiveSegmenterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		C4200001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C4000001 /* InteractiveSegmenter */;
+			targetProxy = C4100001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
-		100000000000000000000302 /* Debug */ = {
+		C8000101 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -209,7 +313,8 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -223,15 +328,17 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		100000000000000000000303 /* Release */ = {
+		C8000102 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -267,7 +374,8 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
@@ -275,85 +383,155 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		100000000000000000000305 /* Debug */ = {
+		C8000103 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = YWVG5P4Z8D;
-				GENERATE_INFOPLIST_FILE = NO;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = InteractiveSegmenter/Info.plist;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.tasks.examples.InteractiveSegmenter2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.interactivesegmenter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		100000000000000000000306 /* Release */ = {
+		C8000104 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = YWVG5P4Z8D;
-				GENERATE_INFOPLIST_FILE = NO;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = InteractiveSegmenter/Info.plist;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.tasks.examples.InteractiveSegmenter2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.interactivesegmenter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C8000105 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.interactivesegmenterTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/InteractiveSegmenter.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/InteractiveSegmenter";
+			};
+			name = Debug;
+		};
+		C8000106 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.google.mediapipe.examples.interactivesegmenterTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/InteractiveSegmenter.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/InteractiveSegmenter";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		100000000000000000000301 /* Build configuration list for PBXProject "InteractiveSegmenter" */ = {
+		C5000001 /* Build configuration list for PBXNativeTarget "InteractiveSegmenter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				100000000000000000000302 /* Debug */,
-				100000000000000000000303 /* Release */,
+				C8000103 /* Debug */,
+				C8000104 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		100000000000000000000304 /* Build configuration list for PBXNativeTarget "InteractiveSegmenter" */ = {
+		C5000002 /* Build configuration list for PBXProject "InteractiveSegmenter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				100000000000000000000305 /* Debug */,
-				100000000000000000000306 /* Release */,
+				C8000101 /* Debug */,
+				C8000102 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C5000003 /* Build configuration list for PBXNativeTarget "InteractiveSegmenterTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C8000105 /* Debug */,
+				C8000106 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../../ios-common";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		4A4B8E05DF2EE063076CE01F /* XCRemoteSwiftPackageReference "mediapipe" */ = {
+		C8000001 /* XCRemoteSwiftPackageReference "mediapipe" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
 			requirement = {
@@ -364,12 +542,22 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		8528E5D4D5ABEE265F279AB1 /* MediaPipeTasksVision */ = {
+		C900000A /* MediaPipeTasksVision */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 4A4B8E05DF2EE063076CE01F /* XCRemoteSwiftPackageReference "mediapipe" */;
+			package = C8000001 /* XCRemoteSwiftPackageReference "mediapipe" */;
 			productName = MediaPipeTasksVision;
+		};
+		C900000B /* MediaPipeSampleUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleUI;
+		};
+		C900000C /* MediaPipeSampleTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C8000002 /* XCLocalSwiftPackageReference "../../../ios-common" */;
+			productName = MediaPipeSampleTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 100000000000000000000001 /* Project object */;
+	rootObject = C7000001 /* Project object */;
 }
