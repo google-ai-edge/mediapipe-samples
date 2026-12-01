@@ -1,28 +1,76 @@
-# MediaPipe Tasks Image Classification iOS Demo
+# MediaPipe Tasks Image Classifier iOS Demo
 
 ### Overview
 
-This is a camera app that continuously classifies the objects (classes and confidence) in the frames seen by your device's back camera, in an image imported from the device gallery,  or in a video imported by the device gallery, with the option to use an [EfficientNet-Lite0](https://huggingface.co/litert-community/MediaPipe-ImageClassifier-EfficientNet-Lite0/resolve/main/efficientnet_lite0_float32.tflite), or [EfficientNet-Lite2](https://huggingface.co/litert-community/MediaPipe-ImageClassifier-EfficientNet-Lite2/resolve/main/efficientnet_lite2_float32.tflite) model.
+This iOS app performs on-device 1,000-class ImageNet classification on bundled
+sample photos, photos or videos imported from Photos, and the live camera feed
+using the MediaPipe `ImageClassifier` task (`IMAGE`, `VIDEO`, and `LIVE_STREAM`
+running modes), with a choice of:
 
-The model files are downloaded by a pre-written script when you build and run the app. You don't need to do any steps to download TFLite models into the project explicitly unless you wish to use your own models. If you do use your own models, place them into the app's ** directory.
+- [EfficientNet-Lite0 (Float32)](https://huggingface.co/litert-community/MediaPipe-ImageClassifier-EfficientNet-Lite0/resolve/main/efficientnet_lite0_float32.tflite)
+  — fast, lightweight classifier (~18.6 MB)
+- [EfficientNet-Lite2 (Float32)](https://huggingface.co/litert-community/MediaPipe-ImageClassifier-EfficientNet-Lite2/resolve/main/efficientnet_lite2_float32.tflite)
+  — higher-accuracy classifier (~24.3 MB)
 
-Open `ImageClassifier.xcodeproj` in Xcode. Xcode will automatically resolve
-and download the Swift Package dependencies.
+![Image Classifier iOS Demo](imageclassifier.png?raw=true "Image Classifier iOS Demo")
 
-This application should be run on a physical iOS device to take advantage of the physical camera, though the gallery tab will enable you to use an emulator for opening locally stored files.
+Models are downloaded automatically during the Xcode build via
+`RunScripts/download_models.sh` with pinned SHA-256 verification. Shared SwiftUI
+components and test helpers live in [`ios-common/`](../../../ios-common).
+
+## Architecture
+
+The sample follows a uniform 4-file SwiftUI + Swift 6 architecture designed for
+both standalone execution and shared validation harnesses:
+
+- `ImageClassifier/ImageClassifierApp.swift` — minimal `@main` SwiftUI entry
+  point holding `@State` for the shared `ImageClassifierViewModel`
+- `ImageClassifier/ImageClassifierView.swift` — SwiftUI interface (Gallery &
+  Live Camera workspaces, `PhotosPicker` photo/video import, and Settings sheet)
+  accepting an injectable `ImageClassifierViewModel`
+- `ImageClassifier/ImageClassifierViewModel.swift` — `@Observable @MainActor`
+  state container exposing awaitable operations (`loadClassifier()`,
+  `configure(...)`, `classify(image:)`, `classifyVideo(at:)`) and live
+  `AVCaptureSession` camera capture
+- `ImageClassifier/ImageClassifierHelper.swift` — Swift `actor` wrapping
+  `MediaPipeTasksVision.ImageClassifier` off the main thread for `IMAGE`,
+  `VIDEO`, and `LIVE_STREAM` modes
+
+## Build and run
 
 ### Prerequisites
 
-*   The **[Xcode](https://apps.apple.com/us/app/xcode/id497799835)** IDE.
+- **Xcode 16 or newer** (iOS 18.0+ deployment target).
+- An iPhone/iPad running iOS 18.0+ for live camera classification, or an iOS 18+
+  Simulator for Gallery photo/video classification and unit tests.
 
-*   A physical iOS device. This app targets iOS Deployment Target 15.0.
+### Building from Xcode
 
-### Building
+1. Open `examples/image_classification/ios/ImageClassifier.xcodeproj` in Xcode.
+2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the
+   local `ios-common` package.
+3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
+   verifies both EfficientNet-Lite models on the first build.
 
-*   Open Xcode. From the Welcome screen, select `Open a project or file`.
+### Building and testing from the command line
 
-*   From the file picker, navigate to and select `ImageClassifier.xcodeproj`.
-    Click Open. Xcode will automatically resolve and download the Swift Package
-    dependencies from `https://github.com/google-ai-edge/mediapipe`.
+```bash
+cd examples/image_classification/ios
 
-*   You may need to select a team under *Signing & Capabilities*.
+# Download and verify model SHA-256 checksums
+./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on an iOS Simulator
+xcodebuild test \
+  -project ImageClassifier.xcodeproj \
+  -scheme ImageClassifier \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro Max" \
+  CODE_SIGNING_ALLOWED=NO
+
+# Build for generic iOS device (CI check)
+xcodebuild build \
+  -project ImageClassifier.xcodeproj \
+  -scheme ImageClassifier \
+  -destination "generic/platform=iOS" \
+  CODE_SIGNING_ALLOWED=NO
+```
