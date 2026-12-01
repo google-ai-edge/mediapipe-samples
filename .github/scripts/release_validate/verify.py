@@ -826,7 +826,12 @@ def _verify_proofreading(runs, expectation):
     proofread = data.get('proofreadText') or ''
     corrections = data.get('corrections') or []
     if 'exact' in expected:
-      checks.append(_check(f'{tag}: proofread text', proofread == expected['exact'], expected['exact'], proofread))
+      checks.append(_check(f'{tag}: proofread text', proofread.strip() == expected['exact'],
+                           expected['exact'], proofread))
+    elif 'exactAny' in expected:
+      accepted = expected['exactAny']
+      checks.append(_check(f'{tag}: proofread text', proofread.strip() in accepted,
+                           ' or '.join(accepted), proofread))
     else:
       checks.append(_check(f'{tag}: text was changed', bool(proofread) and proofread != expected['text'],
                            'a corrected text', proofread or 'none'))

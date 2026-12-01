@@ -270,7 +270,9 @@ def correct_runs(expectation):
   if kind == 'proofreading':
     runs = []
     for run in expectation['runs']:
-      fixed = run.get('exact') or (run['startsWith'] + ' did. ' + run['containsAny'][0] + ' fine.')
+      fixed = (run.get('exact')
+               or (run['exactAny'][0] if 'exactAny' in run else None)
+               or (run['startsWith'] + ' did. ' + run['containsAny'][0] + ' fine.'))
       runs.append({'key': run['key'], 'data': {'proofreadText': fixed, 'corrections': [
           {'type': 'DELETION', 'text': run['text']}, {'type': 'INSERTION', 'text': fixed}, {'type': 'SAME', 'text': ''}]}})
     return runs
@@ -649,6 +651,28 @@ class VerifierTest(unittest.TestCase):
     self.assertGreater(verify.char_error_rate(sentence, 'Ye'), 0.9)
     self.assertGreater(verify.char_error_rate(sentence, ''), 0.9)
 
+  def test_proofreading_accepts_contraction(self):
+    expectation = expectation_of('text_proofreader')
+    for fixed in ('I am a student.', "I'm a student."):
+      runs = correct_runs(expectation)
+      runs[0]['data'] = {
+          'proofreadText': fixed,
+          'corrections': [
+              {'type': 'DELETION', 'text': 'I am a studnt.'},
+              {'type': 'INSERTION', 'text': fixed},
+          ],
+      }
+      self.assertEqual(verify.verify_case(expectation, runs)['status'], verify.VERIFIED, fixed)
+    runs = correct_runs(expectation)
+    runs[0]['data'] = {
+        'proofreadText': 'I am a stud.',
+        'corrections': [
+            {'type': 'DELETION', 'text': 'I am a studnt.'},
+            {'type': 'INSERTION', 'text': 'I am a stud.'},
+        ],
+    }
+    self.assertEqual(verify.verify_case(expectation, runs)['status'], verify.FAILED)
+
 
 class SpecTest(unittest.TestCase):
   """The spec is consistent, and says the same to every platform."""
@@ -687,7 +711,11 @@ class SpecTest(unittest.TestCase):
     self.assertTrue(resolved('image_segmenter', 'deeplab_v3', 'image-category')['expectation']['classes'])
     # A step is what the verifier is given: its inputs with its expectation.
     proofread = resolved('text_proofreader', 'gemma_200m', 'proofread')['expectation']['runs'][0]
-    self.assertEqual(proofread, {'key': 'text 1', 'text': 'I am a studnt.', 'exact': 'I am a student.'})
+    self.assertEqual(proofread, {
+        'key': 'text 1',
+        'text': 'I am a studnt.',
+        'exactAny': ['I am a student.', "I'm a student."],
+    })
     stream = resolved('text_to_speech', 'phonon_31m_en', 'stream')
     self.assertTrue(stream['expectation']['stream'])
     self.assertEqual(stream['options'], {'stream': True})
