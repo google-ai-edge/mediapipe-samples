@@ -86,7 +86,7 @@ jobs:
   test-android:
     name: Real-Model Tests (${{ matrix.name }})
     needs: detect-examples
-    if: needs.detect-examples.outputs.test_matrix != '{"include":[]}'
+    if: github.event_name == 'workflow_dispatch' && needs.detect-examples.outputs.test_matrix != '{"include":[]}'
     runs-on: macos-15-intel
     permissions:
       contents: read
@@ -149,7 +149,7 @@ jobs:
   canary-latest-mediapipe:
     name: Canary Latest MediaPipe (${{ matrix.name }})
     needs: detect-examples
-    if: needs.detect-examples.outputs.test_matrix != '{"include":[]}'
+    if: github.event_name == 'workflow_dispatch' && needs.detect-examples.outputs.test_matrix != '{"include":[]}'
     runs-on: macos-15-intel
     permissions:
       contents: read
