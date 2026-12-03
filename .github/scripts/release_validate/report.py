@@ -45,7 +45,7 @@ def _platform_name(state):
 
 def _gpu_name(state):
   """What the GPU delegate is called where the evidence for it was found."""
-  return 'Metal' if _platform(state) == 'python' else 'GPU'
+  return 'Metal' if _platform(state) in ('python', 'ios') else 'GPU'
 
 
 def summarize_counts(results):

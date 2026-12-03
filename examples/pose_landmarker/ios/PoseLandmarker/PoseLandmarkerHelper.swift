@@ -322,6 +322,10 @@ public struct PoseWorldLandmarkPoint: Equatable, Hashable, Sendable {
 public struct PoseSegmentationMask: Equatable, Sendable {
   public let width: Int
   public let height: Int
+  public let channels: Int
+  public let minConfidence: Float
+  public let maxConfidence: Float
+  public let nonFiniteCount: Int
   /// Fraction of mask pixels above the 0.5 foreground threshold, in `[0, 1]`.
   public let foregroundFraction: Double
   /// Normalized X centroid of foreground pixels, in `[0, 1]`.
@@ -334,6 +338,10 @@ public struct PoseSegmentationMask: Equatable, Sendable {
   public init(
     width: Int,
     height: Int,
+    channels: Int = 1,
+    minConfidence: Float = 0.0,
+    maxConfidence: Float = 1.0,
+    nonFiniteCount: Int = 0,
     foregroundFraction: Double,
     centroidX: Double,
     centroidY: Double,
@@ -341,6 +349,10 @@ public struct PoseSegmentationMask: Equatable, Sendable {
   ) {
     self.width = width
     self.height = height
+    self.channels = channels
+    self.minConfidence = minConfidence
+    self.maxConfidence = maxConfidence
+    self.nonFiniteCount = nonFiniteCount
     self.foregroundFraction = foregroundFraction
     self.centroidX = centroidX
     self.centroidY = centroidY
@@ -1067,6 +1079,9 @@ public actor PoseLandmarkerHelper {
     var foregroundCount = 0
     var sumX = 0.0
     var sumY = 0.0
+    var minVal = Float.greatestFiniteMagnitude
+    var maxVal = -Float.greatestFiniteMagnitude
+    var nonFiniteCount = 0
 
     rgba.withUnsafeMutableBytes { rawBuffer in
       guard let dst = rawBuffer.bindMemory(to: UInt8.self).baseAddress else { return }
@@ -1079,12 +1094,22 @@ public actor PoseLandmarkerHelper {
         let normalizedY = (Double(y) + 0.5) / Double(height)
         for x in 0..<width {
           let idx = rowOffset + x
-          let confidence: Float
+          let rawConfidence: Float
           if let floatPtr {
-            confidence = min(max(floatPtr[idx], 0.0), 1.0)
+            rawConfidence = floatPtr[idx]
           } else if let uint8Ptr {
-            confidence = Float(uint8Ptr[idx]) / 255.0
+            rawConfidence = Float(uint8Ptr[idx]) / 255.0
           } else {
+            rawConfidence = 0
+          }
+
+          let confidence: Float
+          if rawConfidence.isFinite {
+            if rawConfidence < minVal { minVal = rawConfidence }
+            if rawConfidence > maxVal { maxVal = rawConfidence }
+            confidence = min(max(rawConfidence, 0.0), 1.0)
+          } else {
+            nonFiniteCount += 1
             confidence = 0
           }
 
@@ -1117,10 +1142,16 @@ public actor PoseLandmarkerHelper {
     let fraction = Double(foregroundCount) / Double(pixelCount)
     let centroidX = foregroundCount > 0 ? sumX / Double(foregroundCount) : 0.0
     let centroidY = foregroundCount > 0 ? sumY / Double(foregroundCount) : 0.0
+    let resolvedMin = minVal == Float.greatestFiniteMagnitude ? 0.0 : minVal
+    let resolvedMax = maxVal == -Float.greatestFiniteMagnitude ? 0.0 : maxVal
 
     return PoseSegmentationMask(
       width: width,
       height: height,
+      channels: 1,
+      minConfidence: resolvedMin,
+      maxConfidence: resolvedMax,
+      nonFiniteCount: nonFiniteCount,
       foregroundFraction: fraction,
       centroidX: centroidX,
       centroidY: centroidY,

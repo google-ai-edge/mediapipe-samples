@@ -39,6 +39,16 @@
       "delegate": "GPU",
       "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
       "reason": "The Android TFLite GPU delegate rejects integer token GATHER/RESHAPE ops and fails GL/CL interop."
+    },
+    {
+      "platform": "ios",
+      "delegate": "GPU",
+      "error": [
+        "TFLGpuDelegateBindMetalBufferToTensor",
+        "TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.",
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+      ],
+      "reason": "The iOS Metal GPU delegate rejects integer token input tensors and unsupported text classifier ops (GATHER, RESHAPE)."
     }
   ],
   "tests": [

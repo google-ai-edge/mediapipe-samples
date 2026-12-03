@@ -522,6 +522,8 @@ public final class ImageSegmenterViewModel {
   /// Segments an arbitrary `UIImage` in `.image` mode (exact input resolution preserved).
   @discardableResult
   public func segment(image: UIImage) async -> ImageSegmenterOutput? {
+    currentPhoto = image
+    isVideoMedia = false
     let gen = operationGeneration
     if !isModelReady || runningMode != .image {
       runningMode = .image
@@ -562,6 +564,8 @@ public final class ImageSegmenterViewModel {
     image: UIImage,
     timestampMs: Int
   ) async -> ImageSegmenterOutput? {
+    currentPhoto = image
+    isVideoMedia = false
     if !isModelReady || runningMode != .video {
       runningMode = .video
       await loadSegmenter()

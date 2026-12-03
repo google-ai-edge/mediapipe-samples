@@ -553,13 +553,16 @@ public final class GestureRecognizerViewModel {
 
   /// Loads or reloads `GestureRecognizer` for the requested running mode (or current mode).
   @discardableResult
-  public func loadRecognizer(for runningMode: GestureRecognizerRunningMode? = nil) async -> Bool {
+  public func loadRecognizer(
+    for runningMode: GestureRecognizerRunningMode? = nil,
+    forceReload: Bool = false
+  ) async -> Bool {
     if let runningMode {
       activeRunningMode = runningMode
     }
     let targetConfig = configuration
 
-    if isReady, await helper.configuration == targetConfig {
+    if !forceReload, isReady, await helper.configuration == targetConfig {
       return true
     }
 
@@ -749,7 +752,8 @@ public final class GestureRecognizerViewModel {
     videoPlayer = player
     attachVideoObservers(to: player)
 
-    guard await loadRecognizer(for: .video) else {
+    // Always reload a fresh `.video` instance so timestamps restart cleanly from 0 ms.
+    guard await loadRecognizer(for: .video, forceReload: true) else {
       return nil
     }
 
@@ -796,6 +800,8 @@ public final class GestureRecognizerViewModel {
     guard await loadRecognizer(for: .video) else {
       return nil
     }
+    galleryMediaKind = .photo
+    activeImage = image
     do {
       let result = try await helper.recognizeVideoFrame(image: image, timestampMs: timestampMs)
       galleryResult = result

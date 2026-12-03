@@ -21,9 +21,9 @@ This is the Python counterpart of
 and follows its design.
 
 What is run and what is expected is not written in Python: it is defined once,
-in JSON, in [`spec/`](spec/README.md), for every platform. The Android samples
-are validated from the same spec, on a phone, with `run_android.py`. See
-[One spec for every platform](#one-spec-for-every-platform).
+in JSON, in [`spec/`](spec/README.md), for every platform. The Android and iOS
+samples are validated from the same spec with `run_android.py` and `run_ios.py`.
+See [One spec for every platform](#one-spec-for-every-platform).
 
 ## Requirements
 
@@ -208,9 +208,9 @@ in the photo; it does not name a command line or a Python class.
 spec/*.json  --+-- python_adapter.py -> examples/*/python -> worker.py ------------+
   (one source  |                                                                   +--> observations
    of truth)   +-- spec.py export ----> android-validation/ -> examples/*/android -+        |
-               |                         (adapters/*.kt)        on a phone            verify.py, policy.py
-               +-- spec.py export ----> a runner for the iOS apps (not written yet)        |
-                                                                                         report
+               |                         (adapters/*.kt)        on a phone         |  verify.py, policy.py
+               +-- spec.py export ----> ios-validation/ -----> examples/*/ios -----+        |
+                                         (adapters/*.swift)     on iPhone/Sim             report
 ```
 
 Each platform has two things of its own: how it drives its sample, and how it
@@ -221,7 +221,7 @@ reads the result. Everything else is shared: the spec, the verifiers
 |---|---|---|
 | Python samples | `run_local.py` | `python_adapter.py`, the observers of `worker.py` |
 | Android apps | `run_android.py` | [`android-validation/`](../../../android-validation/README.md): one app with every sample, and an adapter per sample that drives its ViewModel |
-| iOS apps | not written yet | |
+| iOS apps | `run_ios.py` | [`ios-validation/`](../../../ios-validation/README.md): one app with every sample, and an adapter per sample that drives its ViewModel |
 
 ```sh
 # Is the spec consistent?
@@ -229,6 +229,10 @@ python3 .github/scripts/release_validate/spec.py check
 
 # The Android samples, on the phone that adb sees
 python3 .github/scripts/release_validate/run_android.py --build
+
+# The iOS samples, on a connected iPhone (devicectl) or Simulator (simctl)
+python3 .github/scripts/release_validate/run_ios.py --build --team-id <TEAM_ID>
+python3 .github/scripts/release_validate/run_ios.py --build --simulator
 
 # The cases of a platform as one flat file, for its runner
 python3 .github/scripts/release_validate/spec.py export --platform ios --out cases.json
@@ -310,6 +314,8 @@ output, the native log and the exact arguments.
 | `python_adapter.py` | How a case of the spec becomes the command line of a Python sample. |
 | `run_android.py` | Entry point for the Android samples: installs the validation app, runs one case per process on the phone, report. |
 | `android_adapter.py` | Checks, without a phone, that every Android case of the spec has an adapter in `android-validation/`. |
+| `run_ios.py` | Entry point for the iOS samples: builds/installs the validation app, runs one case per process on an iPhone (`devicectl`) or Simulator (`simctl`), or judges OmniLab `.xcresult` / output folders. |
+| `ios_adapter.py` | Checks, without a Mac or iPhone, that every iOS case of the spec has an adapter in `ios-validation/`. |
 | `worker.py` | Runs one case inside the validation environment, and observes its result. |
 | `verify.py` | Pure functions that check an observation against an expectation. For every platform. |
 | `policy.py` | Turns the outcome of a case into its status; GPU evidence. |

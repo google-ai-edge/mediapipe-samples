@@ -927,6 +927,8 @@ public final class PoseLandmarkerViewModel {
   @discardableResult
   public func detect(image: UIImage) async -> PoseLandmarkerDetectionResult? {
     guard isReady, !isModelLoading else { return nil }
+    galleryImage = image
+    activeVideoURL = nil
     generation &+= 1
     let currentGen = generation
 
@@ -967,6 +969,8 @@ public final class PoseLandmarkerViewModel {
     timestampMs: Int
   ) async -> PoseLandmarkerDetectionResult? {
     guard isReady, !isModelLoading else { return nil }
+    galleryImage = image
+    activeVideoURL = nil
     generation &+= 1
     let currentGen = generation
 

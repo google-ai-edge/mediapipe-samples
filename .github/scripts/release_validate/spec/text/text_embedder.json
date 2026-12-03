@@ -73,6 +73,36 @@
       "delegate": "GPU",
       "error": "Conversion from TfLite model failed.",
       "reason": "The Android TFLite GPU delegate rejects MobileBERT embedder's token graph."
+    },
+    {
+      "platform": "ios",
+      "model": "universal_sentence_encoder",
+      "delegate": "GPU",
+      "error": [
+        "Attempting to use a delegate that only supports static-sized tensors",
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+      ],
+      "reason": "The iOS Metal GPU delegate rejects Universal Sentence Encoder's dynamic-sized string tensors."
+    },
+    {
+      "platform": "ios",
+      "model": "embedding_gemma",
+      "delegate": "GPU",
+      "error": [
+        "TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.",
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+      ],
+      "reason": "The iOS Metal GPU delegate rejects EmbeddingGemma's broadcast ADD, boolean CAST, and EMBEDDING_LOOKUP ops."
+    },
+    {
+      "platform": "ios",
+      "model": "bert_embedder",
+      "delegate": "GPU",
+      "error": [
+        "Attempting to use a delegate that only supports static-sized tensors",
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+      ],
+      "reason": "The iOS Metal GPU delegate rejects MobileBERT embedder's dynamic-sized token tensors."
     }
   ],
   "tests": [

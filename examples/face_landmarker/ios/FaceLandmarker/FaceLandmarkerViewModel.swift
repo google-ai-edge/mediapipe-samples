@@ -595,14 +595,23 @@ public final class FaceLandmarkerViewModel {
     }
   }
 
-  private func processVideo(at url: URL) async {
+  /// Runs `.video` face landmarking across sampled frames of the video at `url`.
+  @discardableResult
+  public func detectVideo(
+    at url: URL,
+    intervalMs: Int = 150
+  ) async -> FaceLandmarkerVideoOutput? {
+    currentVideoURL = url
+    currentImage = nil
+    videoOutput = nil
+    result = nil
     await loadLandmarker(runningMode: .video)
-    guard isReady else { return }
+    guard isReady else { return nil }
 
     videoProcessingProgress = 0.0
     errorMessage = nil
     do {
-      let output = try await helper.detectVideo(at: url, intervalMs: 150) { [weak self] done, total in
+      let output = try await helper.detectVideo(at: url, intervalMs: intervalMs) { [weak self] done, total in
         let fraction = total > 0 ? Double(done) / Double(total) : 1.0
         Task { @MainActor [weak self] in
           self?.videoProcessingProgress = fraction
@@ -614,12 +623,19 @@ public final class FaceLandmarkerViewModel {
       if let first = output.frameResults.first {
         applyResult(first)
       }
+      return output
     } catch is CancellationError {
       videoProcessingProgress = nil
+      return nil
     } catch {
       videoProcessingProgress = nil
       errorMessage = error.localizedDescription
+      return nil
     }
+  }
+
+  private func processVideo(at url: URL) async {
+    _ = await detectVideo(at: url)
   }
 
   private func startLiveCamera() async {

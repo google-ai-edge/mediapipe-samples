@@ -35,6 +35,15 @@
       "delegate": "GPU",
       "error": "Conversion from TfLite model failed.",
       "reason": "The Android TFLite GPU delegate rejects the dynamic-sized string tensors of the language detector."
+    },
+    {
+      "platform": "ios",
+      "delegate": "GPU",
+      "error": [
+        "Attempting to use a delegate that only supports static-sized tensors",
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+      ],
+      "reason": "The iOS Metal GPU delegate rejects the dynamic-sized string tensors of the language detector."
     }
   ],
   "tests": [

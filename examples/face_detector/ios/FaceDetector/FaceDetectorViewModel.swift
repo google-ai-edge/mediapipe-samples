@@ -592,6 +592,8 @@ public final class FaceDetectorViewModel {
 
   @discardableResult
   private func performDetect(image: UIImage) async -> FaceDetectionResult? {
+    displayedImage = image
+    videoPlayer = nil
     let needsLoad = !isReady || activeRunningMode != .image
     if needsLoad {
       let loaded = await performLoadDetector(runningMode: .image)
@@ -633,6 +635,8 @@ public final class FaceDetectorViewModel {
   @discardableResult
   public func detectVideoFrame(image: UIImage, timestampMs: Int) async -> FaceDetectionResult? {
     activeTask?.cancel()
+    displayedImage = image
+    videoPlayer = nil
     if !isReady || activeRunningMode != .video {
       let loaded = await performLoadDetector(runningMode: .video)
       guard loaded else { return nil }

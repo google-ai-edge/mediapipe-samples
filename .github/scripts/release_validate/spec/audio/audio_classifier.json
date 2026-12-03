@@ -34,6 +34,13 @@
       "delegate": "GPU",
       "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
       "reason": "The Android TFLite GPU delegate rejects YAMNet's STFT/mel-spectrogram ops (COMPLEX_ABS, GATHER, PAD) and fails GL/CL interop across the split partitions."
+    },
+    {
+      "platform": "ios",
+      "model": "yamnet",
+      "delegate": "GPU",
+      "error": "TFLGpuDelegateBindMetalBufferToTensor",
+      "reason": "The iOS Metal GPU delegate rejects YAMNet's STFT/mel-spectrogram ops (COMPLEX_ABS, GATHER, PAD, RFFT2D) and fails Metal buffer binding across the split partitions."
     }
   ],
   "tests": [

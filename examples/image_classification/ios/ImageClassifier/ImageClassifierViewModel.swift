@@ -574,6 +574,8 @@ public final class ImageClassifierViewModel {
   @discardableResult
   public func classify(image: UIImage) async -> ImageClassificationResult? {
     guard isReady, !isModelLoading else { return nil }
+    currentImage = image
+    gallerySource = .photoLibrary(label: "Image")
     generation &+= 1
     let currentGen = generation
 
@@ -653,6 +655,7 @@ public final class ImageClassifierViewModel {
 
       videoFrameThumbnails = thumbnails
       videoResult = result
+      gallerySource = .videoLibrary(url: url, label: url.lastPathComponent)
       activeVideoFrameIndex = 0
       currentImage = thumbnails[0]
       videoProgress = nil

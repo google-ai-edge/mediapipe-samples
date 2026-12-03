@@ -209,10 +209,39 @@ public struct ImageSegmenterConfidenceStats: Identifiable, Equatable, Sendable {
   public let label: String
   public let width: Int
   public let height: Int
+  public let channels: Int
   public let activeFraction: Double
+  public let minConfidence: Float
   public let peakConfidence: Float
   public let meanConfidence: Double
+  public let nonFiniteCount: Int
   public let centroid: NormalizedPoint?
+
+  public init(
+    categoryIndex: Int,
+    label: String,
+    width: Int,
+    height: Int,
+    channels: Int = 1,
+    activeFraction: Double,
+    minConfidence: Float = 0.0,
+    peakConfidence: Float,
+    meanConfidence: Double,
+    nonFiniteCount: Int = 0,
+    centroid: NormalizedPoint?
+  ) {
+    self.categoryIndex = categoryIndex
+    self.label = label
+    self.width = width
+    self.height = height
+    self.channels = channels
+    self.activeFraction = activeFraction
+    self.minConfidence = minConfidence
+    self.peakConfidence = peakConfidence
+    self.meanConfidence = meanConfidence
+    self.nonFiniteCount = nonFiniteCount
+    self.centroid = centroid
+  }
 }
 
 /// Quantized `UInt8` confidence mask plane sized for responsive heatmap rendering.
@@ -798,7 +827,9 @@ public actor ImageSegmenterHelper {
         guard mWidth > 0, mHeight > 0 else { continue }
 
         let fPtr = mask.float32Data
-        var peak: Float = 0.0
+        var minVal = Float.greatestFiniteMagnitude
+        var peak = -Float.greatestFiniteMagnitude
+        var nonFiniteCount = 0
         var sumVal = 0.0
         var activeCount = 0
         var activeSumX = 0.0
@@ -809,16 +840,23 @@ public actor ImageSegmenterHelper {
           let yDouble = Double(y)
           for x in 0..<mWidth {
             let value = fPtr[rowOffset + x]
-            if value > peak { peak = value }
-            sumVal += Double(value)
-            if value > threshold {
-              activeCount += 1
-              activeSumX += Double(x)
-              activeSumY += yDouble
+            if value.isFinite {
+              if value < minVal { minVal = value }
+              if value > peak { peak = value }
+              sumVal += Double(value)
+              if value > threshold {
+                activeCount += 1
+                activeSumX += Double(x)
+                activeSumY += yDouble
+              }
+            } else {
+              nonFiniteCount += 1
             }
           }
         }
 
+        let resolvedMin = minVal == Float.greatestFiniteMagnitude ? 0.0 : minVal
+        let resolvedPeak = peak == -Float.greatestFiniteMagnitude ? 0.0 : peak
         let label = resolveLabel(
           for: index,
           labels: labels,
@@ -838,9 +876,12 @@ public actor ImageSegmenterHelper {
             label: label,
             width: mWidth,
             height: mHeight,
+            channels: 1,
             activeFraction: Double(activeCount) / Double(mCount),
-            peakConfidence: peak,
+            minConfidence: resolvedMin,
+            peakConfidence: resolvedPeak,
             meanConfidence: sumVal / Double(mCount),
+            nonFiniteCount: nonFiniteCount,
             centroid: centroid
           )
         )
