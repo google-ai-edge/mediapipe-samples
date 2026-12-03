@@ -15,7 +15,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 
 /// Supported MediaPipe image classification models bundled with this sample.
@@ -89,8 +89,8 @@ public enum ImageClassifierDelegateOption: String, CaseIterable, Identifiable, S
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -119,7 +119,7 @@ public enum ImageClassifierRunningModeOption: String, CaseIterable, Identifiable
     }
   }
 
-  fileprivate var mediaPipeRunningMode: RunningMode {
+  fileprivate var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -341,15 +341,16 @@ public actor ImageClassifierHelper {
     let start = ContinuousClock.now
     switch runningMode {
     case .image:
-      imageClassifier = try Self.createClassifier(config: config, liveStreamDelegate: nil)
+      imageClassifier = try Self.createClassifier(config: config, liveStreamResultHandler: nil)
     case .video:
-      videoClassifier = try Self.createClassifier(config: config, liveStreamDelegate: nil)
+      videoClassifier = try Self.createClassifier(config: config, liveStreamResultHandler: nil)
     case .liveStream:
+      let token = LiveStreamToken()
       let classifier = try Self.createClassifier(
         config: config,
-        liveStreamDelegate: liveStreamBox
+        liveStreamResultHandler: liveStreamBox.resultHandler(for: token)
       )
-      liveStreamBox.install(classifier: classifier, onEvent: nil)
+      liveStreamBox.install(classifier: classifier, token: token, onEvent: nil)
     }
 
     activeConfig = config
@@ -384,7 +385,7 @@ public actor ImageClassifierHelper {
         maxResults: config.maxResults,
         scoreThreshold: config.scoreThreshold
       )
-      let created = try Self.createClassifier(config: imageConfig, liveStreamDelegate: nil)
+      let created = try Self.createClassifier(config: imageConfig, liveStreamResultHandler: nil)
       imageClassifier = created
       classifier = created
     }
@@ -444,7 +445,7 @@ public actor ImageClassifierHelper {
         maxResults: config.maxResults,
         scoreThreshold: config.scoreThreshold
       )
-      let created = try Self.createClassifier(config: videoConfig, liveStreamDelegate: nil)
+      let created = try Self.createClassifier(config: videoConfig, liveStreamResultHandler: nil)
       videoClassifier = created
       lastVideoTimestampMs = -1
       classifier = created
@@ -517,7 +518,7 @@ public actor ImageClassifierHelper {
       maxResults: config.maxResults,
       scoreThreshold: config.scoreThreshold
     )
-    let classifier = try Self.createClassifier(config: videoConfig, liveStreamDelegate: nil)
+    let classifier = try Self.createClassifier(config: videoConfig, liveStreamResultHandler: nil)
 
     let generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
@@ -646,11 +647,12 @@ public actor ImageClassifierHelper {
     )
 
     let start = ContinuousClock.now
+    let token = LiveStreamToken()
     let classifier = try Self.createClassifier(
       config: config,
-      liveStreamDelegate: liveStreamBox
+      liveStreamResultHandler: liveStreamBox.resultHandler(for: token)
     )
-    liveStreamBox.install(classifier: classifier, onEvent: onEvent)
+    liveStreamBox.install(classifier: classifier, token: token, onEvent: onEvent)
     activeConfig = config
     return Self.elapsedMilliseconds(since: start)
   }
@@ -682,9 +684,9 @@ public actor ImageClassifierHelper {
 
   private static func createClassifier(
     config: Configuration,
-    liveStreamDelegate: (any ImageClassifierLiveStreamDelegate)?
+    liveStreamResultHandler: ImageClassifierOptions.LiveStreamResultHandler?
   ) throws -> ImageClassifier {
-    let options = ImageClassifierOptions()
+    var options = ImageClassifierOptions()
     options.baseOptions.modelAssetPath = config.modelPath
     options.baseOptions.delegate = config.delegate.mediaPipeDelegate
     options.runningMode = config.runningMode.mediaPipeRunningMode
@@ -693,7 +695,7 @@ public actor ImageClassifierHelper {
       options.scoreThreshold = config.scoreThreshold
     }
     if config.runningMode == .liveStream {
-      options.imageClassifierLiveStreamDelegate = liveStreamDelegate
+      options.liveStreamResultHandler = liveStreamResultHandler
     }
 
     do {
@@ -776,11 +778,17 @@ public actor ImageClassifierHelper {
   }
 }
 
-// MARK: - Thread-Safe Live Stream Delegate Bridge
+// MARK: - Thread-Safe Live Stream Result Bridge
 
-private final class LiveStreamBox: NSObject, ImageClassifierLiveStreamDelegate, @unchecked Sendable {
+/// Identifies the classifier a live-stream result comes from. The `liveStreamResultHandler` of
+/// `ImageClassifierOptions` is not passed the classifier and has to exist before it, so the
+/// handler of each classifier captures a token of its own instead.
+private final class LiveStreamToken: Sendable {}
+
+private final class LiveStreamBox: @unchecked Sendable {
   private let lock = NSLock()
   private var classifier: ImageClassifier?
+  private var token: LiveStreamToken?
   private var onEvent: (@Sendable (LiveClassificationEvent) -> Void)?
   private var isFrameInFlight: Bool = false
   private var lastTimestampMs: Int = 0
@@ -788,10 +796,12 @@ private final class LiveStreamBox: NSObject, ImageClassifierLiveStreamDelegate, 
 
   func install(
     classifier: ImageClassifier,
+    token: LiveStreamToken,
     onEvent: (@Sendable (LiveClassificationEvent) -> Void)?
   ) {
     lock.lock()
     self.classifier = classifier
+    self.token = token
     self.onEvent = onEvent
     self.isFrameInFlight = false
     self.lastTimestampMs = 0
@@ -802,6 +812,7 @@ private final class LiveStreamBox: NSObject, ImageClassifierLiveStreamDelegate, 
   func reset() {
     lock.lock()
     self.classifier = nil
+    self.token = nil
     self.onEvent = nil
     self.isFrameInFlight = false
     self.lastTimestampMs = 0
@@ -858,14 +869,28 @@ private final class LiveStreamBox: NSObject, ImageClassifierLiveStreamDelegate, 
     }
   }
 
-  func imageClassifier(
-    _ imageClassifier: ImageClassifier,
-    didFinishClassification result: ImageClassifierResult?,
+  /// Returns the `liveStreamResultHandler` for the options of the classifier that is installed
+  /// with `token`. The handler holds the box weakly: the box owns the classifier, which owns
+  /// the handler.
+  func resultHandler(
+    for token: LiveStreamToken
+  ) -> ImageClassifierOptions.LiveStreamResultHandler {
+    { [weak self] outcome, timestampInMilliseconds in
+      self?.didFinishClassification(
+        outcome,
+        timestampInMilliseconds: timestampInMilliseconds,
+        token: token
+      )
+    }
+  }
+
+  private func didFinishClassification(
+    _ outcome: Result<ImageClassifierResult, any Error>,
     timestampInMilliseconds: Int,
-    error: Error?
+    token: LiveStreamToken
   ) {
     lock.lock()
-    guard self.classifier === imageClassifier else {
+    guard self.token === token else {
       lock.unlock()
       return
     }
@@ -876,12 +901,12 @@ private final class LiveStreamBox: NSObject, ImageClassifierLiveStreamDelegate, 
 
     let latencyMs = startInstant.map { ImageClassifierHelper.elapsedMilliseconds(since: $0) } ?? 0.0
 
-    if let error {
+    let result: ImageClassifierResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       callback?(.error(error.localizedDescription))
-      return
-    }
-    guard let result else {
-      callback?(.error("Live stream returned an empty classification result."))
       return
     }
     let mapped = ImageClassifierHelper.mapResult(
