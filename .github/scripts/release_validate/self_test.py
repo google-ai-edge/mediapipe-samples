@@ -1209,7 +1209,9 @@ class MatrixTest(unittest.TestCase):
       self.assertIsNotNone(entry, f'{task_name}/{model_name}')
       status, _, _ = policy.decide(c, {'error': err_1_3_0}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'{task_name}/{model_name}')
-    # Verify exact MediaPipe 1.3.0 Android GPU error strings classify as UNSUPPORTED across all 12 cases.
+    # The errors MediaPipe 1.3.0 reports on Android (as observed on a Pixel 7, node names elided) classify as
+    # UNSUPPORTED. These 9 model/delegate combinations cover 12 cases: YAMNet and the two CPU-only TTS models
+    # each run in two modes.
     for task_name, model_name, err_android_1_3_0 in [
         ('audio_classifier', 'yamnet',
          'Audio Classifier failed to initialize: invalid argument: CalculatorGraph::Run() failed: '
