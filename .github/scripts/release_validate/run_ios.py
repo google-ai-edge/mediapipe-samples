@@ -834,6 +834,25 @@ def extract_xcresult_to_dir(xcresult_path: str, dest_dir: str) -> None:
           shutil.copy2(src, os.path.join(dest_dir, name))
 
 
+def stage_report_inputs(matrix, inputs_dir: str, search_dirs) -> list[str]:
+  """Copies the input files of the cases into the report, and returns their names.
+
+  Only the files that the cases name as inputs are copied, each from the first
+  directory that has it. The directory of the pinned assets also holds the
+  models, which do not belong in a report.
+  """
+  wanted = sorted({item['asset'] for case in matrix for item in spec.resolve(case)['inputs'] if 'asset' in item})
+  staged = []
+  for name in wanted:
+    for search_dir in search_dirs:
+      source = os.path.join(search_dir, name)
+      if os.path.isfile(source):
+        shutil.copy2(source, os.path.join(inputs_dir, name))
+        staged.append(name)
+        break
+  return staged
+
+
 def judge_precollected(options, matrix, source_dir: str, started_at: str) -> int:
   """Judges a pre-collected Documents/validation/out directory (OmniLab offline mode)."""
   if os.path.isdir(options.report_dir):
@@ -841,17 +860,11 @@ def judge_precollected(options, matrix, source_dir: str, started_at: str) -> int
   inputs_dir = os.path.join(options.report_dir, 'inputs')
   os.makedirs(inputs_dir)
 
-  # Stage input thumbnails from .release_validation/assets or ios-validation/generated/assets/validation/inputs.
-  for search_dir in (
+  # The inputs of the cases, for the report: what was staged for the app, or else the pinned assets.
+  stage_report_inputs(matrix, inputs_dir, (
       os.path.join(APP_DIR, 'generated', 'assets', 'validation', 'inputs'),
       os.path.join(REPO_DIR, '.release_validation', 'assets'),
-  ):
-    if os.path.isdir(search_dir):
-      for name in os.listdir(search_dir):
-        src = os.path.join(search_dir, name)
-        dst = os.path.join(inputs_dir, name)
-        if os.path.isfile(src) and not os.path.exists(dst):
-          shutil.copy2(src, dst)
+  ))
 
   app_cases = None
   cases_path = os.path.join(source_dir, 'cases.json')

@@ -1281,6 +1281,27 @@ class MatrixTest(unittest.TestCase):
       with self.assertRaises(SystemExit):
         run_ios.parse_options(['--no-install', '--build'])
 
+  def test_run_ios_stages_only_the_inputs_of_the_cases(self):
+    import run_ios  # pylint: disable=g-import-not-at-top
+    matrix = spec.build_matrix('vision/face_detector,text/text_classifier', platform='ios')
+    with tempfile.TemporaryDirectory() as tmp:
+      staged_dir, pinned_dir, inputs_dir = (os.path.join(tmp, name) for name in ('staged', 'pinned', 'inputs'))
+      for path in (staged_dir, pinned_dir, inputs_dir):
+        os.makedirs(path)
+      # The pinned assets hold the models and the inputs of every task; what was staged for the app comes first.
+      for directory, name, content in ((pinned_dir, 'portrait.jpg', b'pinned'),
+                                       (pinned_dir, 'blaze_face_short_range.tflite', b'a model'),
+                                       (pinned_dir, 'cat_and_dog.jpg', b'the input of another task'),
+                                       (staged_dir, 'portrait.jpg', b'staged')):
+        with open(os.path.join(directory, name), 'wb') as f:
+          f.write(content)
+      self.assertEqual(run_ios.stage_report_inputs(matrix, inputs_dir, (staged_dir, pinned_dir)), ['portrait.jpg'])
+      self.assertEqual(os.listdir(inputs_dir), ['portrait.jpg'])
+      with open(os.path.join(inputs_dir, 'portrait.jpg'), 'rb') as f:
+        self.assertEqual(f.read(), b'staged')
+      # An input that is in no directory is left out; the report then shows the case without it.
+      self.assertEqual(run_ios.stage_report_inputs(matrix, inputs_dir, (os.path.join(tmp, 'missing'),)), [])
+
   def test_run_ios_xcresult_extraction(self):
     import json  # pylint: disable=g-import-not-at-top
     import run_ios  # pylint: disable=g-import-not-at-top
