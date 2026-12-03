@@ -70,7 +70,7 @@ run_ios.py --- devicectl/simctl launch -- --case <id> ------> the iPhone / Simul
 
 ## Build
 
-Requirements: macOS with Xcode 16+ (`xcodebuild`, `xcrun`) and `python3`
+Requirements: macOS with Xcode 27+ (`xcodebuild`, `xcrun`) and `python3`
 (standard library only — no `xcodegen`, CocoaPods, or pip packages). The first
 build downloads any missing pinned models (~2.7 GB for all 22 tasks, or ~150 MB
 with `--small-models-only`; already-verified models in each sample directory or
