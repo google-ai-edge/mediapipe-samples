@@ -40,7 +40,7 @@ execution and shared validation harnesses:
   `detectVideoFrame(image:timestampMs:)`)
 - `FaceLandmarker/FaceLandmarkerHelper.swift` — Swift `actor` wrapping
   `MediaPipeTasksVision.FaceLandmarker` off the main thread across `IMAGE`, `VIDEO`, and
-  `LIVE_STREAM` running modes using `@preconcurrency private import MediaPipeTasksVision`
+  `LIVE_STREAM` running modes using `private import MediaPipeTasksVision`
 
 ## Build and run
 

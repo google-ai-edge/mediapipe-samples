@@ -16,7 +16,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 
 /// Hardware delegate options exposed programmatically to callers and validation harnesses.
@@ -42,8 +42,8 @@ public enum FaceLandmarkerDelegateOption: String, CaseIterable, Identifiable, Se
 
   fileprivate var mpDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -64,7 +64,7 @@ public enum FaceLandmarkerRunningMode: String, CaseIterable, Identifiable, Senda
     }
   }
 
-  fileprivate var mpRunningMode: RunningMode {
+  fileprivate var mpRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -311,18 +311,18 @@ public struct FaceMeshTopology: Sendable {
 
   public static let shared: FaceMeshTopology = {
     func convert(_ connections: [Connection]) -> [FaceMeshConnection] {
-      connections.map { FaceMeshConnection(start: Int($0.start), end: Int($0.end)) }
+      connections.map { FaceMeshConnection(start: $0.start, end: $0.end) }
     }
     return FaceMeshTopology(
-      tesselation: convert(FaceLandmarker.tesselationConnections()),
-      faceOval: convert(FaceLandmarker.faceOvalConnections()),
-      leftEyebrow: convert(FaceLandmarker.leftEyebrowConnections()),
-      rightEyebrow: convert(FaceLandmarker.rightEyebrowConnections()),
-      leftEye: convert(FaceLandmarker.leftEyeConnections()),
-      rightEye: convert(FaceLandmarker.rightEyeConnections()),
-      leftIris: convert(FaceLandmarker.leftIrisConnections()),
-      rightIris: convert(FaceLandmarker.rightIrisConnections()),
-      lips: convert(FaceLandmarker.lipsConnections())
+      tesselation: convert(FaceLandmarker.tesselationConnections),
+      faceOval: convert(FaceLandmarker.faceOvalConnections),
+      leftEyebrow: convert(FaceLandmarker.leftEyebrowConnections),
+      rightEyebrow: convert(FaceLandmarker.rightEyebrowConnections),
+      leftEye: convert(FaceLandmarker.leftEyeConnections),
+      rightEye: convert(FaceLandmarker.rightEyeConnections),
+      leftIris: convert(FaceLandmarker.leftIrisConnections),
+      rightIris: convert(FaceLandmarker.rightIrisConnections),
+      lips: convert(FaceLandmarker.lipsConnections)
     )
   }()
 }
@@ -429,7 +429,7 @@ public enum FaceLandmarkerError: LocalizedError, Sendable {
 
 /// Actor wrapping `MediaPipeTasksVision.FaceLandmarker` off the main thread.
 ///
-/// Uses `@preconcurrency private import MediaPipeTasksVision` so hosted XCTest targets never
+/// Uses `private import MediaPipeTasksVision` so hosted XCTest targets never
 /// link duplicate MediaPipe C++ static calculator registrations.
 public actor FaceLandmarkerHelper {
   public static let modelResourceName = "face_landmarker"
@@ -469,7 +469,7 @@ public actor FaceLandmarkerHelper {
       fileExtension: Self.modelFileExtension
     )
 
-    let options = FaceLandmarkerOptions()
+    var options = FaceLandmarkerOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = configuration.delegate.mpDelegate
     options.runningMode = configuration.runningMode.mpRunningMode
@@ -486,7 +486,10 @@ public actor FaceLandmarkerHelper {
         delegateOption: configuration.delegate,
         handler: liveStreamHandler
       )
-      options.faceLandmarkerLiveStreamDelegate = createdBridge
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak createdBridge] outcome, timestampInMilliseconds in
+        createdBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampInMilliseconds)
+      }
       bridge = createdBridge
     }
 
@@ -760,8 +763,8 @@ public actor FaceLandmarkerHelper {
           x: lm.x,
           y: lm.y,
           z: lm.z,
-          visibility: lm.visibility?.floatValue,
-          presence: lm.presence?.floatValue
+          visibility: lm.visibility,
+          presence: lm.presence
         )
       }
 
@@ -786,13 +789,13 @@ public actor FaceLandmarkerHelper {
       let matrix: FaceTransformMatrix?
       if index < matrixSets.count {
         let rawMatrix = matrixSets[index]
-        let rows = Int(rawMatrix.rows)
-        let columns = Int(rawMatrix.columns)
+        let rows = rawMatrix.rows
+        let columns = rawMatrix.columns
         var values: [Float] = []
         values.reserveCapacity(rows * columns)
         for r in 0..<rows {
           for c in 0..<columns {
-            values.append(rawMatrix.value(atRow: UInt(r), column: UInt(c)))
+            values.append(rawMatrix.value(atRow: r, column: c))
           }
         }
         matrix = FaceTransformMatrix(rows: rows, columns: columns, values: values)
@@ -821,11 +824,11 @@ public actor FaceLandmarkerHelper {
   }
 }
 
-// MARK: - Live Stream Obj-C Delegate Bridge
+// MARK: - Live Stream Result Bridge
 
-private final class LiveStreamBridge: NSObject, FaceLandmarkerLiveStreamDelegate,
-  @unchecked Sendable
-{
+/// Forwards `FaceLandmarkerOptions.liveStreamResultHandler` callbacks to the sample's handler,
+/// pairing each result with the metadata of the frame it belongs to.
+private final class LiveStreamBridge: @unchecked Sendable {
   private let lock = NSLock()
   private let delegateOption: FaceLandmarkerDelegateOption
   private var handler: (@Sendable (Result<FaceLandmarkerOutput, Error>) -> Void)?
@@ -837,7 +840,6 @@ private final class LiveStreamBridge: NSObject, FaceLandmarkerLiveStreamDelegate
   ) {
     self.delegateOption = delegateOption
     self.handler = handler
-    super.init()
   }
 
   func recordDispatch(timestampMs: Int, imageSize: CGSize) {
@@ -862,11 +864,9 @@ private final class LiveStreamBridge: NSObject, FaceLandmarkerLiveStreamDelegate
     lock.unlock()
   }
 
-  func faceLandmarker(
-    _ faceLandmarker: FaceLandmarker,
-    didFinishDetection result: FaceLandmarkerResult?,
-    timestampInMilliseconds: Int,
-    error: Error?
+  func didFinishDetection(
+    _ outcome: Result<FaceLandmarkerResult, Error>,
+    timestampInMilliseconds: Int
   ) {
     let now = CFAbsoluteTimeGetCurrent()
     lock.lock()
@@ -876,11 +876,14 @@ private final class LiveStreamBridge: NSObject, FaceLandmarkerLiveStreamDelegate
 
     guard let currentHandler else { return }
 
-    if let error {
+    let result: FaceLandmarkerResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       currentHandler(.failure(error))
       return
     }
-    guard let result else { return }
 
     let latencyMs = meta.map { max(0.0, (now - $0.startTime) * 1_000.0) } ?? 0.0
     let imageSize = meta?.imageSize ?? CGSize(width: 1, height: 1)
