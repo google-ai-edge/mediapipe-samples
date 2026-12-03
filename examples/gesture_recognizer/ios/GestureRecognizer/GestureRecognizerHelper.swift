@@ -16,7 +16,7 @@ import AVFoundation
 import CoreGraphics
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import os
 import UIKit
 
@@ -75,8 +75,8 @@ public enum GestureRecognizerDelegateOption: String, CaseIterable, Identifiable,
 private extension GestureRecognizerDelegateOption {
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -99,7 +99,7 @@ public enum GestureRecognizerRunningMode: String, CaseIterable, Identifiable, Eq
 }
 
 private extension GestureRecognizerRunningMode {
-  var mediaPipeRunningMode: RunningMode {
+  var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -497,11 +497,10 @@ public enum GestureRecognizerError: LocalizedError, Equatable, Sendable {
   }
 }
 
-/// Private Obj-C delegate bridge that forwards MediaPipe `LIVE_STREAM` callbacks into a Swift
-/// `AsyncStream` without leaking `MediaPipeTasksVision` symbols outside this file.
-private final class LiveStreamDelegateBridge: NSObject, GestureRecognizerLiveStreamDelegate,
-  @unchecked Sendable
-{
+/// Private bridge that forwards MediaPipe `LIVE_STREAM` results, delivered through
+/// `GestureRecognizerOptions.liveStreamResultHandler`, into a Swift `AsyncStream` without leaking
+/// `MediaPipeTasksVision` symbols outside this file.
+private final class LiveStreamResultBridge: Sendable {
   private struct PendingFrame {
     let startInstant: ContinuousClock.Instant
     let imageSize: CGSize
@@ -554,18 +553,20 @@ private final class LiveStreamDelegateBridge: NSObject, GestureRecognizerLiveStr
     continuation?.finish()
   }
 
-  func gestureRecognizer(
-    _ gestureRecognizer: GestureRecognizer,
-    didFinishGestureRecognition result: GestureRecognizerResult?,
-    timestampInMilliseconds: Int,
-    error: Error?
+  func didFinishGestureRecognition(
+    _ outcome: Result<GestureRecognizerResult, any Error>,
+    timestampInMilliseconds: Int
   ) {
     let (continuation, pending) = state.withLock { state in
       (state.continuation, state.pendingFrames.removeValue(forKey: timestampInMilliseconds))
     }
     guard let continuation else { return }
 
-    if let error {
+    let result: GestureRecognizerResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       continuation.yield(.failure(.inferenceFailed(error.localizedDescription)))
       return
     }
@@ -592,7 +593,7 @@ public actor GestureRecognizerHelper {
   private let locator: SampleModelLocator
   private var recognizer: GestureRecognizer?
   private var activeConfiguration: GestureRecognizerConfiguration?
-  private var liveStreamBridge: LiveStreamDelegateBridge?
+  private var liveStreamBridge: LiveStreamResultBridge?
 
   public init(locator: SampleModelLocator = SampleModelLocator()) {
     self.locator = locator
@@ -625,7 +626,7 @@ public actor GestureRecognizerHelper {
       throw GestureRecognizerError.initializationFailed(error.localizedDescription)
     }
 
-    let options = GestureRecognizerOptions()
+    var options = GestureRecognizerOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = configuration.delegate.mediaPipeDelegate
     options.runningMode = configuration.runningMode.mediaPipeRunningMode
@@ -634,10 +635,16 @@ public actor GestureRecognizerHelper {
     options.minHandPresenceConfidence = configuration.minHandPresenceConfidence
     options.minTrackingConfidence = configuration.minTrackingConfidence
 
-    var newBridge: LiveStreamDelegateBridge?
+    var newBridge: LiveStreamResultBridge?
     if configuration.runningMode == .liveStream {
-      let bridge = LiveStreamDelegateBridge()
-      options.gestureRecognizerLiveStreamDelegate = bridge
+      let bridge = LiveStreamResultBridge()
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak bridge] outcome, timestampInMilliseconds in
+        bridge?.didFinishGestureRecognition(
+          outcome,
+          timestampInMilliseconds: timestampInMilliseconds
+        )
+      }
       newBridge = bridge
     }
 
@@ -955,22 +962,12 @@ public actor GestureRecognizerHelper {
   }
 
   fileprivate nonisolated static func convertResult(
-    _ result: GestureRecognizerResult?,
+    _ result: GestureRecognizerResult,
     inferenceTimeMs: Double,
     timestampMs: Int,
     imageSize: CGSize,
     runningMode: GestureRecognizerRunningMode
   ) -> GestureRecognitionResult {
-    guard let result else {
-      return GestureRecognitionResult(
-        hands: [],
-        inferenceTimeMs: inferenceTimeMs,
-        timestampMs: timestampMs,
-        imageSize: imageSize,
-        runningMode: runningMode
-      )
-    }
-
     let handCount = max(
       result.landmarks.count,
       result.gestures.count,
