@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksDecision
+private import MediaPipeTasksDecision
 
 // MARK: - Model & Hardware Options
 
