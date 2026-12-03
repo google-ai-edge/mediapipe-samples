@@ -15,7 +15,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 
 /// Supported MediaPipe image embedding models bundled with this sample.
@@ -96,8 +96,8 @@ public enum ImageEmbedderDelegateOption: String, CaseIterable, Identifiable, Sen
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -126,7 +126,7 @@ public enum ImageEmbedderRunningModeOption: String, CaseIterable, Identifiable, 
     }
   }
 
-  fileprivate var mediaPipeRunningMode: RunningMode {
+  fileprivate var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -341,15 +341,16 @@ public actor ImageEmbedderHelper {
     let start = ContinuousClock.now
     switch runningMode {
     case .image:
-      imageEmbedder = try Self.createEmbedder(config: config, liveStreamDelegate: nil)
+      imageEmbedder = try Self.createEmbedder(config: config, liveStreamResultHandler: nil)
     case .video:
-      videoEmbedder = try Self.createEmbedder(config: config, liveStreamDelegate: nil)
+      videoEmbedder = try Self.createEmbedder(config: config, liveStreamResultHandler: nil)
     case .liveStream:
+      let session = LiveStreamSession()
       let embedder = try Self.createEmbedder(
         config: config,
-        liveStreamDelegate: liveStreamBox
+        liveStreamResultHandler: liveStreamBox.resultHandler(for: session)
       )
-      liveStreamBox.install(embedder: embedder, onEvent: nil)
+      liveStreamBox.install(embedder: embedder, session: session, onEvent: nil)
     }
 
     activeConfig = config
@@ -471,7 +472,7 @@ public actor ImageEmbedderHelper {
         rawResult = try embedder.embed(
           videoFrame: mpImage,
           timestampInMilliseconds: effectiveTs,
-          regionOfInterest: roi
+          imageProcessingOptions: ImageProcessingOptions(regionOfInterest: roi)
         )
       } else {
         rawResult = try embedder.embed(
@@ -651,22 +652,24 @@ public actor ImageEmbedderHelper {
     )
 
     let start = ContinuousClock.now
-    let refEmbedder = try Self.createEmbedder(config: imageConfig, liveStreamDelegate: nil)
+    let refEmbedder = try Self.createEmbedder(config: imageConfig, liveStreamResultHandler: nil)
     let (referenceEmbedding, referenceMs) = try runImageEmbed(
       embedder: refEmbedder,
       image: referenceImage,
       regionOfInterest: nil
     )
 
+    let session = LiveStreamSession()
     let liveEmbedder = try Self.createEmbedder(
       config: liveConfig,
-      liveStreamDelegate: liveStreamBox
+      liveStreamResultHandler: liveStreamBox.resultHandler(for: session)
     )
 
     imageEmbedder = refEmbedder
     activeConfig = liveConfig
     liveStreamBox.install(
       embedder: liveEmbedder,
+      session: session,
       referenceEmbedding: referenceEmbedding,
       referenceInferenceMs: referenceMs,
       onEvent: onEvent
@@ -729,7 +732,7 @@ public actor ImageEmbedderHelper {
       l2Normalize: config.l2Normalize,
       quantize: config.quantize
     )
-    let created = try Self.createEmbedder(config: imageConfig, liveStreamDelegate: nil)
+    let created = try Self.createEmbedder(config: imageConfig, liveStreamResultHandler: nil)
     imageEmbedder = created
     return created
   }
@@ -749,7 +752,7 @@ public actor ImageEmbedderHelper {
       l2Normalize: config.l2Normalize,
       quantize: config.quantize
     )
-    let created = try Self.createEmbedder(config: videoConfig, liveStreamDelegate: nil)
+    let created = try Self.createEmbedder(config: videoConfig, liveStreamResultHandler: nil)
     videoEmbedder = created
     lastVideoTimestampMs = -1
     return created
@@ -765,7 +768,10 @@ public actor ImageEmbedderHelper {
     let rawResult: ImageEmbedderResult
     do {
       if let roi = regionOfInterest {
-        rawResult = try embedder.embed(image: mpImage, regionOfInterest: roi)
+        rawResult = try embedder.embed(
+          image: mpImage,
+          imageProcessingOptions: ImageProcessingOptions(regionOfInterest: roi)
+        )
       } else {
         rawResult = try embedder.embed(image: mpImage)
       }
@@ -815,16 +821,16 @@ public actor ImageEmbedderHelper {
 
   private static func createEmbedder(
     config: Configuration,
-    liveStreamDelegate: (any ImageEmbedderLiveStreamDelegate)?
+    liveStreamResultHandler: ImageEmbedderOptions.LiveStreamResultHandler?
   ) throws -> ImageEmbedder {
-    let options = ImageEmbedderOptions()
+    var options = ImageEmbedderOptions()
     options.baseOptions.modelAssetPath = config.modelPath
     options.baseOptions.delegate = config.delegate.mediaPipeDelegate
     options.runningMode = config.runningMode.mediaPipeRunningMode
     options.l2Normalize = config.l2Normalize
     options.quantize = config.quantize
     if config.runningMode == .liveStream {
-      options.imageEmbedderLiveStreamDelegate = liveStreamDelegate
+      options.liveStreamResultHandler = liveStreamResultHandler
     }
 
     do {
@@ -901,7 +907,7 @@ public actor ImageEmbedderHelper {
       similarity = try ImageEmbedder.cosineSimilarity(
         embedding1: firstEmbedding,
         embedding2: secondEmbedding
-      ).doubleValue
+      )
     } catch {
       throw ImageEmbedderError.inferenceFailed(error.localizedDescription)
     }
@@ -924,16 +930,14 @@ public actor ImageEmbedderHelper {
   fileprivate static func extractValues(
     from embedding: Embedding
   ) -> (floats: [Float]?, quantized: [UInt8]?, dimensions: Int, norm: Double) {
-    if let floatNumbers = embedding.floatEmbedding, !floatNumbers.isEmpty {
-      let floats = floatNumbers.map(\.floatValue)
+    if let floats = embedding.floatEmbedding, !floats.isEmpty {
       let sumSq = floats.reduce(0.0) { acc, value in
         let d = Double(value)
         return acc + d * d
       }
       return (floats, nil, floats.count, sqrt(sumSq))
     }
-    if let quantizedNumbers = embedding.quantizedEmbedding, !quantizedNumbers.isEmpty {
-      let bytes = quantizedNumbers.map(\.uint8Value)
+    if let bytes = embedding.quantizedEmbedding, !bytes.isEmpty {
       let sumSq = bytes.reduce(0.0) { acc, value in
         let signed = Double(Int8(bitPattern: value))
         return acc + signed * signed
@@ -950,11 +954,17 @@ public actor ImageEmbedderHelper {
   }
 }
 
-// MARK: - Thread-Safe Live Stream Delegate Bridge
+// MARK: - Thread-Safe Live Stream Result Bridge
 
-private final class LiveStreamBox: NSObject, ImageEmbedderLiveStreamDelegate, @unchecked Sendable {
+/// Identifies the live-stream embedder that a result comes from. MediaPipe's
+/// `ImageEmbedderOptions.liveStreamResultHandler` does not receive the embedder and is set before
+/// the embedder exists, so the handler of each embedder captures a session instead.
+private final class LiveStreamSession: Sendable {}
+
+private final class LiveStreamBox: @unchecked Sendable {
   private let lock = NSLock()
   private var embedder: ImageEmbedder?
+  private var session: LiveStreamSession?
   private var referenceEmbedding: Embedding?
   private var referenceInferenceMs: Double = 0
   private var onEvent: (@Sendable (LiveEmbeddingComparisonEvent) -> Void)?
@@ -962,14 +972,30 @@ private final class LiveStreamBox: NSObject, ImageEmbedderLiveStreamDelegate, @u
   private var lastTimestampMs: Int = 0
   private var pendingStarts: [Int: ContinuousClock.Instant] = [:]
 
+  /// Returns the `liveStreamResultHandler` for the embedder of `session`. The helper owns the box:
+  /// once it is released, results still in flight are dropped.
+  func resultHandler(
+    for session: LiveStreamSession
+  ) -> ImageEmbedderOptions.LiveStreamResultHandler {
+    { [weak self] outcome, timestampInMilliseconds in
+      self?.didFinishEmbedding(
+        outcome,
+        timestampInMilliseconds: timestampInMilliseconds,
+        session: session
+      )
+    }
+  }
+
   func install(
     embedder: ImageEmbedder,
+    session: LiveStreamSession,
     referenceEmbedding: Embedding? = nil,
     referenceInferenceMs: Double = 0,
     onEvent: (@Sendable (LiveEmbeddingComparisonEvent) -> Void)?
   ) {
     lock.lock()
     self.embedder = embedder
+    self.session = session
     self.referenceEmbedding = referenceEmbedding
     self.referenceInferenceMs = referenceInferenceMs
     self.onEvent = onEvent
@@ -989,6 +1015,7 @@ private final class LiveStreamBox: NSObject, ImageEmbedderLiveStreamDelegate, @u
   func reset() {
     lock.lock()
     self.embedder = nil
+    self.session = nil
     self.referenceEmbedding = nil
     self.referenceInferenceMs = 0
     self.onEvent = nil
@@ -1047,14 +1074,13 @@ private final class LiveStreamBox: NSObject, ImageEmbedderLiveStreamDelegate, @u
     }
   }
 
-  func imageEmbedder(
-    _ imageEmbedder: ImageEmbedder,
-    didFinishEmbedding result: ImageEmbedderResult?,
+  func didFinishEmbedding(
+    _ outcome: Result<ImageEmbedderResult, any Error>,
     timestampInMilliseconds: Int,
-    error: Error?
+    session: LiveStreamSession
   ) {
     lock.lock()
-    guard self.embedder === imageEmbedder else {
+    guard self.session === session else {
       lock.unlock()
       return
     }
@@ -1067,11 +1093,15 @@ private final class LiveStreamBox: NSObject, ImageEmbedderLiveStreamDelegate, @u
 
     let latencyMs = startInstant.map { ImageEmbedderHelper.elapsedMilliseconds(since: $0) } ?? 0.0
 
-    if let error {
+    let result: ImageEmbedderResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       callback?(.error(error.localizedDescription))
       return
     }
-    guard let liveEmbedding = result?.embeddingResult.embeddings.first else {
+    guard let liveEmbedding = result.embeddingResult.embeddings.first else {
       callback?(.error("Live stream returned an empty embedding result."))
       return
     }
