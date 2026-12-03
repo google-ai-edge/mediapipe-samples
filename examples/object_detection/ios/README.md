@@ -30,7 +30,7 @@ components and test helpers live in [`ios-common/`](../../../ios-common).
   `Pets Studio`) or any photo/video chosen via `PhotosPicker`, drawing
   color-coded SwiftUI `Canvas` bounding boxes and floating confidence pills.
 - **Live Camera Mode**: Native `AVCaptureSession` feed running
-  `RunningMode.liveStream` with real-time bounding box overlays and front/back
+  `VisionRunningMode.liveStream` with real-time bounding box overlays and front/back
   lens switching on iPhone/iPad (and a clean `ContentUnavailableView` fallback
   on iOS Simulator).
 - **Model & Hardware Settings**: Switch between all five models, toggle CPU /
