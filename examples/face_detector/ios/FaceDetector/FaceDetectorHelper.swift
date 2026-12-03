@@ -15,7 +15,7 @@
 import AVFoundation
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 import os
 
@@ -94,8 +94,8 @@ public enum FaceDetectorDelegateOption: String, CaseIterable, Identifiable, Send
 private extension FaceDetectorDelegateOption {
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -118,7 +118,7 @@ public enum FaceDetectorRunningMode: String, CaseIterable, Identifiable, Sendabl
 }
 
 private extension FaceDetectorRunningMode {
-  var mediaPipeRunningMode: RunningMode {
+  var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -359,7 +359,7 @@ public actor FaceDetectorHelper {
       throw FaceDetectorError.initializationFailed(error.localizedDescription)
     }
 
-    let options = FaceDetectorOptions()
+    var options = FaceDetectorOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.runningMode = runningMode.mediaPipeRunningMode
@@ -369,7 +369,10 @@ public actor FaceDetectorHelper {
     var bridge: LiveStreamBridge?
     if runningMode == .liveStream {
       let createdBridge = LiveStreamBridge(onResult: onLiveStreamResult)
-      options.faceDetectorLiveStreamDelegate = createdBridge
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak createdBridge] outcome, timestampMs in
+        createdBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampMs)
+      }
       bridge = createdBridge
     }
 
@@ -686,7 +689,7 @@ public actor FaceDetectorHelper {
           x: Double(kp.location.x),
           y: Double(kp.location.y),
           label: kp.label,
-          score: kp.score
+          score: kp.score ?? 0
         )
       }
       return DetectedFace(
@@ -714,10 +717,9 @@ public actor FaceDetectorHelper {
   }
 }
 
-// MARK: - Live Stream Delegate Bridge
+// MARK: - Live Stream Result Bridge
 
-private final class LiveStreamBridge: NSObject, FaceDetectorLiveStreamDelegate, @unchecked Sendable
-{
+private final class LiveStreamBridge: Sendable {
   private struct PendingFrame {
     let imageSize: CGSize
     let submittedAt: ContinuousClock.Instant
@@ -733,7 +735,6 @@ private final class LiveStreamBridge: NSObject, FaceDetectorLiveStreamDelegate, 
 
   init(onResult: (@Sendable (Result<FaceDetectionResult, FaceDetectorError>) -> Void)?) {
     self.onResult = onResult
-    super.init()
   }
 
   func recordSubmission(
@@ -756,11 +757,9 @@ private final class LiveStreamBridge: NSObject, FaceDetectorLiveStreamDelegate, 
     }
   }
 
-  func faceDetector(
-    _ faceDetector: FaceDetector,
-    didFinishDetection result: FaceDetectorResult?,
-    timestampInMilliseconds: Int,
-    error: Error?
+  func didFinishDetection(
+    _ outcome: Result<FaceDetectorResult, any Error>,
+    timestampInMilliseconds: Int
   ) {
     guard let onResult else { return }
 
@@ -771,12 +770,15 @@ private final class LiveStreamBridge: NSObject, FaceDetectorLiveStreamDelegate, 
       return (state.lastImageSize, 0)
     }
 
-    if let error {
+    let result: FaceDetectorResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       onResult(.failure(.inferenceFailed(error.localizedDescription)))
       return
     }
 
-    guard let result else { return }
     let converted = FaceDetectorHelper.convert(
       result: result,
       imageSize: imageSize,
