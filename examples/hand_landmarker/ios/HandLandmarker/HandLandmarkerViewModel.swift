@@ -784,6 +784,8 @@ public final class HandLandmarkerViewModel {
   /// Runs hand landmarking on a single `UIImage` (reloading `.image` mode if needed).
   @discardableResult
   public func detect(image: UIImage) async -> HandLandmarkerFrameResult? {
+    displayImage = image
+    activeVideoURL = nil
     if runningMode != .image || !isReady {
       runningMode = .image
       let loaded = await loadLandmarker()
@@ -837,6 +839,8 @@ public final class HandLandmarkerViewModel {
     image: UIImage,
     timestampMs: Int
   ) async -> HandLandmarkerFrameResult? {
+    displayImage = image
+    activeVideoURL = nil
     if runningMode != .video || !isReady {
       runningMode = .video
       let loaded = await loadLandmarker()

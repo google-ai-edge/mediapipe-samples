@@ -39,6 +39,7 @@ sys.path.insert(0, SCRIPT_DIR)
 
 import android_adapter  # pylint: disable=g-import-not-at-top,wrong-import-position
 import assets  # pylint: disable=wrong-import-position
+import ios_adapter  # pylint: disable=wrong-import-position
 import policy  # pylint: disable=wrong-import-position
 import python_adapter  # pylint: disable=wrong-import-position
 import spec  # pylint: disable=wrong-import-position
@@ -689,6 +690,12 @@ class SpecTest(unittest.TestCase):
       found = android_adapter.problems()
     self.assertTrue(any('object_detector' in line and 'no adapter' in line for line in found), found)
 
+  def test_ios_samples_can_be_driven_through_their_cases(self):
+    self.assertEqual(ios_adapter.problems(), [])
+    with mock.patch.object(ios_adapter, 'ADAPTERS_DIR', os.path.join(REPO_DIR, 'no-such-directory')):
+      found = ios_adapter.problems()
+    self.assertTrue(any('object_detector' in line and 'no adapter' in line for line in found), found)
+
   def test_python_samples_can_do_what_the_spec_asks(self):
     self.assertEqual(python_adapter.problems(), [])
     # A sample that cannot honour an option is reported, not run with another value.
@@ -810,11 +817,15 @@ class ObservationsTest(unittest.TestCase):
     judged = self._statuses(self._document())
     self.assertEqual(len(judged), 12)
     self.assertEqual({result['status'] for result in judged.values()}, {'PASS'})
-    # The "unsupported" entries of Python and Android do not excuse an iOS app.
+    # Entries are scoped per platform: iOS uses its own entry and does not inherit Android/Python-only entries.
     ios_judged = self._statuses(self._document('ios'))
-    self.assertIsNone(ios_judged['text__text_summarizer__gemma_200m__tldr__GPU']['knownUnsupported'])
+    ios_gpu = ios_judged['text__text_summarizer__gemma_200m__tldr__GPU']
+    self.assertIsNotNone(ios_gpu['knownUnsupported'])
+    self.assertEqual(ios_gpu['knownUnsupported']['platform'], 'ios')
+    self.assertEqual(ios_gpu['sample'], 'examples/text_summarizer/ios')
     gpu = judged['text__text_summarizer__gemma_200m__tldr__GPU']
     self.assertIsNotNone(gpu['knownUnsupported'])
+    self.assertEqual(gpu['knownUnsupported']['platform'], 'android')
     self.assertIn('listed as "unsupported"', gpu['note'])
     self.assertEqual(gpu['sample'], 'examples/text_summarizer/android')
 
@@ -980,6 +991,17 @@ class PolicyTest(unittest.TestCase):
     ])
     self.assertEqual(policy.find_gpu_evidence(android_cpu, 'android'), [])
     self.assertEqual(policy.find_gpu_evidence(gpu_log, 'android'), [])
+    ios_gpu = '\n'.join([
+        'INFO: Initialized TensorFlow Lite runtime.',
+        'INFO: Created TensorFlow Lite delegate for Metal.',
+        'INFO: Replacing 263 out of 263 node(s) with delegate (unknown) node, yielding 1 partitions for subgraph 0.',
+    ])
+    self.assertEqual(len(policy.find_gpu_evidence(ios_gpu, 'ios')), 2)
+    ios_cpu = '\n'.join([
+        'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.',
+        'INFO: Replacing 251 out of 263 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 25 partitions.',
+    ])
+    self.assertEqual(policy.find_gpu_evidence(ios_cpu, 'ios'), [])
 
   def test_digest_ignores_timing_and_rounding_noise(self):
     runs = [{'key': 'a', 'seconds': 1.5, 'data': {'similarity': 0.91912345, 'labels': ['x', 'y']}}]
@@ -1131,11 +1153,17 @@ class MatrixTest(unittest.TestCase):
     self.assertIsNotNone(spec.known_unsupported(int8, system='Darwin'))
     self.assertIsNone(spec.known_unsupported(int8, system='Linux'))
     self.assertIsNone(spec.known_unsupported(case('object_detector', 'efficientdet_lite0_float32', 'GPU'), 'Darwin'))
-    # Entries are scoped per platform: iOS has none until observed on iOS.
+    # Entries are scoped per platform: each platform only matches its own observed entries.
     summarizer = case('text_summarizer', 'gemma_200m', 'GPU')
     self.assertEqual(spec.known_unsupported(summarizer)['task'], 'text_summarizer')
-    self.assertEqual(spec.known_unsupported(summarizer, platform='android')['task'], 'text_summarizer')
-    self.assertIsNone(spec.known_unsupported(summarizer, platform='ios'))
+    self.assertEqual(spec.known_unsupported(summarizer, platform='android')['platform'], 'android')
+    self.assertEqual(spec.known_unsupported(summarizer, platform='ios')['platform'], 'ios')
+    self.assertIsNone(spec.known_unsupported(summarizer, platform='web'))
+    # Python-only unsupported entries (e.g. PocketTTS GPU) do not excuse Android or iOS.
+    pocket_gpu = case('text_to_speech', 'pocket_tts_en', 'GPU')
+    self.assertIsNotNone(spec.known_unsupported(pocket_gpu, platform='python'))
+    self.assertIsNone(spec.known_unsupported(pocket_gpu, platform='android'))
+    self.assertIsNone(spec.known_unsupported(pocket_gpu, platform='ios'))
     # Text embedder distinguishes embedding_gemma's 1.3.0 zero-norm Metal bug from other Darwin GPU text embedders.
     gemma = spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Darwin')
     self.assertIsNotNone(gemma)
@@ -1181,8 +1209,33 @@ class MatrixTest(unittest.TestCase):
       self.assertIsNotNone(entry, f'{task_name}/{model_name}')
       status, _, _ = policy.decide(c, {'error': err_1_3_0}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'{task_name}/{model_name}')
+    for task_name, model_name, err_ios in [
+        ('object_detector', 'efficientdet_lite0_int8',
+         'INVALID_ARGUMENT: Quantized tensors are not supported by the macOS/iOS GPU delegate.'),
+        ('audio_classifier', 'yamnet',
+         'INTERNAL: RET_CHECK failure TFLGpuDelegateBindMetalBufferToTensor( delegate_.get(), ...) == true'),
+        ('text_classifier', 'bert_classifier',
+         'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: ERROR: TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.'),
+        ('text_classifier', 'average_word_classifier',
+         'INTERNAL: TFLGpuDelegateBindMetalBufferToTensor( delegate_.get(), ...) == true'),
+        ('language_detector', 'language_detector',
+         'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: WARNING: Attempting to use a delegate that only supports static-sized tensors'),
+        ('text_embedder', 'universal_sentence_encoder',
+         'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: WARNING: Attempting to use a delegate that only supports static-sized tensors'),
+        ('text_embedder', 'embedding_gemma',
+         'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: ERROR: TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.'),
+        ('text_embedder', 'bert_embedder',
+         'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: WARNING: Attempting to use a delegate that only supports static-sized tensors'),
+        ('text_proofreader', 'gemma_200m', 'INVALID_ARGUMENT: TextProofreader::The delegate must be CPU.'),
+        ('text_summarizer', 'gemma_200m', 'INVALID_ARGUMENT: TextSummarizer::The delegate must be CPU.'),
+    ]:
+      c = case(task_name, model_name, 'GPU')
+      entry = spec.known_unsupported(c, platform='ios')
+      self.assertIsNotNone(entry, f'ios {task_name}/{model_name}')
+      status, _, _ = policy.decide(c, {'error': err_ios}, verified, [], entry)
+      self.assertEqual(status, 'UNSUPPORTED', f'ios {task_name}/{model_name}')
     entries = [entry for task in spec.tasks() for entry in task.get('unsupported', [])]
-    self.assertEqual(len(entries), 18)
+    self.assertEqual(len(entries), 27)
     for entry in entries:
       err = entry['error']
       self.assertTrue((isinstance(err, str) and err) or (isinstance(err, list) and err and all(isinstance(s, str) and s for s in err)))
@@ -1205,6 +1258,61 @@ class MatrixTest(unittest.TestCase):
         run_local.parse_options(['--cpu-only', '--delegates', 'cpu,gpu'])
     with mock.patch.object(run_local.os, 'name', 'nt'):
       self.assertTrue(run_local.venv_python('C:\\work').endswith(os.path.join('venv', 'Scripts', 'python.exe')))
+
+  def test_run_ios_cli_options(self):
+    import contextlib  # pylint: disable=g-import-not-at-top
+    import io  # pylint: disable=g-import-not-at-top
+    import run_ios  # pylint: disable=g-import-not-at-top
+    opts = run_ios.parse_options(['--build', '--simulator', '--tasks', 'vision/object_detector'])
+    self.assertTrue(opts.build)
+    self.assertEqual(opts.simulator, 'AUTO')
+    self.assertEqual(opts.delegates, ['CPU', 'GPU'])
+    cpu_opts = run_ios.parse_options(['--cpu-only'])
+    self.assertEqual(cpu_opts.delegates, ['CPU'])
+    build_only = run_ios.parse_options(['--build-only', '--build-for-testing', '--unsigned'])
+    self.assertTrue(build_only.build)
+    self.assertTrue(build_only.build_only)
+    self.assertTrue(build_only.build_for_testing)
+    with contextlib.redirect_stderr(io.StringIO()):
+      with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--device', 'abc', '--simulator'])
+      with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--mediapipe-version', '1.3.0'])
+      with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--no-install', '--build'])
+
+  def test_run_ios_xcresult_extraction(self):
+    import json  # pylint: disable=g-import-not-at-top
+    import run_ios  # pylint: disable=g-import-not-at-top
+    from unittest import mock  # pylint: disable=g-import-not-at-top
+    cid = 'text__language_detector__language_detector__detect__CPU'
+    uuid_str = '12345678-1234-1234-1234-123456789ABC'
+
+    def fake_run(cmd, timeout=None):  # pylint: disable=unused-argument
+      out_dir = cmd[cmd.index('--output-path') + 1]
+      with open(os.path.join(out_dir, 'f1.json'), 'w', encoding='utf-8') as f:
+        f.write('{"cases": []}')
+      with open(os.path.join(out_dir, 'f2.json'), 'w', encoding='utf-8') as f:
+        f.write('{"runs": []}')
+      with open(os.path.join(out_dir, 'f3.log'), 'w', encoding='utf-8') as f:
+        f.write('INFO: Created TensorFlow Lite delegate for Metal.\n')
+      manifest = [{
+          'attachments': [
+              {'exportedFileName': 'f1.json', 'suggestedHumanReadableName': f'validation/cases_0_{uuid_str}.json'},
+              {'exportedFileName': 'f2.json', 'suggestedHumanReadableName': f'validation/{cid}.json'},
+              {'exportedFileName': 'f3.log', 'suggestedHumanReadableName': f'validation/{cid}_1_{uuid_str}.log'},
+          ]
+      }]
+      with open(os.path.join(out_dir, 'manifest.json'), 'w', encoding='utf-8') as f:
+        json.dump(manifest, f)
+      return mock.Mock(returncode=0, stdout='', stderr='')
+
+    with tempfile.TemporaryDirectory() as dest:
+      with mock.patch.object(run_ios, 'run', side_effect=fake_run):
+        run_ios.extract_xcresult_to_dir('/tmp/fake.xcresult', dest)
+      self.assertTrue(os.path.isfile(os.path.join(dest, 'cases.json')))
+      self.assertTrue(os.path.isfile(os.path.join(dest, f'{cid}.json')))
+      self.assertTrue(os.path.isfile(os.path.join(dest, f'{cid}.log')))
 
   def test_samples_use_hf_hub_download(self):
     for task in spec.tasks():

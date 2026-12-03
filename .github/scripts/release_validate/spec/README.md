@@ -26,24 +26,12 @@ python3 .github/scripts/release_validate/spec.py check
   (`adapters/<task>/<Task>Adapter.kt`) drives the ViewModel of the sample
   through the steps and options of a case, and reads the result from its UI
   state.
-- **iOS apps**: there is no runner for them yet. The spec lists their sample
-  directories, and this is the path a runner takes:
-
-  ```sh
-  # 1. The cases of the platform as one flat file: options, steps and
-  #    expectation of every case resolved, and the pinned files it needs.
-  python3 .github/scripts/release_validate/spec.py export --platform ios --out cases.json
-
-  # 2. The runner drives the apps through these cases and writes what each
-  #    returned (see "Observations") to observations.json.
-
-  # 3. The same verifiers, rules and report as for the Python samples.
-  python3 .github/scripts/release_validate/verify_observations.py observations.json
-  ```
-
-  So a runner has two things of its own: how it drives its sample (the
-  counterpart of `python_adapter.py`) and how it reads the result (the
-  counterpart of the observers in `worker.py`). It needs no checks.
+- **iOS apps** (`examples/*/ios`): `run_ios.py`, with the validation app in
+  `ios-validation/`. One adapter per sample (`adapters/<task>/<Task>Adapter.swift`)
+  drives the ViewModel of the sample through the steps and options of a case,
+  and reads the result from its UI state. It also exposes a hosted XCTest target
+  for OmniLab / `xcodebuild test-without-building` workflows (`--judge-xcresult`
+  / `--judge-results-dir` / `verify_observations.py`).
 
 A case is one task, model, mode and delegate. Its id, for example
 `vision__face_detector__blaze_face_short_range__image__GPU`, is the same on

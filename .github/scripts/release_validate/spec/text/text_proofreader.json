@@ -31,6 +31,15 @@
       "delegate": "GPU",
       "error": "Only CPU delegate is supported.",
       "reason": "TextProofreaderOptions in the MediaPipe Android SDK exposes no GPU delegate option."
+    },
+    {
+      "platform": "ios",
+      "delegate": "GPU",
+      "error": [
+        "TextProofreader::The delegate must be CPU.",
+        "Only CPU delegate is supported."
+      ],
+      "reason": "The MediaPipe iOS TextProofreader task rejects the GPU delegate."
     }
   ],
   "tests": [

@@ -901,6 +901,8 @@ public final class HolisticLandmarkerViewModel {
   /// Runs single-image holistic landmark detection (`IMAGE` running mode) on `image`.
   @discardableResult
   public func detect(image: UIImage) async -> HolisticLandmarkerOutput? {
+    customImage = image
+    videoURL = nil
     if !isReady || runningMode != .image {
       runningMode = .image
       guard await loadLandmarker() else { return nil }
@@ -944,6 +946,8 @@ public final class HolisticLandmarkerViewModel {
       errorMessage = "Configure VIDEO running mode before calling detect(videoFrame:)."
       return nil
     }
+    customImage = image
+    videoURL = nil
     do {
       let output = try await helper.detect(
         videoFrame: image,
@@ -981,10 +985,9 @@ public final class HolisticLandmarkerViewModel {
     maskOverlayImage = nil
     errorMessage = nil
 
-    if runningMode != .video || !isReady {
-      runningMode = .video
-      guard await loadLandmarker() else { return nil }
-    }
+    // Always load a fresh `.video` instance so timestamps restart cleanly from 0 ms.
+    runningMode = .video
+    guard await loadLandmarker() else { return nil }
 
     generation &+= 1
     let currentGen = generation

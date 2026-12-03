@@ -236,6 +236,10 @@ public struct HolisticBlendshapeCategory: Identifiable, Equatable, Sendable {
 public struct HolisticSegmentationMask: Equatable, Sendable {
   public let width: Int
   public let height: Int
+  public let channels: Int
+  public let minConfidence: Float
+  public let maxConfidence: Float
+  public let nonFiniteCount: Int
   /// Single-channel `[0, 255]` foreground confidence values in row-major order.
   public let alphaBytes: [UInt8]
   /// Fraction of pixels classified as foreground (`confidence >= 0.5`).
@@ -248,6 +252,10 @@ public struct HolisticSegmentationMask: Equatable, Sendable {
   public init(
     width: Int,
     height: Int,
+    channels: Int = 1,
+    minConfidence: Float = 0.0,
+    maxConfidence: Float = 1.0,
+    nonFiniteCount: Int = 0,
     alphaBytes: [UInt8],
     foregroundFraction: Double,
     centroidX: Double,
@@ -255,6 +263,10 @@ public struct HolisticSegmentationMask: Equatable, Sendable {
   ) {
     self.width = width
     self.height = height
+    self.channels = channels
+    self.minConfidence = minConfidence
+    self.maxConfidence = maxConfidence
+    self.nonFiniteCount = nonFiniteCount
     self.alphaBytes = alphaBytes
     self.foregroundFraction = foregroundFraction
     self.centroidX = centroidX
@@ -1078,6 +1090,9 @@ public actor HolisticLandmarkerHelper {
     var foregroundCount = 0
     var sumX = 0.0
     var sumY = 0.0
+    var minVal = Float.greatestFiniteMagnitude
+    var maxVal = -Float.greatestFiniteMagnitude
+    var nonFiniteCount = 0
     let invW = 1.0 / Double(width)
     let invH = 1.0 / Double(height)
 
@@ -1089,7 +1104,16 @@ public actor HolisticLandmarkerHelper {
         let normY = (Double(y) + 0.5) * invH
         for x in 0..<width {
           let index = rowOffset + x
-          let value = max(0.0, min(1.0, ptr[index]))
+          let raw = ptr[index]
+          let value: Float
+          if raw.isFinite {
+            if raw < minVal { minVal = raw }
+            if raw > maxVal { maxVal = raw }
+            value = max(0.0, min(1.0, raw))
+          } else {
+            nonFiniteCount += 1
+            value = 0.0
+          }
           alphaBytes[index] = UInt8((value * 255.0).rounded())
           if value >= 0.5 {
             foregroundCount += 1
@@ -1106,6 +1130,9 @@ public actor HolisticLandmarkerHelper {
         for x in 0..<width {
           let index = rowOffset + x
           let value = ptr[index]
+          let normalized = Float(value) / 255.0
+          if normalized < minVal { minVal = normalized }
+          if normalized > maxVal { maxVal = normalized }
           alphaBytes[index] = value
           if value >= 128 {
             foregroundCount += 1
@@ -1121,10 +1148,16 @@ public actor HolisticLandmarkerHelper {
     let fraction = Double(foregroundCount) / Double(totalPixels)
     let centroidX = foregroundCount > 0 ? sumX / Double(foregroundCount) : 0.0
     let centroidY = foregroundCount > 0 ? sumY / Double(foregroundCount) : 0.0
+    let resolvedMin = minVal == Float.greatestFiniteMagnitude ? 0.0 : minVal
+    let resolvedMax = maxVal == -Float.greatestFiniteMagnitude ? 0.0 : maxVal
 
     return HolisticSegmentationMask(
       width: width,
       height: height,
+      channels: 1,
+      minConfidence: resolvedMin,
+      maxConfidence: resolvedMax,
+      nonFiniteCount: nonFiniteCount,
       alphaBytes: alphaBytes,
       foregroundFraction: fraction,
       centroidX: centroidX,
