@@ -42,7 +42,8 @@ both standalone execution and shared validation harnesses:
 
 ### Prerequisites
 
-- **Xcode 16 or newer** (iOS 18.0+ deployment target).
+- **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
+  built with; iOS 18.0+ deployment target).
 - An iPhone/iPad running iOS 18.0+ (required for live camera feed) or an
   iOS 18+ Simulator (for Gallery photos, videos, and XCTests).
 

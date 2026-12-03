@@ -16,7 +16,7 @@ import AVFoundation
 import CoreGraphics
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 import os
 
@@ -55,8 +55,8 @@ public enum HolisticLandmarkerDelegateOption: String, CaseIterable, Identifiable
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -71,7 +71,7 @@ public enum HolisticRunningModeOption: String, CaseIterable, Identifiable, Senda
 
   public var displayName: String { rawValue }
 
-  fileprivate var mediaPipeRunningMode: RunningMode {
+  fileprivate var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -397,37 +397,37 @@ public struct HolisticPixelBufferBox: @unchecked Sendable {
 public enum HolisticLandmarkTopology {
   public static let poseConnections: [HolisticLandmarkConnection] =
     PoseLandmarker.poseLandmarks.map {
-      HolisticLandmarkConnection(start: Int($0.start), end: Int($0.end))
+      HolisticLandmarkConnection(start: $0.start, end: $0.end)
     }
 
   public static let handConnections: [HolisticLandmarkConnection] =
     HandLandmarker.handConnections.map {
-      HolisticLandmarkConnection(start: Int($0.start), end: Int($0.end))
+      HolisticLandmarkConnection(start: $0.start, end: $0.end)
     }
 
   public static let faceTesselationConnections: [HolisticLandmarkConnection] =
-    FaceLandmarker.tesselationConnections().map {
-      HolisticLandmarkConnection(start: Int($0.start), end: Int($0.end))
+    FaceLandmarker.tesselationConnections.map {
+      HolisticLandmarkConnection(start: $0.start, end: $0.end)
     }
 
   public static let faceContourConnections: [HolisticLandmarkConnection] = {
     let groups =
-      FaceLandmarker.faceOvalConnections()
-      + FaceLandmarker.leftEyeConnections()
-      + FaceLandmarker.rightEyeConnections()
-      + FaceLandmarker.leftEyebrowConnections()
-      + FaceLandmarker.rightEyebrowConnections()
-      + FaceLandmarker.lipsConnections()
+      FaceLandmarker.faceOvalConnections
+      + FaceLandmarker.leftEyeConnections
+      + FaceLandmarker.rightEyeConnections
+      + FaceLandmarker.leftEyebrowConnections
+      + FaceLandmarker.rightEyebrowConnections
+      + FaceLandmarker.lipsConnections
     return groups.map {
-      HolisticLandmarkConnection(start: Int($0.start), end: Int($0.end))
+      HolisticLandmarkConnection(start: $0.start, end: $0.end)
     }
   }()
 
   public static let faceIrisConnections: [HolisticLandmarkConnection] = {
     let groups =
-      FaceLandmarker.leftIrisConnections() + FaceLandmarker.rightIrisConnections()
+      FaceLandmarker.leftIrisConnections + FaceLandmarker.rightIrisConnections
     return groups.map {
-      HolisticLandmarkConnection(start: Int($0.start), end: Int($0.end))
+      HolisticLandmarkConnection(start: $0.start, end: $0.end)
     }
   }()
 }
@@ -521,11 +521,11 @@ public enum HolisticLandmarkerError: LocalizedError, Equatable, Sendable {
   }
 }
 
-// MARK: - Live Stream Delegate Bridge
+// MARK: - Live Stream Result Bridge
 
-private final class LiveStreamDelegateBridge: NSObject, HolisticLandmarkerLiveStreamDelegate,
-  Sendable
-{
+/// Forwards `HolisticLandmarkerOptions.liveStreamResultHandler` callbacks to the sample's handler,
+/// pairing each result with the metadata of the frame it belongs to.
+private final class LiveStreamResultBridge: Sendable {
   private struct State: Sendable {
     var handler: (@Sendable (Result<HolisticLandmarkerOutput, HolisticLandmarkerError>) -> Void)?
     var pendingFrames: [Int: (start: ContinuousClock.Instant, imageSize: CGSize)] = [:]
@@ -556,18 +556,20 @@ private final class LiveStreamDelegateBridge: NSObject, HolisticLandmarkerLiveSt
     state.withLock { $0.pendingFrames.removeAll() }
   }
 
-  func holisticLandmarker(
-    _ holisticLandmarker: HolisticLandmarker,
-    didFinishDetection result: HolisticLandmarkerResult?,
-    timestampInMilliseconds: Int,
-    error: Error?
+  func didFinishDetection(
+    _ outcome: Result<HolisticLandmarkerResult, Error>,
+    timestampInMilliseconds: Int
   ) {
     let (handler, metadata) = state.withLock { state in
       (state.handler, state.pendingFrames.removeValue(forKey: timestampInMilliseconds))
     }
     guard let handler else { return }
 
-    if let error {
+    let result: HolisticLandmarkerResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       handler(.failure(.inferenceFailed(error.localizedDescription)))
       return
     }
@@ -602,7 +604,7 @@ public actor HolisticLandmarkerHelper {
   private var activeConfiguration: HolisticLandmarkerConfiguration?
   private var activeModelPath: String?
   private var hasExecutedImageInference: Bool = false
-  private let liveStreamBridge = LiveStreamDelegateBridge()
+  private let liveStreamBridge = LiveStreamResultBridge()
 
   public init(locator: SampleModelLocator = SampleModelLocator()) {
     self.locator = locator
@@ -624,12 +626,6 @@ public actor HolisticLandmarkerHelper {
     activeModelPath = nil
     hasExecutedImageInference = false
     liveStreamBridge.clearPending()
-
-    if configuration.delegate == .gpu && configuration.outputPoseSegmentationMask {
-      throw HolisticLandmarkerError.gpuUnsupported(
-        "Pose segmentation masks are not supported with the GPU delegate on iOS. Disable Pose Segmentation Mask or switch to CPU."
-      )
-    }
 
     let modelURL: URL
     do {
@@ -654,7 +650,7 @@ public actor HolisticLandmarkerHelper {
     configuration: HolisticLandmarkerConfiguration,
     modelPath: String
   ) throws -> HolisticLandmarker {
-    let options = HolisticLandmarkerOptions()
+    var options = HolisticLandmarkerOptions()
     options.baseOptions.modelAssetPath = modelPath
     options.baseOptions.delegate = configuration.delegate.mediaPipeDelegate
     options.runningMode = configuration.runningMode.mediaPipeRunningMode
@@ -669,7 +665,10 @@ public actor HolisticLandmarkerHelper {
     options.outputPoseSegmentationMasks = configuration.outputPoseSegmentationMask
 
     if configuration.runningMode == .liveStream {
-      options.holisticLandmarkerLiveStreamDelegate = liveStreamBridge
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak liveStreamBridge] outcome, timestampMs in
+        liveStreamBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampMs)
+      }
     }
 
     do {
@@ -995,28 +994,11 @@ public actor HolisticLandmarkerHelper {
   }
 
   fileprivate static func convert(
-    result: HolisticLandmarkerResult?,
+    result: HolisticLandmarkerResult,
     imageSize: CGSize,
     timestampMs: Int,
     inferenceTimeMs: Double
   ) -> HolisticLandmarkerOutput {
-    guard let result else {
-      return HolisticLandmarkerOutput(
-        faceLandmarks: [],
-        faceBlendshapes: [],
-        poseLandmarks: [],
-        poseWorldLandmarks: [],
-        leftHandLandmarks: [],
-        leftHandWorldLandmarks: [],
-        rightHandLandmarks: [],
-        rightHandWorldLandmarks: [],
-        segmentationMask: nil,
-        imageSize: imageSize,
-        timestampMs: timestampMs,
-        inferenceTimeMs: inferenceTimeMs
-      )
-    }
-
     let faceLandmarks = result.faceLandmarks.map(convertNormalizedLandmark)
     let poseLandmarks = result.poseLandmarks.map(convertNormalizedLandmark)
     let poseWorldLandmarks = result.poseWorldLandmarks.map(convertWorldLandmark)
@@ -1065,8 +1047,8 @@ public actor HolisticLandmarkerHelper {
       x: landmark.x,
       y: landmark.y,
       z: landmark.z,
-      visibility: landmark.visibility?.floatValue,
-      presence: landmark.presence?.floatValue
+      visibility: landmark.visibility,
+      presence: landmark.presence
     )
   }
 
@@ -1075,12 +1057,12 @@ public actor HolisticLandmarkerHelper {
       x: landmark.x,
       y: landmark.y,
       z: landmark.z,
-      visibility: landmark.visibility?.floatValue,
-      presence: landmark.presence?.floatValue
+      visibility: landmark.visibility,
+      presence: landmark.presence
     )
   }
 
-  private static func convertSegmentationMask(_ mask: Mask) -> HolisticSegmentationMask? {
+  private static func convertSegmentationMask(_ mask: MPMask) -> HolisticSegmentationMask? {
     let width = mask.width
     let height = mask.height
     let totalPixels = width * height
@@ -1098,13 +1080,13 @@ public actor HolisticLandmarkerHelper {
 
     switch mask.dataType {
     case .float32:
-      let ptr = mask.float32Data
+      let elements = mask.float32Elements
       for y in 0..<height {
         let rowOffset = y * width
         let normY = (Double(y) + 0.5) * invH
         for x in 0..<width {
           let index = rowOffset + x
-          let raw = ptr[index]
+          let raw = elements[index]
           let value: Float
           if raw.isFinite {
             if raw < minVal { minVal = raw }
@@ -1123,13 +1105,13 @@ public actor HolisticLandmarkerHelper {
         }
       }
     case .uInt8:
-      let ptr = mask.uint8Data
+      let elements = mask.uint8Elements
       for y in 0..<height {
         let rowOffset = y * width
         let normY = (Double(y) + 0.5) * invH
         for x in 0..<width {
           let index = rowOffset + x
-          let value = ptr[index]
+          let value = elements[index]
           let normalized = Float(value) / 255.0
           if normalized < minVal { minVal = normalized }
           if normalized > maxVal { maxVal = normalized }

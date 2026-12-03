@@ -1056,7 +1056,7 @@ public final class PoseLandmarkerViewModel {
     }
   }
 
-  /// Submits a frame in `.liveStream` mode and awaits the delegate callback result (primarily for
+  /// Submits a frame in `.liveStream` mode and awaits the result handler callback (primarily for
   /// tests and validation harnesses).
   @discardableResult
   public func detectLiveStreamFrame(

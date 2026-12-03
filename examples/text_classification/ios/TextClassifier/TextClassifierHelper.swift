@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency import MediaPipeTasksText
+import MediaPipeTasksText
 
 /// Supported MediaPipe text classification models bundled with this sample.
 public enum TextClassifierModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -84,8 +84,8 @@ public enum TextClassifierDelegateOption: String, CaseIterable, Identifiable, Se
 
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -212,7 +212,7 @@ public actor TextClassifierHelper {
       throw TextClassifierError.initializationFailed(error.localizedDescription)
     }
 
-    let options = TextClassifierOptions()
+    var options = TextClassifierOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
 

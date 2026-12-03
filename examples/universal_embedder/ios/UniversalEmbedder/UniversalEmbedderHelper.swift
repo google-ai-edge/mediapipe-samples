@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency import MediaPipeTasksRetrieval
+import MediaPipeTasksRetrieval
 import UIKit
 
 /// Supported multimodal MediaPipe embedding models bundled with this sample.
@@ -83,8 +83,8 @@ public enum UniversalEmbedderDelegateOption: String, CaseIterable, Identifiable,
 
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -254,7 +254,7 @@ public actor UniversalEmbedderHelper {
       )
     }
 
-    let options = UniversalEmbedderOptions()
+    var options = UniversalEmbedderOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.textDelegate = delegate.mediaPipeDelegate
@@ -352,7 +352,7 @@ public actor UniversalEmbedderHelper {
       similarity = try UniversalEmbedder.cosineSimilarity(
         embedding1: firstEmbedding,
         embedding2: secondEmbedding
-      ).doubleValue
+      )
     } catch {
       throw UniversalEmbedderError.inferenceFailed(error.localizedDescription)
     }
@@ -418,10 +418,9 @@ public actor UniversalEmbedderHelper {
   private static func extractFloatValues(
     from embedding: Embedding
   ) -> (floats: [Float], dimensions: Int, norm: Double) {
-    guard let floatNumbers = embedding.floatEmbedding, !floatNumbers.isEmpty else {
+    guard let floats = embedding.floatEmbedding, !floats.isEmpty else {
       return ([], 0, 0.0)
     }
-    let floats = floatNumbers.map(\.floatValue)
     let sumSq = floats.reduce(0.0) { acc, value in
       let d = Double(value)
       return acc + d * d

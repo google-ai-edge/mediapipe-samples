@@ -17,7 +17,7 @@ import CoreImage
 import CoreVideo
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 
 /// Bundled MediaPipe Interactive Segmenter models.
@@ -73,8 +73,8 @@ public enum InteractiveSegmenterDelegateOption: String, CaseIterable, Identifiab
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -364,7 +364,7 @@ public actor InteractiveSegmenterHelper {
       throw InteractiveSegmenterError.initializationFailed(error.localizedDescription)
     }
 
-    let options = InteractiveSegmenterOptions()
+    var options = InteractiveSegmenterOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
 

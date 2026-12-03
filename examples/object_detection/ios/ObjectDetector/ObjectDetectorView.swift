@@ -911,36 +911,26 @@ private struct ObjectDetectorSettingsSheet: View {
       }
 
       Section {
-        if viewModel.selectedModel.supportsGpu {
-          Picker(
-            "Accelerator",
-            selection: Binding(
-              get: { viewModel.selectedDelegate },
-              set: { viewModel.selectDelegate($0) }
-            )
-          ) {
-            ForEach(ObjectDetectorDelegateOption.allCases) { delegate in
-              Text(delegate.displayName).tag(delegate)
-            }
+        Picker(
+          "Accelerator",
+          selection: Binding(
+            get: { viewModel.selectedDelegate },
+            set: { viewModel.selectDelegate($0) }
+          )
+        ) {
+          ForEach(ObjectDetectorDelegateOption.allCases) { delegate in
+            Text(delegate.displayName).tag(delegate)
           }
-          .pickerStyle(.segmented)
-          .disabled(viewModel.isModelLoading)
-          .accessibilityIdentifier("picker_delegate")
-        } else {
-          LabeledContent("Accelerator", value: ObjectDetectorDelegateOption.cpu.displayName)
         }
+        .pickerStyle(.segmented)
+        .disabled(viewModel.isModelLoading)
+        .accessibilityIdentifier("picker_delegate")
       } header: {
         Text("Hardware")
       } footer: {
-        if viewModel.selectedModel.supportsGpu {
-          Text(
-            "Floating-point models support both CPU and Apple Metal GPU execution on iOS."
-          )
-        } else {
-          Text(
-            "Quantized int8 models run on CPU only because Metal GPU does not support quantized tensors."
-          )
-        }
+        Text(
+          "All models, floating-point and quantized, support both CPU and Apple Metal GPU execution on iOS."
+        )
       }
 
       Section("Detection Thresholds") {

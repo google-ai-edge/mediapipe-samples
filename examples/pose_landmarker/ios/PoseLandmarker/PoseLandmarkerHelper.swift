@@ -16,7 +16,7 @@ import AVFoundation
 import CoreGraphics
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 
 // MARK: - Model & Delegate Options
@@ -88,8 +88,8 @@ public enum PoseLandmarkerDelegateOption: String, CaseIterable, Identifiable, Ha
 
   fileprivate var mpDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -110,7 +110,7 @@ public enum PoseLandmarkerRunningMode: String, CaseIterable, Identifiable, Hasha
     }
   }
 
-  fileprivate var mpRunningMode: RunningMode {
+  fileprivate var mpRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -540,9 +540,9 @@ public enum PoseLandmarkerError: LocalizedError, Equatable, Sendable {
 
 // MARK: - Live Stream Infrastructure
 
-private final class LiveStreamDelegateBridge: NSObject, PoseLandmarkerLiveStreamDelegate,
-  @unchecked Sendable
-{
+/// Forwards `PoseLandmarkerOptions.liveStreamResultHandler` callbacks to the sample's handler,
+/// pairing each result with the metadata of the frame it belongs to.
+private final class LiveStreamResultBridge: @unchecked Sendable {
   private let lock = NSLock()
   private let configuration: PoseLandmarkerConfiguration
   private let handler: @Sendable (Result<PoseLandmarkerDetectionResult, PoseLandmarkerError>) -> Void
@@ -554,7 +554,6 @@ private final class LiveStreamDelegateBridge: NSObject, PoseLandmarkerLiveStream
   ) {
     self.configuration = configuration
     self.handler = handler
-    super.init()
   }
 
   func recordSubmission(timestampMs: Int, imageSize: CGSize) {
@@ -567,18 +566,20 @@ private final class LiveStreamDelegateBridge: NSObject, PoseLandmarkerLiveStream
     lock.unlock()
   }
 
-  func poseLandmarker(
-    _ poseLandmarker: PoseLandmarker,
-    didFinishDetection result: PoseLandmarkerResult?,
-    timestampInMilliseconds: Int,
-    error: (any Error)?
+  func didFinishDetection(
+    _ outcome: Result<PoseLandmarkerResult, any Error>,
+    timestampInMilliseconds: Int
   ) {
     let now = CFAbsoluteTimeGetCurrent()
     lock.lock()
     let metadata = inFlightMetadata.removeValue(forKey: timestampInMilliseconds)
     lock.unlock()
 
-    if let error {
+    let result: PoseLandmarkerResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       handler(
         .failure(
           .detectionFailed(
@@ -587,10 +588,6 @@ private final class LiveStreamDelegateBridge: NSObject, PoseLandmarkerLiveStream
           )
         )
       )
-      return
-    }
-
-    guard let result else {
       return
     }
 
@@ -610,12 +607,12 @@ private final class LiveStreamDelegateBridge: NSObject, PoseLandmarkerLiveStream
 private final class LiveStreamSlot: @unchecked Sendable {
   private let lock = NSLock()
   private var landmarker: PoseLandmarker?
-  private var bridge: LiveStreamDelegateBridge?
+  private var bridge: LiveStreamResultBridge?
   private var configuration: PoseLandmarkerConfiguration?
 
   func set(
     landmarker: PoseLandmarker?,
-    bridge: LiveStreamDelegateBridge?,
+    bridge: LiveStreamResultBridge?,
     configuration: PoseLandmarkerConfiguration?
   ) {
     lock.lock()
@@ -688,7 +685,7 @@ private final class LiveStreamSlot: @unchecked Sendable {
 public actor PoseLandmarkerHelper {
   private let locator: SampleModelLocator
   private var poseLandmarker: PoseLandmarker?
-  private var liveStreamBridge: LiveStreamDelegateBridge?
+  private var liveStreamBridge: LiveStreamResultBridge?
   private var loadedConfiguration: PoseLandmarkerConfiguration?
   private let liveStreamSlot = LiveStreamSlot()
 
@@ -699,7 +696,7 @@ public actor PoseLandmarkerHelper {
   /// Exposes MediaPipe's built-in `PoseLandmarker.poseLandmarks` connection index pairs so tests
   /// can verify parity with ``PoseConnection/canonicalConnections``.
   public static var sdkConnectionPairs: [(start: Int, end: Int)] {
-    PoseLandmarker.poseLandmarks.map { (start: Int($0.start), end: Int($0.end)) }
+    PoseLandmarker.poseLandmarks.map { (start: $0.start, end: $0.end) }
   }
 
   /// Currently loaded configuration, if initialized.
@@ -733,7 +730,7 @@ public actor PoseLandmarkerHelper {
       )
     }
 
-    let options = PoseLandmarkerOptions()
+    var options = PoseLandmarkerOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = configuration.delegate.mpDelegate
     options.runningMode = configuration.runningMode.mpRunningMode
@@ -743,13 +740,16 @@ public actor PoseLandmarkerHelper {
     options.minTrackingConfidence = configuration.minTrackingConfidence
     options.outputSegmentationMasks = configuration.outputSegmentationMasks
 
-    var bridge: LiveStreamDelegateBridge?
+    var bridge: LiveStreamResultBridge?
     if configuration.runningMode == .liveStream {
-      let liveBridge = LiveStreamDelegateBridge(
+      let liveBridge = LiveStreamResultBridge(
         configuration: configuration,
         handler: liveStreamHandler ?? { _ in }
       )
-      options.poseLandmarkerLiveStreamDelegate = liveBridge
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak liveBridge] outcome, timestampInMilliseconds in
+        liveBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampInMilliseconds)
+      }
       bridge = liveBridge
     }
 
@@ -999,7 +999,7 @@ public actor PoseLandmarkerHelper {
   ) -> PoseLandmarkerDetectionResult {
     let landmarkLists = result.landmarks
     let worldLists = result.worldLandmarks
-    let masks = result.segmentationMasks
+    let masks = result.segmentationMasks ?? []
 
     var detectedPoses: [DetectedPose] = []
     detectedPoses.reserveCapacity(landmarkLists.count)
@@ -1011,8 +1011,8 @@ public actor PoseLandmarkerHelper {
           x: lm.x,
           y: lm.y,
           z: lm.z,
-          visibility: lm.visibility?.floatValue,
-          presence: lm.presence?.floatValue
+          visibility: lm.visibility,
+          presence: lm.presence
         )
       }
 
@@ -1024,8 +1024,8 @@ public actor PoseLandmarkerHelper {
             x: lm.x,
             y: lm.y,
             z: lm.z,
-            visibility: lm.visibility?.floatValue,
-            presence: lm.presence?.floatValue
+            visibility: lm.visibility,
+            presence: lm.presence
           )
         }
       } else {
@@ -1086,8 +1086,8 @@ public actor PoseLandmarkerHelper {
     rgba.withUnsafeMutableBytes { rawBuffer in
       guard let dst = rawBuffer.bindMemory(to: UInt8.self).baseAddress else { return }
       let isFloat = mask.dataType == .float32
-      let floatPtr = isFloat ? mask.float32Data : nil
-      let uint8Ptr = isFloat ? nil : mask.uint8Data
+      let floatValues = isFloat ? mask.float32Elements : nil
+      let uint8Values = isFloat ? nil : mask.uint8Elements
 
       for y in 0..<height {
         let rowOffset = y * width
@@ -1095,10 +1095,10 @@ public actor PoseLandmarkerHelper {
         for x in 0..<width {
           let idx = rowOffset + x
           let rawConfidence: Float
-          if let floatPtr {
-            rawConfidence = floatPtr[idx]
-          } else if let uint8Ptr {
-            rawConfidence = Float(uint8Ptr[idx]) / 255.0
+          if let floatValues {
+            rawConfidence = floatValues[idx]
+          } else if let uint8Values {
+            rawConfidence = Float(uint8Values[idx]) / 255.0
           } else {
             rawConfidence = 0
           }

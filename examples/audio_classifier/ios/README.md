@@ -15,7 +15,7 @@ Features:
 - **Both `AUDIO_CLIPS` and `AUDIO_STREAM` clip inference** — switch between
   single-call `classify(audioClip:)` and chunked asynchronous
   `classifyAsync(audioBlock:timestampInMilliseconds:)` with
-  `AudioClassifierStreamDelegate` in Settings.
+  `AudioClassifierOptions.audioStreamResultHandler` in Settings.
 - **Live Mic mode** — real-time microphone audio classification via
   `AudioRecord` with configurable window overlap (`0%`–`75%`), max results
   (`1`–`5`), and score threshold (`0.0`–`0.9`).
@@ -46,7 +46,8 @@ both standalone execution and shared validation harnesses:
 
 ### Prerequisites
 
-- **Xcode 16 or newer** (iOS 18.0+ deployment target).
+- **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
+  built with; iOS 18.0+ deployment target).
 - An iPhone/iPad running iOS 18.0+ (required for live microphone streaming) or
   an iOS 18+ Simulator (for Audio Clip mode and tests).
 

@@ -621,16 +621,11 @@ public final class ObjectDetectorViewModel {
     }
   }
 
-  /// Selects a model from the Settings UI.
-  ///
-  /// Automatically switches to CPU when a CPU-only (int8) model is selected so the UI never
-  /// enters an unsupported model+delegate combination.
+  /// Selects a model from the Settings UI. Every model runs on both delegates, so the selected
+  /// delegate is kept.
   public func selectModel(_ model: ObjectDetectorModelOption) {
     guard selectedModel != model else { return }
     selectedModel = model
-    if !model.supportsGpu && selectedDelegate == .gpu {
-      selectedDelegate = .cpu
-    }
     liveResult = nil
     scheduleReloadAndRedetect()
   }
@@ -796,8 +791,8 @@ public final class ObjectDetectorViewModel {
 
   /// Updates configuration fields in a single batch and reloads the detector once.
   ///
-  /// Programmatic calls preserve the explicitly requested `delegate` without overriding it,
-  /// allowing tests and validation harnesses to assert explicit GPU error surfacing on int8 models.
+  /// Programmatic calls preserve the explicitly requested `delegate` without overriding it, so a
+  /// delegate that cannot be used surfaces as an explicit GPU error instead of a quiet fallback.
   @discardableResult
   public func configure(
     model: ObjectDetectorModelOption? = nil,

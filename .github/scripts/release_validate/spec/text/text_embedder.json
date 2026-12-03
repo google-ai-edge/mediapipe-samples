@@ -89,9 +89,10 @@
       "delegate": "GPU",
       "error": [
         "Attempting to use a delegate that only supports static-sized tensors",
-        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
+        "Only CPU delegate is supported."
       ],
-      "reason": "The iOS Metal GPU delegate rejects Universal Sentence Encoder's dynamic-sized string tensors."
+      "reason": "The iOS GPU delegate rejects Universal Sentence Encoder (MediaPipe 1.3.0+ explicitly requires CPU; earlier releases rejected its dynamic-sized string tensors)."
     },
     {
       "platform": "ios",
@@ -99,9 +100,10 @@
       "delegate": "GPU",
       "error": [
         "TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.",
-        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
+        "Only CPU delegate is supported."
       ],
-      "reason": "The iOS Metal GPU delegate rejects EmbeddingGemma's broadcast ADD, boolean CAST, and EMBEDDING_LOOKUP ops."
+      "reason": "The iOS GPU delegate rejects EmbeddingGemma (MediaPipe 1.3.0+ explicitly requires CPU; earlier releases rejected its broadcast ADD, boolean CAST, and EMBEDDING_LOOKUP ops)."
     },
     {
       "platform": "ios",
@@ -109,9 +111,10 @@
       "delegate": "GPU",
       "error": [
         "Attempting to use a delegate that only supports static-sized tensors",
-        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
+        "Only CPU delegate is supported."
       ],
-      "reason": "The iOS Metal GPU delegate rejects MobileBERT embedder's dynamic-sized token tensors."
+      "reason": "The iOS GPU delegate rejects the MobileBERT embedder (MediaPipe 1.3.0+ explicitly requires CPU; earlier releases rejected its dynamic-sized token tensors)."
     }
   ],
   "tests": [

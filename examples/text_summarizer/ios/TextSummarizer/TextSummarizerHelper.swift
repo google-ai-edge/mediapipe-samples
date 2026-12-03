@@ -14,8 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency import MediaPipeTasksText
-import os
+import MediaPipeTasksText
 
 /// Supported MediaPipe text summarization models bundled with this sample.
 public enum TextSummarizerModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -135,8 +134,8 @@ public enum TextSummarizerDelegateOption: String, CaseIterable, Identifiable, Se
 
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -285,7 +284,7 @@ public actor TextSummarizerHelper {
       throw TextSummarizerError.initializationFailed(error.localizedDescription)
     }
 
-    let options = TextSummarizerOptions()
+    var options = TextSummarizerOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.mode = mode.mediaPipeMode
@@ -360,62 +359,24 @@ public actor TextSummarizerHelper {
     let mode = activeMode
     let start = ContinuousClock.now
 
-    let (rawSummary, chunkCount) = try await withCheckedThrowingContinuation {
-      (continuation: CheckedContinuation<(String, Int), any Error>) in
-      let state = OSAllocatedUnfairLock(
-        initialState: StreamState(continuation: continuation)
-      )
-      do {
-        try activeSummarizer.summarizeStreaming(text: trimmedInput) { streamResult, error in
-          if let error {
-            let pending = state.withLock { s -> CheckedContinuation<(String, Int), any Error>? in
-              let c = s.continuation
-              s.continuation = nil
-              return c
-            }
-            pending?.resume(
-              throwing: TextSummarizerError.inferenceFailed(error.localizedDescription)
-            )
-            return
-          }
-
-          let chunk = streamResult?.chunk ?? ""
-          let isDone = streamResult?.done ?? false
-
-          let outcome: (emitChunk: Bool, completion: (CheckedContinuation<(String, Int), any Error>, String, Int)?) =
-            state.withLock { s in
-              var shouldEmit = false
-              if !chunk.isEmpty {
-                s.accumulated += chunk
-                s.chunkCount += 1
-                shouldEmit = true
-              }
-              var finish: (CheckedContinuation<(String, Int), any Error>, String, Int)?
-              if isDone, let cont = s.continuation {
-                s.continuation = nil
-                finish = (cont, s.accumulated, s.chunkCount)
-              }
-              return (shouldEmit, finish)
-            }
-
-          if outcome.emitChunk {
-            onChunk(chunk)
-          }
-          if let (cont, fullText, count) = outcome.completion {
-            cont.resume(returning: (fullText, count))
-          }
+    var rawSummary = ""
+    var chunkCount = 0
+    var isDone = false
+    do {
+      for try await streamResult in activeSummarizer.summarizeStreaming(text: trimmedInput) {
+        let chunk = streamResult.chunk
+        if !chunk.isEmpty {
+          rawSummary += chunk
+          chunkCount += 1
+          onChunk(chunk)
         }
-      } catch {
-        let pending = state.withLock { s -> CheckedContinuation<(String, Int), any Error>? in
-          let c = s.continuation
-          s.continuation = nil
-          return c
-        }
-        pending?.resume(
-          throwing: TextSummarizerError.inferenceFailed(error.localizedDescription)
-        )
+        isDone = isDone || streamResult.isDone
       }
+    } catch {
+      throw TextSummarizerError.inferenceFailed(error.localizedDescription)
     }
+    // The stream ends without `isDone`, and without an error, when the calling task is cancelled.
+    guard isDone else { throw CancellationError() }
 
     let elapsedMs = Self.elapsedMilliseconds(since: start)
     let trimmedSummary = rawSummary.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -427,12 +388,6 @@ public actor TextSummarizerHelper {
       streamed: true,
       chunkCount: chunkCount
     )
-  }
-
-  private struct StreamState {
-    var accumulated: String = ""
-    var chunkCount: Int = 0
-    var continuation: CheckedContinuation<(String, Int), any Error>?
   }
 
   private func resolvedCacheDirectory() -> String? {

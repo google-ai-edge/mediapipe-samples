@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency import MediaPipeTasksText
+import MediaPipeTasksText
 
 /// Supported MediaPipe text embedding models bundled with this sample.
 public enum TextEmbedderModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -101,8 +101,8 @@ public enum TextEmbedderDelegateOption: String, CaseIterable, Identifiable, Send
 
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -179,11 +179,11 @@ public enum TextEmbedderContextMode: String, CaseIterable, Identifiable, Sendabl
   }
 
   private func makeContext(
-    type: MPPEmbeddingType,
-    role: MPPTextRole,
+    type: EmbeddingType,
+    role: TextRole,
     title: String?
   ) -> TextFormatContext {
-    let context = TextFormatContext()
+    var context = TextFormatContext()
     context.embeddingType = type
     context.textRole = role
     if let title {
@@ -271,7 +271,7 @@ public actor TextEmbedderHelper {
       throw TextEmbedderError.initializationFailed(error.localizedDescription)
     }
 
-    let options = TextEmbedderOptions()
+    var options = TextEmbedderOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.l2Normalize = l2Normalize
@@ -371,7 +371,7 @@ public actor TextEmbedderHelper {
       similarity = try TextEmbedder.cosineSimilarity(
         embedding1: firstEmbedding,
         embedding2: secondEmbedding
-      ).doubleValue
+      )
     } catch let error as TextEmbedderError {
       throw error
     } catch {
@@ -406,16 +406,14 @@ public actor TextEmbedderHelper {
   private static func extractValues(
     from embedding: Embedding
   ) -> (floats: [Float]?, quantized: [UInt8]?, dimensions: Int, norm: Double) {
-    if let floatNumbers = embedding.floatEmbedding, !floatNumbers.isEmpty {
-      let floats = floatNumbers.map(\.floatValue)
+    if let floats = embedding.floatEmbedding, !floats.isEmpty {
       let sumSq = floats.reduce(0.0) { acc, value in
         let d = Double(value)
         return acc + d * d
       }
       return (floats, nil, floats.count, sqrt(sumSq))
     }
-    if let quantizedNumbers = embedding.quantizedEmbedding, !quantizedNumbers.isEmpty {
-      let bytes = quantizedNumbers.map(\.uint8Value)
+    if let bytes = embedding.quantizedEmbedding, !bytes.isEmpty {
       let sumSq = bytes.reduce(0.0) { acc, value in
         let signed = Double(Int8(bitPattern: value))
         return acc + signed * signed

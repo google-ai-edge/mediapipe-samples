@@ -444,7 +444,9 @@ final class HandLandmarkerTests: XCTestCase {
     XCTAssertTrue(gpuLoaded)
     XCTAssertEqual(viewModel.selectedDelegate, .gpu)
     XCTAssertNil(viewModel.errorMessage)
-    let gpuFrame = await viewModel.detectCurrentPhoto()
+    // `detectVideoFrame(image:timestampMs:)` left the victory photo on display, so detect the photo
+    // with two hands again instead of the current one.
+    let gpuFrame = await viewModel.detect(image: try loadBundledPhoto(.twoHands))
     XCTAssertEqual(gpuFrame?.handCount, 2)
 
     // Switch back to CPU cleanly

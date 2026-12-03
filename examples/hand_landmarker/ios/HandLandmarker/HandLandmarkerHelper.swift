@@ -16,7 +16,7 @@
 import CoreGraphics
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 
 /// Supported MediaPipe hand landmarker models bundled with this sample.
@@ -71,8 +71,8 @@ public enum HandLandmarkerDelegateOption: String, CaseIterable, Identifiable, Se
 private extension HandLandmarkerDelegateOption {
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -95,7 +95,7 @@ public enum HandLandmarkerRunningMode: String, CaseIterable, Identifiable, Senda
 }
 
 private extension HandLandmarkerRunningMode {
-  var mediaPipeRunningMode: RunningMode {
+  var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -365,16 +365,13 @@ public typealias HandLandmarkerLiveStreamHandler =
 
 // MARK: - Private Live Stream Bridge & Thread-Safe Submission State
 
-private final class LiveStreamDelegateBridge: NSObject, HandLandmarkerLiveStreamDelegate,
-  @unchecked Sendable
-{
+private final class LiveStreamResultBridge: @unchecked Sendable {
   private let lock = NSLock()
   private var pendingSubmissions: [Int: (start: ContinuousClock.Instant, imageSize: CGSize)] = [:]
   private let handler: HandLandmarkerLiveStreamHandler
 
   init(handler: @escaping HandLandmarkerLiveStreamHandler) {
     self.handler = handler
-    super.init()
   }
 
   func recordSubmission(timestampMs: Int, start: ContinuousClock.Instant, imageSize: CGSize) {
@@ -387,40 +384,32 @@ private final class LiveStreamDelegateBridge: NSObject, HandLandmarkerLiveStream
     lock.unlock()
   }
 
-  func handLandmarker(
-    _ handLandmarker: HandLandmarker,
-    didFinishDetection result: HandLandmarkerResult?,
-    timestampInMilliseconds: Int,
-    error: Error?
+  func didFinishDetection(
+    _ outcome: Result<HandLandmarkerResult, Error>,
+    timestampInMilliseconds: Int
   ) {
     let submission: (start: ContinuousClock.Instant, imageSize: CGSize)?
     lock.lock()
     submission = pendingSubmissions.removeValue(forKey: timestampInMilliseconds)
     lock.unlock()
 
-    if let error {
+    let result: HandLandmarkerResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       handler(.failure(.inferenceFailed(error.localizedDescription)))
       return
     }
 
     let elapsedMs = submission.map { HandLandmarkerHelper.elapsedMilliseconds(since: $0.start) } ?? 0.0
     let imageSize = submission?.imageSize ?? .zero
-    let frameResult: HandLandmarkerFrameResult
-    if let result {
-      frameResult = HandLandmarkerHelper.convert(
-        result: result,
-        inferenceTimeMs: elapsedMs,
-        timestampMs: timestampInMilliseconds,
-        imageSize: imageSize
-      )
-    } else {
-      frameResult = HandLandmarkerFrameResult(
-        hands: [],
-        inferenceTimeMs: elapsedMs,
-        timestampMs: timestampInMilliseconds,
-        imageSize: imageSize
-      )
-    }
+    let frameResult = HandLandmarkerHelper.convert(
+      result: result,
+      inferenceTimeMs: elapsedMs,
+      timestampMs: timestampInMilliseconds,
+      imageSize: imageSize
+    )
     handler(.success(frameResult))
   }
 }
@@ -428,10 +417,10 @@ private final class LiveStreamDelegateBridge: NSObject, HandLandmarkerLiveStream
 private final class LiveStreamSubmissionBox: @unchecked Sendable {
   private let lock = NSLock()
   private var landmarker: HandLandmarker?
-  private var bridge: LiveStreamDelegateBridge?
+  private var bridge: LiveStreamResultBridge?
   private var lastTimestampMs: Int = -1
 
-  func install(landmarker: HandLandmarker?, bridge: LiveStreamDelegateBridge?) {
+  func install(landmarker: HandLandmarker?, bridge: LiveStreamResultBridge?) {
     lock.lock()
     self.landmarker = landmarker
     self.bridge = bridge
@@ -516,7 +505,7 @@ public actor HandLandmarkerHelper {
   private let locator: SampleModelLocator
   private let liveStreamBox = LiveStreamSubmissionBox()
   private var handLandmarker: HandLandmarker?
-  private var liveStreamBridge: LiveStreamDelegateBridge?
+  private var liveStreamBridge: LiveStreamResultBridge?
   private var currentConfiguration: HandLandmarkerConfiguration?
   private var lastVideoTimestampMs: Int = -1
 
@@ -549,7 +538,7 @@ public actor HandLandmarkerHelper {
       throw HandLandmarkerError.initializationFailed(error.localizedDescription)
     }
 
-    let options = HandLandmarkerOptions()
+    var options = HandLandmarkerOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = configuration.delegate.mediaPipeDelegate
     options.runningMode = configuration.runningMode.mediaPipeRunningMode
@@ -558,11 +547,15 @@ public actor HandLandmarkerHelper {
     options.minHandPresenceConfidence = configuration.minHandPresenceConfidence
     options.minTrackingConfidence = configuration.minTrackingConfidence
 
-    var bridge: LiveStreamDelegateBridge?
+    var bridge: LiveStreamResultBridge?
     if configuration.runningMode == .liveStream {
       let resolvedHandler = liveStreamHandler ?? { _ in }
-      let createdBridge = LiveStreamDelegateBridge(handler: resolvedHandler)
-      options.handLandmarkerLiveStreamDelegate = createdBridge
+      let createdBridge = LiveStreamResultBridge(handler: resolvedHandler)
+      // The result handler holds the bridge weakly: the helper owns the bridge, and results stop
+      // reaching the sample's handler once `close()` releases it.
+      options.liveStreamResultHandler = { [weak createdBridge] outcome, timestampInMilliseconds in
+        createdBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampInMilliseconds)
+      }
       bridge = createdBridge
     }
 
@@ -882,8 +875,8 @@ public actor HandLandmarkerHelper {
           x: lm.x,
           y: lm.y,
           z: lm.z,
-          visibility: lm.visibility?.floatValue,
-          presence: lm.presence?.floatValue
+          visibility: lm.visibility,
+          presence: lm.presence
         )
       }
 
@@ -895,8 +888,8 @@ public actor HandLandmarkerHelper {
             x: lm.x,
             y: lm.y,
             z: lm.z,
-            visibility: lm.visibility?.floatValue,
-            presence: lm.presence?.floatValue
+            visibility: lm.visibility,
+            presence: lm.presence
           )
         }
       } else {

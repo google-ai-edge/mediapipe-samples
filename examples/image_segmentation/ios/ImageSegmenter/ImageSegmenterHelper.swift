@@ -16,7 +16,7 @@ import CoreGraphics
 import CoreMedia
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 import os
 
@@ -331,14 +331,14 @@ public enum ImageSegmenterError: LocalizedError, Equatable, Sendable {
 private extension ImageSegmenterDelegateOption {
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
 
 private extension ImageSegmenterRunningMode {
-  var mediaPipeRunningMode: RunningMode {
+  var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -356,19 +356,16 @@ private struct LiveStreamActiveState: @unchecked Sendable {
   var handler: (@Sendable (Result<ImageSegmenterOutput, ImageSegmenterError>) -> Void)?
 }
 
-private final class LiveStreamBridge: NSObject, ImageSegmenterLiveStreamDelegate, Sendable {
+private final class LiveStreamBridge: Sendable {
   private let state: OSAllocatedUnfairLock<LiveStreamActiveState>
 
   init(state: OSAllocatedUnfairLock<LiveStreamActiveState>) {
     self.state = state
-    super.init()
   }
 
-  func imageSegmenter(
-    _ imageSegmenter: ImageSegmenter,
-    didFinishSegmentation result: ImageSegmenterResult?,
-    timestampInMilliseconds: Int,
-    error: Error?
+  func didFinishSegmentation(
+    _ outcome: Result<ImageSegmenterResult, Error>,
+    timestampInMilliseconds: Int
   ) {
     let snapshot: (
       model: ImageSegmenterModelOption,
@@ -386,12 +383,12 @@ private final class LiveStreamBridge: NSObject, ImageSegmenterLiveStreamDelegate
 
     guard let handler = snapshot.handler else { return }
 
-    if let error {
+    let result: ImageSegmenterResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       handler(.failure(.inferenceFailed(error.localizedDescription)))
-      return
-    }
-    guard let result else {
-      handler(.failure(.inferenceFailed("Live stream segmentation returned no result.")))
       return
     }
 
@@ -483,14 +480,17 @@ public actor ImageSegmenterHelper {
       throw ImageSegmenterError.initializationFailed(error.localizedDescription)
     }
 
-    let options = ImageSegmenterOptions()
+    var options = ImageSegmenterOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.runningMode = runningMode.mediaPipeRunningMode
     options.outputCategoryMask = outputCategoryMask
     options.outputConfidenceMasks = outputConfidenceMasks
     if runningMode == .liveStream {
-      options.imageSegmenterLiveStreamDelegate = liveStreamBridge
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak liveStreamBridge] outcome, timestampMs in
+        liveStreamBridge?.didFinishSegmentation(outcome, timestampInMilliseconds: timestampMs)
+      }
     }
 
     let start = ContinuousClock.now
@@ -513,7 +513,8 @@ public actor ImageSegmenterHelper {
     loadedLabels = labels
 
     if runningMode == .liveStream {
-      liveStreamState.withLock { state in
+      // `ImageSegmenter` is not `Sendable`: every `LIVE_STREAM` call on it is made under this lock.
+      liveStreamState.withLockUnchecked { state in
         state.segmenter = created
         state.model = model
         state.delegate = delegate
@@ -773,8 +774,8 @@ public actor ImageSegmenterHelper {
     var classes: [ImageSegmenterClassStats] = []
 
     if let categoryMask = result.categoryMask {
-      let ptr = categoryMask.uint8Data
-      categoryMaskData = Data(bytes: ptr, count: totalPixels)
+      let values = categoryMask.uint8Elements
+      categoryMaskData = Data(values)
 
       var counts = [Int](repeating: 0, count: 256)
       var sumX = [Double](repeating: 0.0, count: 256)
@@ -784,7 +785,7 @@ public actor ImageSegmenterHelper {
         let rowOffset = y * width
         let yDouble = Double(y)
         for x in 0..<width {
-          let cat = Int(ptr[rowOffset + x])
+          let cat = Int(values[rowOffset + x])
           counts[cat] += 1
           sumX[cat] += Double(x)
           sumY[cat] += yDouble
@@ -826,7 +827,7 @@ public actor ImageSegmenterHelper {
         let mCount = mWidth * mHeight
         guard mWidth > 0, mHeight > 0 else { continue }
 
-        let fPtr = mask.float32Data
+        let values = mask.float32Elements
         var minVal = Float.greatestFiniteMagnitude
         var peak = -Float.greatestFiniteMagnitude
         var nonFiniteCount = 0
@@ -839,7 +840,7 @@ public actor ImageSegmenterHelper {
           let rowOffset = y * mWidth
           let yDouble = Double(y)
           for x in 0..<mWidth {
-            let value = fPtr[rowOffset + x]
+            let value = values[rowOffset + x]
             if value.isFinite {
               if value < minVal { minVal = value }
               if value > peak { peak = value }
@@ -893,7 +894,7 @@ public actor ImageSegmenterHelper {
           let dstRow = py * previewWidth
           for px in 0..<previewWidth {
             let sx = min(mWidth - 1, (px * mWidth) / previewWidth)
-            let clamped = max(0.0, min(1.0, fPtr[srcRow + sx]))
+            let clamped = max(0.0, min(1.0, values[srcRow + sx]))
             previewBytes[dstRow + px] = UInt8((clamped * 255.0).rounded())
           }
         }
@@ -938,7 +939,7 @@ public actor ImageSegmenterHelper {
       }
     }
 
-    let qualityScores = result.qualityScores?.map(\.floatValue) ?? []
+    let qualityScores = result.qualityScores
 
     return ImageSegmenterOutput(
       width: width,

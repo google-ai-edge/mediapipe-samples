@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency import MediaPipeTasksText
+import MediaPipeTasksText
 
 /// Hardware execution delegate supported programmatically for validation harnesses.
 public enum LanguageDetectorDelegateOption: String, CaseIterable, Identifiable, Sendable {
@@ -34,8 +34,8 @@ public enum LanguageDetectorDelegateOption: String, CaseIterable, Identifiable, 
 
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -149,7 +149,7 @@ public actor LanguageDetectorHelper {
       throw LanguageDetectorError.initializationFailed(error.localizedDescription)
     }
 
-    let options = LanguageDetectorOptions()
+    var options = LanguageDetectorOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.maxResults = maxResults

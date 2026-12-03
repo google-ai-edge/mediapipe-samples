@@ -49,9 +49,10 @@
       "error": [
         "TFLGpuDelegateBindMetalBufferToTensor",
         "TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.",
-        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported)."
+        "not supported by the macOS/iOS GPU delegate (only float32 input/output tensors are supported).",
+        "Model contains operations or configurations not supported by the GPU delegate"
       ],
-      "reason": "The iOS Metal GPU delegate rejects integer token input tensors and unsupported text classifier ops (GATHER, RESHAPE)."
+      "reason": "The iOS Metal GPU delegate rejects integer token input tensors and unsupported text classifier ops (GATHER, RESHAPE), failing compilation in LiteRT 1.3.0+ and Metal buffer binding in earlier releases."
     }
   ],
   "tests": [

@@ -1036,7 +1036,7 @@ public final class HolisticLandmarkerViewModel {
     }
   }
 
-  /// Submits `image` in `LIVE_STREAM` mode and awaits the asynchronous delegate result.
+  /// Submits `image` in `LIVE_STREAM` mode and awaits the asynchronous live-stream result.
   public func detectLiveStream(
     image: UIImage,
     timestampInMilliseconds: Int
@@ -1052,7 +1052,7 @@ public final class HolisticLandmarkerViewModel {
 
     return try await withCheckedThrowingContinuation { continuation in
       let resumed = OSAllocatedUnfairLock(initialState: false)
-      Task {
+      Task { [weak self, helper] in
         await helper.setLiveStreamHandler { [weak self] callbackResult in
           let shouldResume = resumed.withLock { already -> Bool in
             if already { return false }

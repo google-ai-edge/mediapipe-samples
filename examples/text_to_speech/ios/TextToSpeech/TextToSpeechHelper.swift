@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksAudio
+private import MediaPipeTasksAudio
 
 /// Supported MediaPipe Text-to-Speech LiteRT-LM models bundled with this sample.
 public enum TextToSpeechModelOption: String, CaseIterable, Identifiable, Sendable {

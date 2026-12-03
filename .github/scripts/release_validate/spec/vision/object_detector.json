@@ -59,13 +59,6 @@
       "delegate": "GPU",
       "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
       "reason": "The Android GPU delegate fails GL/CL buffer interop on quantized (int8) input tensors. Object detection on the GPU is validated with the float models."
-    },
-    {
-      "platform": "ios",
-      "model": "efficientdet_lite0_int8",
-      "delegate": "GPU",
-      "error": "Quantized tensors are not supported by the macOS/iOS GPU delegate.",
-      "reason": "The iOS Metal GPU delegate rejects quantized (int8) models. Object detection on the GPU is validated with the float models."
     }
   ],
   "tests": [

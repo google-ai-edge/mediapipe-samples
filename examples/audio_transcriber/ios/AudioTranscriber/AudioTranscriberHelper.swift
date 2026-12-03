@@ -15,7 +15,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksAudio
+private import MediaPipeTasksAudio
 
 /// Supported MediaPipe automatic speech recognition models bundled with this sample.
 public enum AudioTranscriberModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -79,8 +79,8 @@ public enum AudioTranscriberDelegateOption: String, CaseIterable, Identifiable, 
 private extension AudioTranscriberDelegateOption {
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -484,7 +484,7 @@ public actor AudioTranscriberHelper {
       }
     }
 
-    let options = AudioTranscriberOptions()
+    var options = AudioTranscriberOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.sampleRateHz = Self.targetSampleRateHz
@@ -805,8 +805,8 @@ public actor AudioTranscriberHelper {
       index: ordinal,
       transcript: transcript,
       isFinal: rawSegment.isFinal,
-      fromTimestampMs: rawSegment.fromTimestampInMilliseconds,
-      toTimestampMs: rawSegment.toTimestampInMilliseconds
+      fromTimestampMs: Int64(rawSegment.fromTimestampInMilliseconds),
+      toTimestampMs: Int64(rawSegment.toTimestampInMilliseconds)
     )
   }
 
@@ -816,11 +816,7 @@ public actor AudioTranscriberHelper {
     endOfStream: Bool
   ) throws -> AudioTranscriberResult {
     try samples.withUnsafeBufferPointer { buffer in
-      try transcriber.transcribe(
-        samples: buffer.baseAddress,
-        count: UInt(buffer.count),
-        endOfStream: endOfStream
-      )
+      try transcriber.transcribe(samples: buffer, endOfStream: endOfStream)
     }
   }
 

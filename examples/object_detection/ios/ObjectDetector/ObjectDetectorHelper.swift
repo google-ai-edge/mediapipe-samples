@@ -16,7 +16,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksVision
+private import MediaPipeTasksVision
 import UIKit
 import os
 
@@ -55,7 +55,7 @@ public enum ObjectDetectorModelOption: String, CaseIterable, Identifiable, Senda
     case .efficientDetLite0Float32:
       return "Fast, accurate COCO detector with floating-point weights for CPU and Metal GPU."
     case .efficientDetLite0Int8:
-      return "Compact 8-bit quantized EfficientDet-Lite0 optimized for fast CPU execution."
+      return "Compact 8-bit quantized EfficientDet-Lite0 for CPU and Metal GPU."
     case .efficientDetLite2Float32:
       return "Higher-resolution EfficientDet-Lite2 for stronger small-object accuracy."
     case .ssdMobileNetV2Float32:
@@ -70,21 +70,6 @@ public enum ObjectDetectorModelOption: String, CaseIterable, Identifiable, Senda
   public var fileExtension: String { "tflite" }
 
   public var assetFilename: String { "\(resourceName).\(fileExtension)" }
-
-  /// Whether the Apple Metal GPU delegate supports this model cleanly on iOS.
-  ///
-  /// Quantized int8 models are rejected by the Metal GPU delegate and run on CPU only.
-  public var supportsGpu: Bool {
-    switch self {
-    case .efficientDetLite0Int8:
-      return false
-    case .efficientDetLite0Float32,
-      .efficientDetLite2Float32,
-      .ssdMobileNetV2Float32,
-      .ssdMobileNetV2Float16:
-      return true
-    }
-  }
 }
 
 /// Hardware execution delegate selectable for object detection.
@@ -105,8 +90,8 @@ public enum ObjectDetectorDelegateOption: String, CaseIterable, Identifiable, Se
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -127,7 +112,7 @@ public enum ObjectDetectorRunningMode: String, CaseIterable, Identifiable, Senda
     }
   }
 
-  fileprivate var mediaPipeRunningMode: RunningMode {
+  fileprivate var mediaPipeRunningMode: VisionRunningMode {
     switch self {
     case .image: return .image
     case .video: return .video
@@ -297,10 +282,9 @@ private struct PendingLiveFrameMetadata: Sendable {
   let startedAt: ContinuousClock.Instant
 }
 
-/// Bridges MediaPipe's Objective-C `ObjectDetectorLiveStreamDelegate` callbacks safely into Swift 6.
-private final class LiveStreamDelegateBridge: NSObject, ObjectDetectorLiveStreamDelegate,
-  @unchecked Sendable
-{
+/// Bridges MediaPipe's `ObjectDetectorOptions.liveStreamResultHandler` callbacks to the sample's
+/// handler, pairing each result with the metadata of the frame it belongs to.
+private final class LiveStreamResultBridge: Sendable {
   private let lock = OSAllocatedUnfairLock<
     (
       pending: [Int: PendingLiveFrameMetadata],
@@ -309,7 +293,6 @@ private final class LiveStreamDelegateBridge: NSObject, ObjectDetectorLiveStream
   >(initialState: (pending: [:], handler: nil))
 
   init(handler: (@Sendable (Result<ObjectDetectionFrame, ObjectDetectorError>) -> Void)?) {
-    super.init()
     lock.withLock { $0.handler = handler }
   }
 
@@ -340,11 +323,9 @@ private final class LiveStreamDelegateBridge: NSObject, ObjectDetectorLiveStream
     }
   }
 
-  func objectDetector(
-    _ objectDetector: ObjectDetector,
-    didFinishDetection result: ObjectDetectorResult?,
-    timestampInMilliseconds: Int,
-    error: (any Error)?
+  func didFinishDetection(
+    _ outcome: Result<ObjectDetectorResult, any Error>,
+    timestampInMilliseconds: Int
   ) {
     let (metadata, handler) = lock.withLock { state -> (
       PendingLiveFrameMetadata?,
@@ -356,13 +337,12 @@ private final class LiveStreamDelegateBridge: NSObject, ObjectDetectorLiveStream
 
     guard let handler else { return }
 
-    if let error {
+    let result: ObjectDetectorResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       handler(.failure(.inferenceFailed(error.localizedDescription)))
-      return
-    }
-
-    guard let result else {
-      handler(.failure(.inferenceFailed("Object Detector returned no result for live frame.")))
       return
     }
 
@@ -396,7 +376,7 @@ private final class LiveStreamDelegateBridge: NSObject, ObjectDetectorLiveStream
 public actor ObjectDetectorHelper {
   private let locator: SampleModelLocator
   private var detector: ObjectDetector?
-  private var liveStreamBridge: LiveStreamDelegateBridge?
+  private var liveStreamBridge: LiveStreamResultBridge?
   private var currentRunningMode: ObjectDetectorRunningMode?
   private var currentDelegate: ObjectDetectorDelegateOption = .cpu
   private var lastVideoTimestampMs: Int = -1
@@ -433,17 +413,20 @@ public actor ObjectDetectorHelper {
     let clampedMaxResults = max(1, maxResults)
     let clampedThreshold = min(max(scoreThreshold, 0.0), 1.0)
 
-    let options = ObjectDetectorOptions()
+    var options = ObjectDetectorOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.runningMode = runningMode.mediaPipeRunningMode
     options.maxResults = clampedMaxResults
     options.scoreThreshold = clampedThreshold
 
-    var bridge: LiveStreamDelegateBridge?
+    var bridge: LiveStreamResultBridge?
     if runningMode == .liveStream {
-      let liveBridge = LiveStreamDelegateBridge(handler: onLiveStreamResult)
-      options.objectDetectorLiveStreamDelegate = liveBridge
+      let liveBridge = LiveStreamResultBridge(handler: onLiveStreamResult)
+      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      options.liveStreamResultHandler = { [weak liveBridge] outcome, timestampInMilliseconds in
+        liveBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampInMilliseconds)
+      }
       bridge = liveBridge
     }
 
@@ -466,7 +449,7 @@ public actor ObjectDetectorHelper {
     return Self.elapsedMilliseconds(since: start)
   }
 
-  /// Releases the underlying MediaPipe task instance and any live-stream delegate bridge.
+  /// Releases the underlying MediaPipe task instance and any live-stream result bridge.
   public func close() {
     liveStreamBridge?.invalidate()
     liveStreamBridge = nil
