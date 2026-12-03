@@ -50,6 +50,20 @@
       "delegate": "GPU",
       "error": "Only CPU delegate is supported.",
       "reason": "Phonon rejects the GPU delegate on Android."
+    },
+    {
+      "platform": "ios",
+      "model": "pocket_tts_en",
+      "delegate": "GPU",
+      "error": "Only CPU delegate is supported.",
+      "reason": "PocketTTS rejects the GPU delegate on iOS (MediaPipe 1.3.0+; earlier releases ran it on the CPU without saying so)."
+    },
+    {
+      "platform": "ios",
+      "model": "phonon_31m_en",
+      "delegate": "GPU",
+      "error": "Only CPU delegate is supported.",
+      "reason": "Phonon rejects the GPU delegate on iOS (MediaPipe 1.3.0+; earlier releases ran it on the CPU without saying so)."
     }
   ],
   "tests": [

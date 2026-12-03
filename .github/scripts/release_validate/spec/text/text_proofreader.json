@@ -37,7 +37,8 @@
       "delegate": "GPU",
       "error": [
         "TextProofreader::The delegate must be CPU.",
-        "Only CPU delegate is supported."
+        "Only CPU delegate is supported.",
+        "TextProofreader only supports the CPU delegate."
       ],
       "reason": "The MediaPipe iOS TextProofreader task rejects the GPU delegate."
     }

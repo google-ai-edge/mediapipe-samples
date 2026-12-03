@@ -1159,11 +1159,12 @@ class MatrixTest(unittest.TestCase):
     self.assertEqual(spec.known_unsupported(summarizer, platform='android')['platform'], 'android')
     self.assertEqual(spec.known_unsupported(summarizer, platform='ios')['platform'], 'ios')
     self.assertIsNone(spec.known_unsupported(summarizer, platform='web'))
-    # Platform-scoped unsupported entries: PocketTTS GPU is unsupported on Python and Android, not iOS.
+    # Unsupported entries excuse only their own platform: PocketTTS GPU has an entry for Python, Android and iOS.
     pocket_gpu = case('text_to_speech', 'pocket_tts_en', 'GPU')
     self.assertEqual(spec.known_unsupported(pocket_gpu, platform='python')['platform'], 'python')
     self.assertEqual(spec.known_unsupported(pocket_gpu, platform='android')['platform'], 'android')
-    self.assertIsNone(spec.known_unsupported(pocket_gpu, platform='ios'))
+    self.assertEqual(spec.known_unsupported(pocket_gpu, platform='ios')['platform'], 'ios')
+    self.assertIsNone(spec.known_unsupported(pocket_gpu, platform='web'))
     # Text embedder distinguishes embedding_gemma's 1.3.0 zero-norm Metal bug from other Darwin GPU text embedders.
     gemma = spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Darwin')
     self.assertIsNotNone(gemma)
@@ -1250,10 +1251,6 @@ class MatrixTest(unittest.TestCase):
       status, _, _ = policy.decide(c, {'error': err_android_1_3_0}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'android {task_name}/{model_name}')
     for task_name, model_name, err_ios in [
-        ('object_detector', 'efficientdet_lite0_int8',
-         'INVALID_ARGUMENT: Quantized tensors are not supported by the macOS/iOS GPU delegate.'),
-        ('audio_classifier', 'yamnet',
-         'INTERNAL: RET_CHECK failure TFLGpuDelegateBindMetalBufferToTensor( delegate_.get(), ...) == true'),
         ('text_classifier', 'bert_classifier',
          'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: ERROR: TfLiteMetalDelegate Prepare: Input tensor is not found in the graph.'),
         ('text_classifier', 'average_word_classifier',
@@ -1268,12 +1265,28 @@ class MatrixTest(unittest.TestCase):
          'INTERNAL: interpreter_builder(&interpreter_) == kTfLiteOk Log: WARNING: Attempting to use a delegate that only supports static-sized tensors'),
         ('text_proofreader', 'gemma_200m', 'INVALID_ARGUMENT: TextProofreader::The delegate must be CPU.'),
         ('text_summarizer', 'gemma_200m', 'INVALID_ARGUMENT: TextSummarizer::The delegate must be CPU.'),
+        # The errors of MediaPipe 1.3.0.
+        ('text_classifier', 'bert_classifier',
+         'CalculatorGraph::Run() failed: Calculator::Open() for node "...InferenceCalculator" failed: Model contains operations or configurations not supported by the GPU delegate: Failed to compile model'),
+        ('text_classifier', 'average_word_classifier',
+         'CalculatorGraph::Run() failed: Calculator::Open() for node "...InferenceCalculator" failed: Model contains operations or configurations not supported by the GPU delegate: Failed to compile model'),
+        ('text_embedder', 'universal_sentence_encoder', 'Only CPU delegate is supported.'),
+        ('text_embedder', 'embedding_gemma', 'Only CPU delegate is supported.'),
+        ('text_embedder', 'bert_embedder', 'Only CPU delegate is supported.'),
+        ('text_proofreader', 'gemma_200m', 'INVALID_ARGUMENT: TextProofreader only supports the CPU delegate.'),
+        ('text_summarizer', 'gemma_200m', 'TextSummarizer only supports the CPU delegate.'),
+        ('text_to_speech', 'pocket_tts_en', 'MediaPipeTTS Error (3): Only CPU delegate is supported.'),
+        ('text_to_speech', 'phonon_31m_en', 'MediaPipeTTS Error (3): Only CPU delegate is supported.'),
     ]:
       c = case(task_name, model_name, 'GPU')
       entry = spec.known_unsupported(c, platform='ios')
       self.assertIsNotNone(entry, f'ios {task_name}/{model_name}')
       status, _, _ = policy.decide(c, {'error': err_ios}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'ios {task_name}/{model_name}')
+    # MediaPipe 1.3.0 runs these on the iOS GPU delegate, so iOS no longer lists them.
+    for task_name, model_name in [('object_detector', 'efficientdet_lite0_int8'), ('audio_classifier', 'yamnet')]:
+      self.assertIsNone(spec.known_unsupported(case(task_name, model_name, 'GPU'), platform='ios'),
+                        f'ios {task_name}/{model_name}')
     entries = [entry for task in spec.tasks() for entry in task.get('unsupported', [])]
     self.assertEqual(len(entries), 29)
     for entry in entries:
