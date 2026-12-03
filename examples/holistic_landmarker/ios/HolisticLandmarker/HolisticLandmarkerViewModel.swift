@@ -1036,7 +1036,7 @@ public final class HolisticLandmarkerViewModel {
     }
   }
 
-  /// Submits `image` in `LIVE_STREAM` mode and awaits the asynchronous delegate result.
+  /// Submits `image` in `LIVE_STREAM` mode and awaits the asynchronous live-stream result.
   public func detectLiveStream(
     image: UIImage,
     timestampInMilliseconds: Int
