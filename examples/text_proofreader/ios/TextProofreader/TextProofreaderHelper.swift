@@ -14,8 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency import MediaPipeTasksText
-import os
+import MediaPipeTasksText
 
 /// Supported MediaPipe text proofreader models bundled with this sample.
 public enum TextProofreaderModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -79,8 +78,8 @@ public enum TextProofreaderDelegateOption: String, CaseIterable, Identifiable, S
 
   var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -253,7 +252,7 @@ public actor TextProofreaderHelper {
       throw TextProofreaderError.initializationFailed(error.localizedDescription)
     }
 
-    let options = TextProofreaderOptions()
+    var options = TextProofreaderOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     if maxTokens > 0 {
@@ -323,121 +322,48 @@ public actor TextProofreaderHelper {
     guard let proofreader else { throw TextProofreaderError.notInitialized }
 
     let start = ContinuousClock.now
+    var accumulatedText = ""
+    var sequence = 0
 
-    struct StreamState: Sendable {
-      var accumulatedText = ""
-      var sequence = 0
-      var isFinished = false
-      var continuation: CheckedContinuation<TextProofreaderOutput, Error>?
-    }
-
-    let state = OSAllocatedUnfairLock(initialState: StreamState())
-
-    return try await withCheckedThrowingContinuation { continuation in
-      state.withLock { $0.continuation = continuation }
-
-      do {
-        try proofreader.proofreadStreaming(text: text) { streamResult, error in
-          if let error {
-            let pending = state.withLock { s -> CheckedContinuation<TextProofreaderOutput, Error>? in
-              guard !s.isFinished else { return nil }
-              s.isFinished = true
-              let cont = s.continuation
-              s.continuation = nil
-              return cont
-            }
-            pending?.resume(
-              throwing: TextProofreaderError.inferenceFailed(error.localizedDescription)
+    do {
+      for try await streamResult in proofreader.proofreadStreaming(text: text) {
+        let chunk = streamResult.chunk
+        if !chunk.isEmpty {
+          accumulatedText.append(chunk)
+          sequence += 1
+          onUpdate(
+            TextProofreaderStreamUpdate(
+              chunk: chunk,
+              accumulatedText: accumulatedText,
+              sequence: sequence
             )
-            return
-          }
-
-          guard let streamResult else {
-            let pending = state.withLock { s -> CheckedContinuation<TextProofreaderOutput, Error>? in
-              guard !s.isFinished else { return nil }
-              s.isFinished = true
-              let cont = s.continuation
-              s.continuation = nil
-              return cont
-            }
-            pending?.resume(
-              throwing: TextProofreaderError.inferenceFailed(
-                "Proofreader stream returned an empty response."
-              )
-            )
-            return
-          }
-
-          let chunk = streamResult.chunk
-          let isDone = streamResult.done
-          let rawCorrections = streamResult.corrections
-
-          let transition = state.withLock {
-            s -> (
-              update: TextProofreaderStreamUpdate?,
-              finalText: String?,
-              continuation: CheckedContinuation<TextProofreaderOutput, Error>?
-            ) in
-            guard !s.isFinished else { return (nil, nil, nil) }
-
-            var update: TextProofreaderStreamUpdate?
-            if !chunk.isEmpty {
-              s.accumulatedText.append(chunk)
-              s.sequence += 1
-              update = TextProofreaderStreamUpdate(
-                chunk: chunk,
-                accumulatedText: s.accumulatedText,
-                sequence: s.sequence
-              )
-            }
-
-            if isDone {
-              s.isFinished = true
-              let finalText = s.accumulatedText
-              let cont = s.continuation
-              s.continuation = nil
-              return (update, finalText, cont)
-            }
-
-            return (update, nil, nil)
-          }
-
-          if let update = transition.update {
-            onUpdate(update)
-          }
-
-          if let finalText = transition.finalText, let cont = transition.continuation {
-            let elapsedMs = Self.elapsedMilliseconds(since: start)
-            let corrections = (rawCorrections ?? []).map {
-              TextProofreaderCorrection(
-                type: TextProofreaderCorrectionType(mediaPipeType: $0.type),
-                text: $0.text
-              )
-            }
-            cont.resume(
-              returning: TextProofreaderOutput(
-                inputText: text,
-                proofreadText: finalText,
-                corrections: corrections,
-                inferenceTimeMs: elapsedMs,
-                wasStreamed: true
-              )
-            )
-          }
+          )
         }
-      } catch {
-        let pending = state.withLock { s -> CheckedContinuation<TextProofreaderOutput, Error>? in
-          guard !s.isFinished else { return nil }
-          s.isFinished = true
-          let cont = s.continuation
-          s.continuation = nil
-          return cont
+
+        if streamResult.isDone {
+          let elapsedMs = Self.elapsedMilliseconds(since: start)
+          let corrections = (streamResult.corrections ?? []).map {
+            TextProofreaderCorrection(
+              type: TextProofreaderCorrectionType(mediaPipeType: $0.type),
+              text: $0.text
+            )
+          }
+          return TextProofreaderOutput(
+            inputText: text,
+            proofreadText: accumulatedText,
+            corrections: corrections,
+            inferenceTimeMs: elapsedMs,
+            wasStreamed: true
+          )
         }
-        pending?.resume(
-          throwing: TextProofreaderError.inferenceFailed(error.localizedDescription)
-        )
       }
+    } catch {
+      throw TextProofreaderError.inferenceFailed(error.localizedDescription)
     }
+
+    // An `AsyncThrowingStream` ends without an error when the calling task is cancelled, so the
+    // loop can finish before MediaPipe delivers the final result.
+    throw TextProofreaderError.inferenceFailed("Proofreader stream ended without a final result.")
   }
 
   private static func defaultCacheDirectory() -> String? {
