@@ -1165,10 +1165,16 @@ class MatrixTest(unittest.TestCase):
          'RuntimeError: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:821] Failed to compile model: Failed to modify graph with delegate'),
         ('text_embedder', 'universal_sentence_encoder',
          'RuntimeError: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:821] Failed to compile model: Failed to modify graph with delegate'),
+        ('text_embedder', 'universal_sentence_encoder',
+         'ValueError: Only CPU delegate is supported.'),
         ('text_embedder', 'bert_embedder',
          'RuntimeError: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:821] Failed to compile model: Failed to modify graph with delegate'),
+        ('text_embedder', 'bert_embedder',
+         'ValueError: Only CPU delegate is supported.'),
         ('text_embedder', 'embedding_gemma',
          'ValueError: Cannot compute cosine similarity on embedding with 0 norm.'),
+        ('text_embedder', 'embedding_gemma',
+         'ValueError: Only CPU delegate is supported.'),
     ]:
       c = case(task_name, model_name, 'GPU')
       entry = spec.known_unsupported(c, system='Darwin')
