@@ -15,7 +15,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksAudio
+private import MediaPipeTasksAudio
 
 /// Supported MediaPipe audio classification models bundled with this sample.
 public enum AudioClassifierModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -89,8 +89,8 @@ public enum AudioClassifierDelegateOption: String, CaseIterable, Identifiable, S
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -121,11 +121,11 @@ public enum AudioClassifierRunningModeOption: String, CaseIterable, Identifiable
     case .audioClips:
       return "Classifies the full clip in one synchronous call via classify(audioClip:)."
     case .audioStream:
-      return "Streams 0.975 s chunks asynchronously via classifyAsync(audioBlock:timestampInMilliseconds:) and AudioClassifierStreamDelegate."
+      return "Streams 0.975 s chunks asynchronously via classifyAsync(audioBlock:timestampInMilliseconds:) and audioStreamResultHandler."
     }
   }
 
-  fileprivate var mediaPipeRunningMode: MediaPipeTasksAudio.RunningMode {
+  fileprivate var mediaPipeRunningMode: AudioRunningMode {
     switch self {
     case .audioClips: return .audioClips
     case .audioStream: return .audioStream
@@ -389,7 +389,7 @@ public actor AudioClassifierHelper {
 
   // Live microphone streaming state
   private var liveClassifier: AudioClassifier?
-  private var liveStreamProxy: LiveStreamDelegateProxy?
+  private var liveStreamProxy: LiveStreamResultProxy?
   private var liveAudioRecord: AudioRecord?
   private var livePollingTask: Task<Void, Never>?
   private var liveWindowCounter: Int = 0
@@ -431,14 +431,14 @@ public actor AudioClassifierHelper {
     let start = ContinuousClock.now
     switch runningMode {
     case .audioClips:
-      clipsClassifier = try createClassifier(config: config, streamDelegate: nil)
+      clipsClassifier = try createClassifier(config: config, streamReceiver: nil)
     case .audioStream:
       // Validate initialization immediately (including explicit GPU rejection) without retaining a
       // closed stream instance; each stream clip classification creates a clean task instance.
-      let probeDelegate = ClipStreamCollectorProxy(
+      let probeCollector = ClipStreamCollectorProxy(
         windowDurationSeconds: model.windowDurationSeconds
       )
-      let probe = try createClassifier(config: config, streamDelegate: probeDelegate)
+      let probe = try createClassifier(config: config, streamReceiver: probeCollector)
       try? probe.close()
     }
 
@@ -522,11 +522,11 @@ public actor AudioClassifierHelper {
       scoreThreshold: scoreThreshold
     )
 
-    let proxy = LiveStreamDelegateProxy(
+    let proxy = LiveStreamResultProxy(
       windowDurationSeconds: model.windowDurationSeconds,
       onEvent: onEvent
     )
-    let classifier = try createClassifier(config: config, streamDelegate: proxy)
+    let classifier = try createClassifier(config: config, streamReceiver: proxy)
 
     #if os(iOS)
     let session = AVAudioSession.sharedInstance()
@@ -553,7 +553,7 @@ public actor AudioClassifierHelper {
     }
     #endif
 
-    // Verify the audio input format before invoking MPPAudioRecord.startRecording(), because
+    // Verify the audio input format before invoking AudioRecord.startRecording(), because
     // AVAudioNode.installTap raises an uncatchable NSException if sampleRate or channelCount is 0.
     let probeEngine = AVAudioEngine()
     let probeFormat = probeEngine.inputNode.outputFormat(forBus: 0)
@@ -568,7 +568,7 @@ public actor AudioClassifierHelper {
     }
 
     let sampleRate = model.expectedSampleRate
-    let bufferLength = UInt(sampleRate * 2.0)
+    let bufferLength = Int(sampleRate * 2.0)
     let audioFormat = AudioDataFormat(channelCount: 1, sampleRate: sampleRate)
     let audioRecord: AudioRecord
     do {
@@ -594,7 +594,7 @@ public actor AudioClassifierHelper {
     lastLiveTimestampMs = -1
 
     let intervalNs = UInt64(max(100.0, overlap.intervalSeconds * 1000.0) * 1_000_000.0)
-    let windowSampleCount = UInt((sampleRate * model.windowDurationSeconds).rounded())
+    let windowSampleCount = Int((sampleRate * model.windowDurationSeconds).rounded())
     let startInstant = ContinuousClock.now
 
     livePollingTask = Task { [weak self] in
@@ -742,9 +742,9 @@ public actor AudioClassifierHelper {
 
   private func createClassifier(
     config: Configuration,
-    streamDelegate: (any AudioClassifierStreamDelegate)?
+    streamReceiver: (any AudioStreamResultReceiver)?
   ) throws -> AudioClassifier {
-    let options = AudioClassifierOptions()
+    var options = AudioClassifierOptions()
     options.baseOptions.modelAssetPath = config.modelPath
     options.baseOptions.delegate = config.delegate.mediaPipeDelegate
     options.runningMode = config.runningMode.mediaPipeRunningMode
@@ -752,8 +752,11 @@ public actor AudioClassifierHelper {
     if config.scoreThreshold > 0 {
       options.scoreThreshold = config.scoreThreshold
     }
-    if config.runningMode == .audioStream {
-      options.audioClassifierStreamDelegate = streamDelegate
+    if config.runningMode == .audioStream, let streamReceiver {
+      // The caller owns the receiver: once it is released, results still in flight are dropped.
+      options.audioStreamResultHandler = { [weak streamReceiver] outcome in
+        streamReceiver?.didFinishClassification(outcome)
+      }
     }
 
     do {
@@ -781,21 +784,21 @@ public actor AudioClassifierHelper {
     if let cached = clipsClassifier {
       classifier = cached
     } else {
-      let created = try createClassifier(config: config, streamDelegate: nil)
+      let created = try createClassifier(config: config, streamReceiver: nil)
       clipsClassifier = created
       classifier = created
     }
 
     let format = AudioDataFormat(channelCount: 1, sampleRate: clip.sampleRate)
-    let audioData = AudioData(format: format, sampleCount: UInt(clip.samples.count))
-    let floatBuffer: MPPFloatBuffer = clip.samples.withUnsafeBufferPointer { ptr in
-      MPPFloatBuffer(data: ptr.baseAddress, length: UInt(ptr.count))
+    let audioData = AudioData(format: format, sampleCount: clip.samples.count)
+    let floatBuffer: FloatBuffer = clip.samples.withUnsafeBufferPointer { ptr in
+      FloatBuffer(data: ptr.baseAddress, length: ptr.count)
     }
 
     let start = ContinuousClock.now
     let result: AudioClassifierResult
     do {
-      try audioData.load(buffer: floatBuffer, offset: 0, length: UInt(clip.samples.count))
+      try audioData.load(buffer: floatBuffer, offset: 0, length: clip.samples.count)
       result = try classifier.classify(audioClip: audioData)
     } catch {
       if config.delegate == .gpu {
@@ -806,7 +809,8 @@ public actor AudioClassifierHelper {
     let elapsedMs = Self.elapsedMilliseconds(since: start)
 
     let windows = result.classificationResults.enumerated().map { index, classificationResult in
-      let rawTs = classificationResult.timestampInMilliseconds
+      // A window without a timestamp (`nil`) takes the fallback, like a negative one.
+      let rawTs = classificationResult.timestampInMilliseconds ?? -1
       let fallbackMs = Int((Double(index) * config.model.windowDurationSeconds * 1000.0).rounded())
       let effectiveTs = rawTs >= 0 ? rawTs : fallbackMs
       let displaySec = Self.displaySeconds(
@@ -838,7 +842,7 @@ public actor AudioClassifierHelper {
     let collector = ClipStreamCollectorProxy(
       windowDurationSeconds: config.model.windowDurationSeconds
     )
-    let streamClassifier = try createClassifier(config: config, streamDelegate: collector)
+    let streamClassifier = try createClassifier(config: config, streamReceiver: collector)
 
     let format = AudioDataFormat(channelCount: 1, sampleRate: clip.sampleRate)
     let chunkSize = max(1, Int(clip.sampleRate * config.model.windowDurationSeconds))
@@ -851,11 +855,11 @@ public actor AudioClassifierHelper {
         let end = min(offset + chunkSize, clip.samples.count)
         let length = end - offset
         let slice = clip.samples[offset..<end]
-        let block = AudioData(format: format, sampleCount: UInt(length))
-        let floatBuffer: MPPFloatBuffer = slice.withUnsafeBufferPointer { ptr in
-          MPPFloatBuffer(data: ptr.baseAddress, length: UInt(ptr.count))
+        let block = AudioData(format: format, sampleCount: length)
+        let floatBuffer: FloatBuffer = slice.withUnsafeBufferPointer { ptr in
+          FloatBuffer(data: ptr.baseAddress, length: ptr.count)
         }
-        try block.load(buffer: floatBuffer, offset: 0, length: UInt(length))
+        try block.load(buffer: floatBuffer, offset: 0, length: length)
         let timestampMs = Int((Double(offset) * 1000.0 / clip.sampleRate).rounded())
         try streamClassifier.classifyAsync(audioBlock: block, timestampInMilliseconds: timestampMs)
         offset = end
@@ -870,7 +874,7 @@ public actor AudioClassifierHelper {
       throw AudioClassifierError.classificationFailed(error.localizedDescription)
     }
 
-    // Drain any remaining delegate callbacks queued on MediaPipe's private serial queue.
+    // Wait for the stream results that MediaPipe has not delivered to the result handler yet.
     let drainDeadline = ContinuousClock.now + .milliseconds(1_500)
     while collector.windowCount < expectedWindowCount
       && collector.firstError == nil
@@ -906,7 +910,7 @@ public actor AudioClassifierHelper {
 
   private func pollLiveMicrophoneOnce(
     sampleRate: Double,
-    windowSampleCount: UInt,
+    windowSampleCount: Int,
     streamStart: ContinuousClock.Instant,
     onEvent: @escaping @Sendable (LiveAudioEvent) -> Void
   ) {
@@ -963,9 +967,14 @@ public actor AudioClassifierHelper {
   }
 }
 
-// MARK: - MediaPipe Stream Delegate Proxies
+// MARK: - MediaPipe Stream Result Proxies
 
-private final class ClipStreamCollectorProxy: NSObject, AudioClassifierStreamDelegate, @unchecked Sendable {
+/// Receives the results that `AudioClassifierOptions.audioStreamResultHandler` delivers.
+private protocol AudioStreamResultReceiver: AnyObject, Sendable {
+  func didFinishClassification(_ outcome: Result<AudioClassifierResult, any Error>)
+}
+
+private final class ClipStreamCollectorProxy: AudioStreamResultReceiver, @unchecked Sendable {
   private let lock = NSLock()
   private let windowDurationSeconds: Double
   private var collectedWindows: [AudioClassificationWindow] = []
@@ -993,29 +1002,26 @@ private final class ClipStreamCollectorProxy: NSObject, AudioClassifierStreamDel
     return collectedWindows
   }
 
-  func audioClassifier(
-    _ audioClassifier: AudioClassifier,
-    didFinishClassification result: AudioClassifierResult?,
-    timestampInMilliseconds: Int,
-    error: (any Error)?
-  ) {
+  func didFinishClassification(_ outcome: Result<AudioClassifierResult, any Error>) {
     lock.lock()
     defer { lock.unlock() }
 
-    if let error {
+    let result: AudioClassifierResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       if recordedError == nil {
         recordedError = error
       }
       return
     }
-    guard let result else { return }
 
     for classificationResult in result.classificationResults {
       let index = collectedWindows.count
-      let rawTs =
-        classificationResult.timestampInMilliseconds >= 0
-        ? classificationResult.timestampInMilliseconds
-        : timestampInMilliseconds
+      // A window without a timestamp (`nil`) takes that of the result, like a negative one.
+      let windowTs = classificationResult.timestampInMilliseconds ?? -1
+      let rawTs = windowTs >= 0 ? windowTs : result.timestampInMilliseconds
       let displaySec = AudioClassifierHelper.displaySeconds(
         rawTimestampMs: rawTs,
         windowIndex: index,
@@ -1034,7 +1040,7 @@ private final class ClipStreamCollectorProxy: NSObject, AudioClassifierStreamDel
   }
 }
 
-private final class LiveStreamDelegateProxy: NSObject, AudioClassifierStreamDelegate, @unchecked Sendable {
+private final class LiveStreamResultProxy: AudioStreamResultReceiver, @unchecked Sendable {
   private let lock = NSLock()
   private let windowDurationSeconds: Double
   private let onEvent: @Sendable (LiveAudioEvent) -> Void
@@ -1056,17 +1062,16 @@ private final class LiveStreamDelegateProxy: NSObject, AudioClassifierStreamDele
     lock.unlock()
   }
 
-  func audioClassifier(
-    _ audioClassifier: AudioClassifier,
-    didFinishClassification result: AudioClassifierResult?,
-    timestampInMilliseconds: Int,
-    error: (any Error)?
-  ) {
-    if let error {
+  func didFinishClassification(_ outcome: Result<AudioClassifierResult, any Error>) {
+    let result: AudioClassifierResult
+    switch outcome {
+    case .success(let value):
+      result = value
+    case .failure(let error):
       onEvent(.error(error.localizedDescription))
       return
     }
-    guard let result, let classificationResult = result.classificationResults.first else {
+    guard let classificationResult = result.classificationResults.first else {
       return
     }
 
@@ -1076,10 +1081,9 @@ private final class LiveStreamDelegateProxy: NSObject, AudioClassifierStreamDele
     lock.unlock()
 
     let latencyMs = AudioClassifierHelper.elapsedMilliseconds(since: startInstant)
-    let rawTs =
-      classificationResult.timestampInMilliseconds >= 0
-      ? classificationResult.timestampInMilliseconds
-      : timestampInMilliseconds
+    // A window without a timestamp (`nil`) takes that of the result, like a negative one.
+    let windowTs = classificationResult.timestampInMilliseconds ?? -1
+    let rawTs = windowTs >= 0 ? windowTs : result.timestampInMilliseconds
     let displaySec = AudioClassifierHelper.displaySeconds(
       rawTimestampMs: rawTs,
       windowIndex: windowIdx,

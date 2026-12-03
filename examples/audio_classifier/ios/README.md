@@ -15,7 +15,7 @@ Features:
 - **Both `AUDIO_CLIPS` and `AUDIO_STREAM` clip inference** — switch between
   single-call `classify(audioClip:)` and chunked asynchronous
   `classifyAsync(audioBlock:timestampInMilliseconds:)` with
-  `AudioClassifierStreamDelegate` in Settings.
+  `AudioClassifierOptions.audioStreamResultHandler` in Settings.
 - **Live Mic mode** — real-time microphone audio classification via
   `AudioRecord` with configurable window overlap (`0%`–`75%`), max results
   (`1`–`5`), and score threshold (`0.0`–`0.9`).
