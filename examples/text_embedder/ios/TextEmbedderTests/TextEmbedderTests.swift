@@ -196,7 +196,7 @@ final class TextEmbedderTests: XCTestCase {
             delegate: .cpu,
             l2Normalize: l2Normalize,
             quantize: quantize,
-            contextMode: model.supportsFormatContext ? .similarity : .none
+            contextMode: model.supportsFormatContext ? .similarity : TextEmbedderContextMode.none
           )
           XCTAssertTrue(
             loaded,
