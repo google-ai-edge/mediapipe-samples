@@ -15,7 +15,7 @@
 import AVFoundation
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksAudio
+private import MediaPipeTasksAudio
 import SwiftUI
 import ValidationRunner
 
@@ -168,9 +168,9 @@ public struct TextToSpeechAdapter: TaskAdapter {
         pcm16k = try resampleMono(samples, from: sampleRateHz, to: targetRate)
       }
 
-      let options = AudioTranscriberOptions()
+      var options = AudioTranscriberOptions()
       options.baseOptions.modelAssetPath = modelURL.path
-      options.baseOptions.delegate = .CPU
+      options.baseOptions.delegate = .cpu
       options.sampleRateHz = targetRate
       options.enableInterimResults = false
       options.modelArchitecture = .auto
@@ -182,13 +182,7 @@ public struct TextToSpeechAdapter: TaskAdapter {
       defer { _ = try? transcriber.close() }
       try transcriber.prewarm()
 
-      let result = try pcm16k.withUnsafeBufferPointer { buf in
-        try transcriber.transcribe(
-          samples: buf.baseAddress,
-          count: UInt(buf.count),
-          endOfStream: true
-        )
-      }
+      let result = try transcriber.transcribe(samples: pcm16k, endOfStream: true)
       let joined = result.segments
         .map { $0.transcript.trimmingCharacters(in: .whitespacesAndNewlines) }
         .filter { !$0.isEmpty }
