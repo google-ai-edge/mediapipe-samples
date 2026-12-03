@@ -627,12 +627,6 @@ public actor HolisticLandmarkerHelper {
     hasExecutedImageInference = false
     liveStreamBridge.clearPending()
 
-    if configuration.delegate == .gpu && configuration.outputPoseSegmentationMask {
-      throw HolisticLandmarkerError.gpuUnsupported(
-        "Pose segmentation masks are not supported with the GPU delegate on iOS. Disable Pose Segmentation Mask or switch to CPU."
-      )
-    }
-
     let modelURL: URL
     do {
       modelURL = try locator.locate(

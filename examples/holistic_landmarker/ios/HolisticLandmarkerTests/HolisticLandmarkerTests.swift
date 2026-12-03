@@ -327,20 +327,17 @@ final class HolisticLandmarkerTests: XCTestCase {
     let image = try Self.loadSpecImage()
     let helper = HolisticLandmarkerHelper()
 
-    // 1. GPU + pose segmentation mask must fail cleanly with gpuUnsupported rather than hitting
-    // MediaPipeTasksVision's C++ ABSL_CHECK abort (`4 == ChannelSize() (4 vs. 1)`).
+    // 1. GPU + pose segmentation mask works since MediaPipe Tasks 1.3.0. Earlier releases aborted
+    // in a C++ ABSL_CHECK (`4 == ChannelSize() (4 vs. 1)`), so the helper used to reject it.
     let gpuMaskConfig = HolisticLandmarkerConfiguration(
       delegate: .gpu,
       runningMode: .image,
       outputFaceBlendshapes: true,
       outputPoseSegmentationMask: true
     )
-    do {
-      _ = try await helper.load(configuration: gpuMaskConfig)
-      XCTFail("Expected GPU + poseSegmentationMask to throw gpuUnsupported")
-    } catch let error as HolisticLandmarkerError {
-      XCTAssertTrue(error.isGpuError, "Expected gpuUnsupported error, got \(error)")
-    }
+    _ = try await helper.load(configuration: gpuMaskConfig)
+    let gpuMaskOutput = try await helper.detect(image: image)
+    assertSpecExpectations(gpuMaskOutput, expectBlendshapes: true, expectMask: true)
 
     // 2. GPU without pose segmentation mask succeeds cleanly on programmatic callers.
     let gpuConfig = HolisticLandmarkerConfiguration(
