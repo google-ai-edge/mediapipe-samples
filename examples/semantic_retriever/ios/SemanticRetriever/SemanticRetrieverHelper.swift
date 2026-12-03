@@ -14,7 +14,7 @@
 
 import Foundation
 import MediaPipeSampleUI
-@preconcurrency private import MediaPipeTasksRetrieval
+private import MediaPipeTasksRetrieval
 
 /// Hardware execution delegate supported by `UniversalEmbedder` inside `SemanticRetriever`.
 public enum SemanticRetrieverDelegateOption: String, CaseIterable, Identifiable, Sendable {
@@ -34,8 +34,8 @@ public enum SemanticRetrieverDelegateOption: String, CaseIterable, Identifiable,
 
   fileprivate var mediaPipeDelegate: Delegate {
     switch self {
-    case .cpu: return .CPU
-    case .gpu: return .GPU
+    case .cpu: return .cpu
+    case .gpu: return .gpu
     }
   }
 }
@@ -240,7 +240,7 @@ public actor SemanticRetrieverHelper {
       )
     }
 
-    let options = UniversalEmbedderOptions()
+    var options = UniversalEmbedderOptions()
     options.baseOptions.modelAssetPath = modelURL.path
     options.baseOptions.delegate = delegate.mediaPipeDelegate
     options.textDelegate = delegate.mediaPipeDelegate
@@ -263,7 +263,7 @@ public actor SemanticRetrieverHelper {
     do {
       let vectorStore = SqliteVectorStore(
         databasePath: databaseURL.path,
-        embeddingDimension: MPPSemanticRetrieverDefaultEmbeddingDimension
+        embeddingDimension: SemanticRetriever.defaultEmbeddingDimension
       )
       let components = try SemanticRetrieverComponents(
         vectorStore: vectorStore,
@@ -307,7 +307,7 @@ public actor SemanticRetrieverHelper {
 
     do {
       let part = ImagePart(data: data)
-      try semanticRetriever.insertContent(withId: trimmedId, parts: [part], metadata: metadata)
+      try semanticRetriever.insertContent(id: trimmedId, parts: [.image(part)], metadata: metadata)
     } catch {
       throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
     }
@@ -324,7 +324,7 @@ public actor SemanticRetrieverHelper {
     return summary
   }
 
-  /// Indexes an image file on disk via `insertImage(withId:filePath:metadata:)`.
+  /// Indexes an image file on disk via `insertImage(id:filePath:metadata:)`.
   @discardableResult
   public func indexImage(
     id: String,
@@ -358,7 +358,7 @@ public actor SemanticRetrieverHelper {
     ]
 
     do {
-      try semanticRetriever.insertImage(withId: trimmedId, filePath: url.path, metadata: metadata)
+      try semanticRetriever.insertImage(id: trimmedId, filePath: url.path, metadata: metadata)
     } catch {
       throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
     }
@@ -375,7 +375,7 @@ public actor SemanticRetrieverHelper {
     return summary
   }
 
-  /// Indexes a plain-text document via `insertDocument(withId:text:metadata:)`.
+  /// Indexes a plain-text document via `insertDocument(id:text:metadata:)`.
   @discardableResult
   public func indexTextDocument(
     id: String,
@@ -402,7 +402,7 @@ public actor SemanticRetrieverHelper {
     ]
 
     do {
-      try semanticRetriever.insertDocument(withId: trimmedId, text: trimmedText, metadata: metadata)
+      try semanticRetriever.insertDocument(id: trimmedId, text: trimmedText, metadata: metadata)
     } catch {
       throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
     }
@@ -423,7 +423,7 @@ public actor SemanticRetrieverHelper {
   public func deleteRecord(id: String) throws {
     guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
     do {
-      try semanticRetriever.delete(withIds: [id])
+      try semanticRetriever.delete(ids: [id])
       recordCatalog.removeValue(forKey: id)
     } catch {
       throw SemanticRetrieverError.indexingFailed(error.localizedDescription)
@@ -445,7 +445,7 @@ public actor SemanticRetrieverHelper {
   public func allRecordIds() throws -> [String] {
     guard let semanticRetriever else { throw SemanticRetrieverError.notInitialized }
     do {
-      return try semanticRetriever.getAllRecordIds()
+      return try semanticRetriever.allRecordIds()
     } catch {
       throw SemanticRetrieverError.searchFailed(error.localizedDescription)
     }
@@ -467,7 +467,13 @@ public actor SemanticRetrieverHelper {
     let start = ContinuousClock.now
     let rawResults: [RetrievalResult]
     do {
-      rawResults = try semanticRetriever.retrieve(withText: trimmedQuery, limit: effectiveLimit)
+      // MediaPipe drops matches below its own `minSimilarity`, which defaults to 0. Ask for the
+      // whole cosine range (-1 is the lowest score) so that only the filter below decides.
+      rawResults = try semanticRetriever.retrieve(
+        text: trimmedQuery,
+        limit: effectiveLimit,
+        minSimilarity: -1
+      )
     } catch {
       throw SemanticRetrieverError.searchFailed(error.localizedDescription)
     }
@@ -492,9 +498,15 @@ public actor SemanticRetrieverHelper {
       }
 
       let meta = result.metadata
-      let textFromParts = result.content.compactMap { ($0 as? TextPart)?.text }.joined(separator: " ")
+      let textFromParts = result.content.compactMap { part -> String? in
+        if case .text(let textPart) = part { return textPart.text }
+        return nil
+      }.joined(separator: " ")
       let isImage = meta["kind"] == "image"
-        || result.content.contains(where: { $0 is ImagePart })
+        || result.content.contains(where: { part in
+          if case .image = part { return true }
+          return false
+        })
       let textPreview: String? =
         isImage
         ? nil
@@ -510,7 +522,7 @@ public actor SemanticRetrieverHelper {
       )
     }
 
-    let indexedCount = (try? semanticRetriever.getAllRecordIds().count) ?? recordCatalog.count
+    let indexedCount = (try? semanticRetriever.allRecordIds().count) ?? recordCatalog.count
     return SemanticRetrieverSearchResult(
       query: trimmedQuery,
       items: items,
