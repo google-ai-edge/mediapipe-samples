@@ -1,0 +1,107 @@
+{
+  "domain": "decision",
+  "task": "id_photo",
+  "heading": "Decision Maker - ID Photo",
+  "samples": {
+    "web": "#/decision/id_photo"
+  },
+  "delegates": {
+    "web": ["GPU"]
+  },
+  "models": [
+    {
+      "id": "embeddinggemma2_text_vision_440m",
+      "asset": "embeddinggemma-2-text-vision-440m.litertlm",
+      "large": true
+    },
+    {
+      "id": "embeddinggemma2_740m",
+      "asset": "embeddinggemma-2-740m.litertlm",
+      "large": true
+    }
+  ],
+  "modes": [
+    {
+      "id": "preset-passport",
+      "options": {
+        "pack": "passport_id"
+      }
+    },
+    {
+      "id": "rule-pack-badge",
+      "options": {
+        "pack": "badge_profile"
+      }
+    }
+  ],
+  "note": "Sample photos checked on the ID Photo page per rule pack. passport_compliant_female.jpg is a compliant portrait (neutral expression, eyes open, no glasses, shoulders visible, plain white background); the other two break one rule in an obvious way.",
+  "tests": [
+    {
+      "modes": ["preset-passport"],
+      "about": "The Passport / ID rule pack is evaluated on two photos. The photo with sunglasses must fail \"no_glasses\" and the compliant photo must pass every rule of the pack.",
+      "steps": [
+        {
+          "key": "photo with sunglasses",
+          "image": "id_fail_glasses_smile.jpg",
+          "caption": "Photo with sunglasses: must fail no_glasses",
+          "expect": {
+            "compliant": false,
+            "failingRule": "no_glasses"
+          }
+        },
+        {
+          "key": "compliant photo",
+          "image": "passport_compliant_female.jpg",
+          "caption": "Compliant photo: must pass every rule",
+          "expect": {
+            "compliant": true
+          }
+        }
+      ],
+      "expect": {
+        "type": "photoCompliance",
+        "rules": [
+          "full_face",
+          "eyes_open",
+          "shoulders_visible",
+          "no_glasses",
+          "framing_chest_up",
+          "occupancy_70_percent"
+        ]
+      }
+    },
+    {
+      "modes": ["rule-pack-badge"],
+      "about": "The Badge / Profile rule pack is evaluated on two photos. The photo with eyes closed must fail \"eyes_open\" and the compliant photo must pass every rule of the pack.",
+      "steps": [
+        {
+          "key": "photo with eyes closed",
+          "image": "id_fail_eyes_closed_hair.jpg",
+          "caption": "Photo with eyes closed: must fail eyes_open",
+          "expect": {
+            "compliant": false,
+            "failingRule": "eyes_open"
+          }
+        },
+        {
+          "key": "compliant photo",
+          "image": "passport_compliant_female.jpg",
+          "caption": "Compliant photo: must pass every rule",
+          "expect": {
+            "compliant": true
+          }
+        }
+      ],
+      "expect": {
+        "type": "photoCompliance",
+        "rules": [
+          "full_face",
+          "eyes_open",
+          "shoulders_visible",
+          "framing_chest_up",
+          "occupancy_70_percent"
+        ]
+      }
+    }
+  ]
+}

@@ -5,7 +5,11 @@
   "samples": {
     "python": "examples/text_classification/python/text_classifier.py",
     "android": "examples/text_classification/android",
-    "ios": "examples/text_classification/ios"
+    "ios": "examples/text_classification/ios",
+    "web": "#/text/text_classifier"
+  },
+  "delegates": {
+    "web": ["CPU"]
   },
   "models": [
     {

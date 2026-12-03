@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/image_embedder/python/image_embedder.py",
     "android": "examples/image_embedder/android",
-    "ios": "examples/image_embedder/ios"
+    "ios": "examples/image_embedder/ios",
+    "web": "#/vision/image_embedder"
   },
   "models": [
     {"id": "mobilenet_v3_small", "asset": "mobilenet_v3_small.tflite"},
@@ -13,7 +14,7 @@
   ],
   "modes": [
     {"id": "image-pair", "options": {"runningMode": "IMAGE"}},
-    {"id": "video-pair", "options": {"runningMode": "VIDEO"}}
+    {"id": "video-pair", "platforms": ["python", "android", "ios"], "options": {"runningMode": "VIDEO"}}
   ],
   "tests": [
     {

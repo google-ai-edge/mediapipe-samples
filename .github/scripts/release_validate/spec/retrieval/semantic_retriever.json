@@ -5,9 +5,16 @@
   "samples": {
     "python": "examples/semantic_retriever/python/semantic_retriever.py",
     "android": "examples/semantic_retriever/android",
-    "ios": "examples/semantic_retriever/ios"
+    "ios": "examples/semantic_retriever/ios",
+    "web": "#/retrieval/semantic_retriever"
   },
-  "models": [{"id": "embeddinggemma2_text_vision_440m", "asset": "embeddinggemma-2-text-vision-440m.litertlm", "large": true}],
+  "delegates": {
+    "web": ["GPU"]
+  },
+  "models": [
+    {"id": "embeddinggemma2_text_vision_440m", "asset": "embeddinggemma-2-text-vision-440m.litertlm", "large": true},
+    {"id": "embeddinggemma2_740m", "asset": "embeddinggemma-2-740m.litertlm", "large": true, "platforms": ["web"]}
+  ],
   "modes": [
     {"id": "index-and-search", "options": {}}
   ],

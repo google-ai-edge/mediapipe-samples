@@ -1,7 +1,12 @@
 {
   "version": 1,
   "delegates": ["CPU", "GPU"],
-  "platforms": {"python": {"files": true}, "android": {"files": false}, "ios": {"files": false}},
+  "platforms": {
+    "python": {"files": true},
+    "android": {"files": false},
+    "ios": {"files": false},
+    "web": {"files": false, "localSamples": false}
+  },
   "tasks": [
     "vision/object_detector",
     "vision/face_detector",
@@ -24,6 +29,8 @@
     "text/text_summarizer",
     "retrieval/universal_embedder",
     "retrieval/semantic_retriever",
-    "decision/decision_maker"
+    "decision/decision_maker",
+    "decision/id_photo",
+    "decision/dino_game"
   ]
 }

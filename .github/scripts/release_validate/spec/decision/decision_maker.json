@@ -5,12 +5,24 @@
   "samples": {
     "python": "examples/decision_maker/python/decision_maker.py",
     "android": "examples/decision_maker/android",
-    "ios": "examples/decision_maker/ios"
+    "ios": "examples/decision_maker/ios",
+    "web": "#/decision/decision_maker"
   },
-  "models": [{"id": "embeddinggemma2_text_270m", "asset": "embeddinggemma-2-text-270m.litertlm", "large": true}],
+  "delegates": {
+    "web": ["GPU"]
+  },
+  "models": [
+    {"id": "embeddinggemma2_text_270m", "asset": "embeddinggemma-2-text-270m.litertlm", "large": true},
+    {"id": "embeddinggemma2_text_vision_440m", "asset": "embeddinggemma-2-text-vision-440m.litertlm", "large": true, "platforms": ["web"]},
+    {"id": "embeddinggemma2_740m", "asset": "embeddinggemma-2-740m.litertlm", "large": true, "platforms": ["web"]}
+  ],
   "modes": [
     {"id": "triage", "options": {"evaluate": "schema"}},
-    {"id": "individual", "options": {"evaluate": "individual"}}
+    {"id": "individual", "platforms": ["python", "android", "ios"], "options": {"evaluate": "individual"}},
+    {"id": "boolean", "platforms": ["web"], "options": {"evaluate": "boolean"}},
+    {"id": "choice", "platforms": ["web"], "options": {"evaluate": "choice"}},
+    {"id": "score", "platforms": ["web"], "options": {"evaluate": "score"}},
+    {"id": "json", "platforms": ["web"], "options": {"evaluate": "json"}}
   ],
   "tests": [
     {
@@ -72,6 +84,21 @@
       "inMode": {
         "individual": {
           "about": "Each support ticket is triaged via evaluate_boolean/choice/score. The outage must be judged an urgent outage, a bug and the most severe; the others not urgent, and assigned to their department."
+        },
+        "boolean": {
+          "about": "Each support ticket is evaluated with the boolean urgency question. The outage must be judged urgent and the others not urgent.",
+          "expect": {"questions": ["urgent"]}
+        },
+        "choice": {
+          "about": "Each support ticket is evaluated with the department choice question. Each must be assigned to its department.",
+          "expect": {"questions": ["department"]}
+        },
+        "score": {
+          "about": "Each support ticket is evaluated with the severity score question. The outage must be judged the most severe.",
+          "expect": {"questions": ["severity"]}
+        },
+        "json": {
+          "about": "Each support ticket is triaged via the JSON schema tab. The outage must be judged an urgent outage, a bug and the most severe; the others not urgent, and assigned to their department."
         }
       }
     }

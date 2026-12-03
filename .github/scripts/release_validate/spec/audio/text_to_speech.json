@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/text_to_speech/python/text_to_speech.py",
     "android": "examples/text_to_speech/android",
-    "ios": "examples/text_to_speech/ios"
+    "ios": "examples/text_to_speech/ios",
+    "web": "#/audio/text_to_speech"
   },
   "models": [
     {
@@ -15,8 +16,25 @@
       "note": "The model the sample downloads. Kokoro is published in a variant for the CPU and one for the GPU; both are run on both delegates. PocketTTS and Phonon are other model families."
     },
     {"id": "kokoro_82m_cpu", "asset": "kokoro_int8_fp16.litertlm", "large": true},
-    {"id": "pocket_tts_en", "asset": "pocket_tts_en_int8.litertlm", "large": true},
-    {"id": "phonon_31m_en", "asset": "phonon_int8.litertlm", "large": true}
+    {
+      "id": "pocket_tts_en",
+      "asset": "pocket_tts_en_int8.litertlm",
+      "large": true,
+      "delegates": {"web": ["CPU"]}
+    },
+    {
+      "id": "pocket_tts",
+      "asset": "pocket_tts_int8.litertlm",
+      "large": true,
+      "platforms": ["web"],
+      "delegates": {"web": ["CPU"]}
+    },
+    {
+      "id": "phonon_31m_en",
+      "asset": "phonon_int8.litertlm",
+      "large": true,
+      "delegates": {"web": ["CPU"]}
+    }
   ],
   "modes": [
     {"id": "speak", "options": {"stream": false}},

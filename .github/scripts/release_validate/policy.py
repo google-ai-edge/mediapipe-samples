@@ -52,6 +52,14 @@ GPU_EVIDENCE = {
         r'Created LiteRT GpuEnvironment',
         r'Replacing \d+ out of \d+ node\(s\) with delegate \((unknown|TfLiteMetalDelegate\w*|LITERT_METAL\w*)\) node',
     ],
+    # Browser GPU audit summary lines from the web runner (WebGL2 ML draw calls
+    # or WebGPU compute dispatches + queue submits) and WebGL/WebGPU runtime logs.
+    'web': [
+        r'webglMlDrawCalls=[1-9]\d*',
+        r'webgpuDispatches=[1-9]\d*.*webgpuSubmits=[1-9]\d*',
+        r'Created TensorFlow Lite WebGL delegate',
+        r'Created LiteRT WebGPU',
+    ],
 }
 
 # Statuses that do not fail the run.

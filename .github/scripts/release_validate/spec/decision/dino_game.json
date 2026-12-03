@@ -1,0 +1,88 @@
+{
+  "domain": "decision",
+  "task": "dino_game",
+  "heading": "Decision Maker - Dino Game",
+  "samples": {
+    "web": "#/decision/dino_game"
+  },
+  "delegates": {
+    "web": ["GPU"]
+  },
+  "models": [
+    {
+      "id": "embeddinggemma2_text_270m",
+      "asset": "embeddinggemma-2-text-270m.litertlm",
+      "large": true
+    },
+    {
+      "id": "embeddinggemma2_text_vision_440m",
+      "asset": "embeddinggemma-2-text-vision-440m.litertlm",
+      "large": true
+    },
+    {
+      "id": "embeddinggemma2_740m",
+      "asset": "embeddinggemma-2-740m.litertlm",
+      "large": true
+    }
+  ],
+  "modes": [
+    {
+      "id": "text-tap",
+      "options": {
+        "inputMode": "text",
+        "playMode": "tap"
+      }
+    },
+    {
+      "id": "text-versus",
+      "options": {
+        "inputMode": "text",
+        "playMode": "versus"
+      }
+    },
+    {
+      "id": "image-tap",
+      "models": ["embeddinggemma2_text_vision_440m", "embeddinggemma2_740m"],
+      "options": {
+        "inputMode": "image",
+        "playMode": "tap"
+      }
+    }
+  ],
+  "note": "The Dino Game asks the model what the dino should do about what is in front of it: jump a ground obstacle, duck a flying one, wait for a distant one, sprint on a clear track. The runner advances the game until the dino has encountered both a ground obstacle (JUMP) and a flying obstacle (DUCK). The same scene-action rules hold for both text and image input.",
+  "tests": [
+    {
+      "about": "The game is advanced in text tap mode until the dino reaches both a ground obstacle and a flying obstacle. Every decision must fit its scene.",
+      "inputs": [
+        {"kind": "text", "label": "Expected: SPRINT", "value": "a clear track"},
+        {"kind": "text", "label": "Expected: JUMP", "value": "a ground obstacle right ahead"},
+        {"kind": "text", "label": "Expected: DUCK", "value": "a low flying obstacle right ahead"},
+        {"kind": "text", "label": "Expected: WAIT", "value": "an obstacle in the distance"}
+      ],
+      "steps": [
+        {
+          "key": "game",
+          "text": "Advance the dino game through clear track, ground obstacle, and flying obstacle scenes."
+        }
+      ],
+      "expect": {
+        "type": "gameDecisions",
+        "sceneActions": [
+          {"scene": "a clear track", "pattern": "^The path ahead is clear", "action": "SPRINT"},
+          {"scene": "a ground obstacle right ahead", "pattern": "^Ground obstacle right ahead", "action": "JUMP"},
+          {"scene": "a low flying obstacle right ahead", "pattern": "^Low flying obstacle right ahead", "action": "DUCK"},
+          {"scene": "an obstacle in the distance", "pattern": "^Obstacle spotted in the distance", "action": "WAIT"}
+        ],
+        "requiredActions": ["JUMP", "DUCK"]
+      },
+      "inMode": {
+        "text-versus": {
+          "about": "The game is advanced in text versus mode until the dino reaches both a ground obstacle and a flying obstacle. Every decision must fit its scene."
+        },
+        "image-tap": {
+          "about": "The game is advanced in image tap mode until the dino reaches both a ground obstacle and a flying obstacle. Every decision must fit its scene."
+        }
+      }
+    }
+  ]
+}

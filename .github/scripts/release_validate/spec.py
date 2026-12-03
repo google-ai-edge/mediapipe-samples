@@ -42,8 +42,9 @@ SPEC_DIR = os.path.join(SCRIPT_DIR, 'spec')
 # Expectation types whose result is one observation per step: the expectation
 # of each step becomes one entry of `runs`. The other types observe one step.
 RUN_TYPES = ('landmarks', 'classification', 'similarity', 'textLabels', 'retrieval', 'decisions', 'selection',
-             'proofreading')
-SINGLE_TYPES = ('detections', 'faces', 'segmentation', 'audioClassification', 'transcript', 'speech', 'summary')
+             'proofreading', 'photoCompliance')
+SINGLE_TYPES = ('detections', 'faces', 'segmentation', 'audioClassification', 'audioStream', 'transcript', 'speech',
+                'summary', 'gameDecisions')
 
 # Where the name of a file that the sample writes goes in the expectation, by
 # (expectation type, where `files` is declared, role of the file). A file is
@@ -62,7 +63,9 @@ _FILE_KEYS = {
     ('selection', 'step', 'overlay'): ('overlayFile',),
 }
 
-_TASK_KEYS = {'domain', 'task', 'heading', 'samples', 'models', 'modes', 'unsupported', 'tests'}
+_TASK_KEYS = {'domain', 'task', 'heading', 'samples', 'delegates', 'models', 'modes', 'unsupported', 'tests'}
+_MODEL_KEYS = {'id', 'asset', 'large', 'platforms', 'delegates'}
+_MODE_KEYS = {'id', 'options', 'platforms', 'models'}
 # What a test may hold besides its steps: data of the task that all steps share.
 FIXTURES = ('probes', 'index', 'questions', 'listenWith')
 _TEST_KEYS = {'name', 'models', 'modes', 'about', 'options', 'files', 'inputs', 'steps', 'expect', 'inMode',
@@ -149,6 +152,28 @@ def unknown_task_filters(task_filter=''):
   return [entry for entry in _parse_task_filter(task_filter) if not any(_filter_selects(entry, t) for t in tasks())]
 
 
+def _model_platforms(task, model):
+  return model.get('platforms') or list(task['samples'])
+
+
+def _mode_platforms(task, mode):
+  return mode.get('platforms') or list(task['samples'])
+
+
+def _case_delegates(task, model, platform):
+  if platform in model.get('delegates', {}):
+    return model['delegates'][platform]
+  if platform in task.get('delegates', {}):
+    return task['delegates'][platform]
+  return list(DELEGATES)
+
+
+def _pair_used(task, model, mode):
+  if 'models' in mode and model['id'] not in mode['models']:
+    return False
+  return bool(set(_model_platforms(task, model)) & set(_mode_platforms(task, mode)))
+
+
 def build_matrix(task_filter='', delegates=DELEGATES, include_large_models=True, platform='python'):
   """The cases to run: every task, model, mode and delegate of the spec.
 
@@ -164,11 +189,18 @@ def build_matrix(task_filter='', delegates=DELEGATES, include_large_models=True,
     if filters and not any(_filter_selects(f, task) for f in filters):
       continue
     for model in task['models']:
+      if platform not in _model_platforms(task, model):
+        continue
       if model.get('large') and not include_large_models:
         continue
+      allowed_delegates = _case_delegates(task, model, platform)
       for mode in task['modes']:
+        if platform not in _mode_platforms(task, mode):
+          continue
+        if 'models' in mode and model['id'] not in mode['models']:
+          continue
         for delegate in DELEGATES:
-          if delegate not in delegates:
+          if delegate not in allowed_delegates or delegate not in delegates:
             continue
           cases.append({
               'id': '__'.join([task['domain'], task['task'], model['id'], mode['id'], delegate]),
@@ -472,19 +504,62 @@ def problems():
     for platform, sample in task['samples'].items():
       if platform not in platforms():
         found.append(f'{where}: unknown platform "{platform}"')
-      if not os.path.exists(os.path.join(REPO_DIR, sample)):
-        found.append(f'{where}: the {platform} sample {sample} does not exist')
+      elif platforms()[platform].get('localSamples', True):
+        if not os.path.exists(os.path.join(REPO_DIR, sample)):
+          found.append(f'{where}: the {platform} sample {sample} does not exist')
+      elif not isinstance(sample, str) or not sample:
+        found.append(f'{where}: the {platform} sample must be a non-empty string')
+    for platform, allowed in task.get('delegates', {}).items():
+      if platform not in task['samples']:
+        found.append(f'{where}: "delegates" names platform "{platform}", which has no sample in this task')
+      elif not isinstance(allowed, list) or not allowed or any(d not in DELEGATES for d in allowed):
+        found.append(f'{where}: "delegates" for "{platform}" must be a non-empty list of {list(DELEGATES)}')
     for group in ('models', 'modes'):
       ids = [item['id'] for item in task[group]]
       if not ids or len(set(ids)) != len(ids):
         found.append(f'{where}: "{group}" needs at least one entry, each with an "id" of its own')
+    model_ids = [m['id'] for m in task['models']]
     for model in task['models']:
+      unknown_m = sorted(set(model) - _MODEL_KEYS)
+      if unknown_m:
+        found.append(f"{where}: model \"{model['id']}\" has unknown keys {unknown_m}")
       _check_asset(found, model['asset'], 'model', where)
       used.add(model['asset'])
+      if 'platforms' in model:
+        if not isinstance(model['platforms'], list) or not model['platforms']:
+          found.append(f"{where}: model \"{model['id']}\" \"platforms\" must be a non-empty list")
+        else:
+          found += [f"{where}: model \"{model['id']}\" names unknown platform \"{p}\""
+                    for p in model['platforms'] if p not in task['samples']]
+      for platform, allowed in model.get('delegates', {}).items():
+        if platform not in _model_platforms(task, model):
+          found.append(f"{where}: model \"{model['id']}\" \"delegates\" names platform \"{platform}\", "
+                       'which does not run this model')
+        elif not isinstance(allowed, list) or not allowed or any(d not in DELEGATES for d in allowed):
+          found.append(f"{where}: model \"{model['id']}\" \"delegates\" for \"{platform}\" must be a non-empty list "
+                       f'of {list(DELEGATES)}')
+    for mode in task['modes']:
+      unknown_mode = sorted(set(mode) - _MODE_KEYS)
+      if unknown_mode:
+        found.append(f"{where}: mode \"{mode['id']}\" has unknown keys {unknown_mode}")
+      if 'platforms' in mode:
+        if not isinstance(mode['platforms'], list) or not mode['platforms']:
+          found.append(f"{where}: mode \"{mode['id']}\" \"platforms\" must be a non-empty list")
+        else:
+          found += [f"{where}: mode \"{mode['id']}\" names unknown platform \"{p}\""
+                    for p in mode['platforms'] if p not in task['samples']]
+      if 'models' in mode:
+        if not isinstance(mode['models'], list) or not mode['models']:
+          found.append(f"{where}: mode \"{mode['id']}\" \"models\" must be a non-empty list")
+        else:
+          found += [f"{where}: mode \"{mode['id']}\" names unknown model \"{m}\""
+                    for m in mode['models'] if m not in model_ids]
     for number, test in enumerate(task['tests']):
       found += _test_problems(task, test, f'{where}, test {number + 1}')
     for model in task['models']:
       for mode in task['modes']:
+        if not _pair_used(task, model, mode):
+          continue
         count = sum(1 for test in task['tests'] if _applies(test, task, model['id'], mode['id']))
         if count != 1:
           found.append(f"{where}: {count} tests cover model \"{model['id']}\" in mode \"{mode['id']}\", "
@@ -534,8 +609,8 @@ def main(argv=None):
     print(f'{len(found)} problem(s) in {SPEC_DIR}', file=sys.stderr)
     return 1
   if options.command == 'check':
-    matrix = build_matrix()
-    print(f'{len(tasks())} tasks, {len(matrix)} cases per platform, {len(assets())} pinned files: consistent')
+    counts = ', '.join(f'{p}: {len(build_matrix(platform=p))}' for p in platforms())
+    print(f'{len(tasks())} tasks ({counts} cases), {len(assets())} pinned files: consistent')
     return 0
   unknown = unknown_task_filters(options.tasks)
   if unknown:

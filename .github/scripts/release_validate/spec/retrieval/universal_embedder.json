@@ -5,13 +5,21 @@
   "samples": {
     "python": "examples/universal_embedder/python/universal_embedder.py",
     "android": "examples/universal_embedder/android",
-    "ios": "examples/universal_embedder/ios"
+    "ios": "examples/universal_embedder/ios",
+    "web": "#/retrieval/universal_embedder"
   },
-  "models": [{"id": "embeddinggemma2_text_vision_440m", "asset": "embeddinggemma-2-text-vision-440m.litertlm", "large": true}],
+  "delegates": {
+    "web": ["GPU"]
+  },
+  "models": [
+    {"id": "embeddinggemma2_text_vision_440m", "asset": "embeddinggemma-2-text-vision-440m.litertlm", "large": true},
+    {"id": "embeddinggemma2_740m", "asset": "embeddinggemma-2-740m.litertlm", "large": true, "platforms": ["web"]}
+  ],
   "modes": [
     {"id": "text-text", "options": {}},
     {"id": "text-image", "options": {}},
-    {"id": "image-image", "options": {}}
+    {"id": "image-image", "platforms": ["python", "android", "ios"], "options": {}},
+    {"id": "image-image-l2false", "platforms": ["web"], "options": {"l2Normalize": false}}
   ],
   "note": "Identical inputs must score about 1. A sentence must be closer to a sentence about the same subject than to an unrelated one, and a description closer to the photo it describes than to a photo of something else. The photos are the cat and the cheeseburger of the image classifier notebook.",
   "tests": [
@@ -117,9 +125,15 @@
       }
     },
     {
-      "modes": ["image-image"],
+      "modes": ["image-image", "image-image-l2false"],
       "about": "Each pair of inputs is compared. Identical inputs must score about 1, and inputs about the same subject must score higher than inputs about different ones.",
       "options": {"l2Normalize": true},
+      "inMode": {
+        "image-image-l2false": {
+          "about": "Each pair of images is compared with L2 normalization disabled. Identical photos must score about 1, and a cat photo and a burger photo must score lower.",
+          "options": {"l2Normalize": false}
+        }
+      },
       "inputs": [
         {
           "kind": "text",

@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/image_classification/python/image_classifier.py",
     "android": "examples/image_classification/android",
-    "ios": "examples/image_classification/ios"
+    "ios": "examples/image_classification/ios",
+    "web": "#/vision/image_classifier"
   },
   "models": [
     {"id": "efficientnet_lite0", "asset": "efficientnet_lite0.tflite"},

@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/face_detector/python/face_detector.py",
     "android": "examples/face_detector/android",
-    "ios": "examples/face_detector/ios"
+    "ios": "examples/face_detector/ios",
+    "web": "#/vision/face_detector"
   },
   "models": [
     {"id": "blaze_face_short_range", "asset": "blaze_face_short_range.tflite"},

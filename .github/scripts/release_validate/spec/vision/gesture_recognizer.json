@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/gesture_recognizer/python/gesture_recognizer.py",
     "android": "examples/gesture_recognizer/android",
-    "ios": "examples/gesture_recognizer/ios"
+    "ios": "examples/gesture_recognizer/ios",
+    "web": "#/vision/gesture_recognizer"
   },
   "models": [{"id": "gesture_recognizer", "asset": "gesture_recognizer.task"}],
   "modes": [

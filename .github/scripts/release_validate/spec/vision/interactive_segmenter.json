@@ -5,17 +5,19 @@
   "samples": {
     "python": "examples/interactive_segmentation/python/interactive_segmenter.py",
     "android": "examples/interactive_segmentation/android",
-    "ios": "examples/interactive_segmentation/ios"
+    "ios": "examples/interactive_segmentation/ios",
+    "web": "#/vision/interactive_segmenter"
   },
   "models": [{"id": "magic_touch", "asset": "interactive_segmentation.task"}],
   "modes": [
     {"id": "point", "options": {"select": "point"}},
     {"id": "negative", "options": {"select": "point"}},
-    {"id": "lasso", "options": {"select": "lasso"}}
+    {"id": "lasso", "options": {"select": "lasso"}},
+    {"id": "video-freeze", "platforms": ["web"], "options": {"select": "point", "input": "webcam-freeze"}}
   ],
   "tests": [
     {
-      "modes": ["point", "lasso"],
+      "modes": ["point", "lasso", "video-freeze"],
       "about": "A positive click is placed on the corgi and on the poodle in turn; each time the mask must select that animal and none of the others.",
       "note": "cats_and_dogs.jpg (1200x600): four pets in a row in front of a pink wall. From the left: a cat lying down, a grey poodle, a corgi, and a second cat. \"probes\" names what lies at each position; the runner reports for every probe whether the mask selects it.",
       "inputs": [{"asset": "cats_and_dogs.jpg", "kind": "image", "label": "From the left: a cat, a poodle, a corgi, a cat"}],
@@ -79,6 +81,9 @@
       "inMode": {
         "lasso": {
           "about": "A lasso box is drawn around the corgi and around the poodle in turn; each time the mask must select that animal and none of the others."
+        },
+        "video-freeze": {
+          "about": "The webcam is started with the photo, the frame is frozen, and a positive click is placed on the corgi and on the poodle in turn; each time the mask must select that animal and none of the others."
         }
       }
     },

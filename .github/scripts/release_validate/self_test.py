@@ -188,6 +188,11 @@ def correct_runs(expectation):
     results += [{'timestampMs': i * expectation['windowMs'], 'categories': [{'label': 'Tick', 'score': 0.3}]}
                 for i in range(expectation['fullWindows'], expectation['results'])]
     return [{'key': 'clip', 'data': {'results': results}}]
+  if kind == 'audioStream':
+    count = max(expectation['minMatches'] + 1, 6)
+    results = [{'categories': [{'label': expectation['label'], 'score': 0.9}, {'label': 'Silence', 'score': 0.05}]}
+               for _ in range(count)]
+    return [{'key': 'clip', 'data': {'results': results}}]
   if kind == 'retrieval':
     runs = []
     for run in expectation['runs']:
@@ -196,18 +201,34 @@ def correct_runs(expectation):
           {'id': record, 'score': round(0.75 - 0.1 * i, 2)} for i, record in enumerate([run['top']] + others)]}})
     return runs
   if kind == 'decisions':
+    questions = expectation.get('questions') or ['urgent', 'department', 'severity']
     runs = []
     for run in expectation['runs']:
-      departments = {d: 0.02 for d in expectation['departments']}
-      departments[run['department']] = 1 - 0.02 * (len(departments) - 1)
-      level = expectation['levels'] - 1 if run['urgent'] else 0
-      levels = [0.05] * expectation['levels']
-      levels[level] = 1 - 0.05 * (expectation['levels'] - 1)
-      runs.append({'key': run['key'], 'data': {
-          'urgent': {'value': run['urgent'], 'probabilityTrue': 0.85 if run['urgent'] else 0.15},
-          'department': {'selected': run['department'], 'probabilities': departments},
-          'severity': {'expectedScore': sum(i * p for i, p in enumerate(levels)), 'probabilities': levels}}})
+      data = {}
+      if 'urgent' in questions:
+        data['urgent'] = {'value': run['urgent'], 'probabilityTrue': 0.85 if run['urgent'] else 0.15}
+      if 'department' in questions:
+        departments = {d: 0.02 for d in expectation['departments']}
+        departments[run['department']] = 1 - 0.02 * (len(departments) - 1)
+        data['department'] = {'selected': run['department'], 'probabilities': departments}
+      if 'severity' in questions:
+        level = expectation['levels'] - 1 if run['urgent'] else 0
+        levels = [0.05] * expectation['levels']
+        levels[level] = 1 - 0.05 * (expectation['levels'] - 1)
+        data['severity'] = {'expectedScore': sum(i * p for i, p in enumerate(levels)), 'probabilities': levels}
+      runs.append({'key': run['key'], 'data': data})
     return runs
+  if kind == 'photoCompliance':
+    runs = []
+    for run in expectation['runs']:
+      failing = None if run['compliant'] else run['failingRule']
+      rules = [{'id': rule_id, 'passed': rule_id != failing} for rule_id in expectation['rules']]
+      runs.append({'key': run['key'], 'data': {'rules': rules}})
+    return runs
+  if kind == 'gameDecisions':
+    decisions = [{'scene': entry['pattern'].lstrip('^') + ' now', 'action': entry['action']}
+                 for entry in expectation['sceneActions']]
+    return [{'key': 'game', 'data': {'decisions': decisions}}]
   if kind == 'transcript':
     return [{'key': 'clip', 'data': {'clipMs': 4273, 'segments': [
         {'transcript': expectation['reference'], 'isFinal': True, 'fromMs': 0, 'toMs': 4272}]}}]
@@ -410,6 +431,14 @@ def damaged_runs(expectation):
     yield damage('only one result for the whole clip', lambda r: _first(r).update(results=_first(r)['results'][:1]))
     yield damage('the timestamps are wrong', lambda r: _first(r)['results'][2].update(timestampMs=2000))
     yield damage('a window has no category', lambda r: _first(r)['results'][0].update(categories=[]))
+  elif kind == 'audioStream':
+    yield damage('no stream chunks classified', lambda r: _first(r)['results'].clear())
+    yield damage('too few matching chunks', lambda r: _first(r).update(results=_first(r)['results'][:1]))
+    yield damage('half the chunks are mislabelled', lambda r: [
+        entry['categories'][0].update(label='Music') for entry in _first(r)['results'][:3]])
+    yield damage('scores are too low', lambda r: [
+        entry['categories'][0].update(score=0.2) for entry in _first(r)['results']])
+    yield damage('a score is not a probability', lambda r: _first(r)['results'][0]['categories'][0].update(score=1.5))
   elif kind == 'retrieval':
     results = lambda r: _first(r)['results']
     yield damage('another record is the best match', lambda r: results(r).reverse())
@@ -424,23 +453,42 @@ def damaged_runs(expectation):
     yield damage('every query returns the same record', lambda r: [run.update(data=copy.deepcopy(r[0]['data']))
                                                                     for run in r[1:]])
   elif kind == 'decisions':
+    questions = expectation.get('questions') or ['urgent', 'department', 'severity']
     first, last = (lambda r: r[0]['data']), (lambda r: r[-1]['data'])
-    yield damage('the outage is not judged urgent', lambda r: first(r)['urgent'].update(value=False, probabilityTrue=0.2))
-    yield damage('a routine ticket is judged urgent', lambda r: last(r)['urgent'].update(value=True, probabilityTrue=0.9))
-    yield damage('the answer contradicts its probability', lambda r: first(r)['urgent'].update(probabilityTrue=0.1))
-    yield damage('a probability is not a number', lambda r: first(r)['urgent'].update(probabilityTrue=NAN))
-    yield damage('the wrong department', lambda r: first(r)['department'].update(selected='billing'))
-    yield damage('no department', lambda r: first(r)['department'].update(selected=''))
-    yield damage('a department is missing from the probabilities', lambda r: first(r)['department'][
-        'probabilities'].pop('billing'))
-    yield damage('department probabilities do not add up', lambda r: first(r)['department'][
-        'probabilities'].update(bug=0.3))
-    yield damage('the severity scale has too few levels', lambda r: first(r)['severity']['probabilities'].pop())
-    yield damage('the severity is off the scale', lambda r: first(r)['severity'].update(expectedScore=7.5))
-    yield damage('every ticket is equally severe', lambda r: [run['data']['severity'].update(expectedScore=2.0)
-                                                             for run in r])
-    yield damage('the outage is the least severe', lambda r: first(r)['severity'].update(expectedScore=0.1))
+    if 'urgent' in questions:
+      yield damage('the outage is not judged urgent', lambda r: first(r)['urgent'].update(value=False, probabilityTrue=0.2))
+      yield damage('a routine ticket is judged urgent', lambda r: last(r)['urgent'].update(value=True, probabilityTrue=0.9))
+      yield damage('the answer contradicts its probability', lambda r: first(r)['urgent'].update(probabilityTrue=0.1))
+      yield damage('a probability is not a number', lambda r: first(r)['urgent'].update(probabilityTrue=NAN))
+    if 'department' in questions:
+      yield damage('the wrong department', lambda r: first(r)['department'].update(selected='billing'))
+      yield damage('no department', lambda r: first(r)['department'].update(selected=''))
+      yield damage('a department is missing from the probabilities', lambda r: first(r)['department'][
+          'probabilities'].pop('billing'))
+      yield damage('department probabilities do not add up', lambda r: first(r)['department'][
+          'probabilities'].update(bug=0.3))
+    if 'severity' in questions:
+      yield damage('the severity scale has too few levels', lambda r: first(r)['severity']['probabilities'].pop())
+      yield damage('the severity is off the scale', lambda r: first(r)['severity'].update(expectedScore=7.5))
+      yield damage('every ticket is equally severe', lambda r: [run['data']['severity'].update(expectedScore=2.0)
+                                                               for run in r])
+      yield damage('the outage is the least severe', lambda r: first(r)['severity'].update(expectedScore=0.1))
     yield damage('the result of one ticket is missing', lambda r: r.pop())
+  elif kind == 'photoCompliance':
+    yield damage('compliant photo fails a rule', lambda r: r[-1]['data']['rules'][0].update(passed=False))
+    yield damage('non-compliant photo passes its broken rule', lambda r: [
+        rule.update(passed=True) for rule in r[0]['data']['rules']])
+    yield damage('a rule is missing from the result', lambda r: r[0]['data']['rules'].pop())
+    yield damage('a rule has a non-boolean result', lambda r: r[-1]['data']['rules'][0].update(passed='yes'))
+    yield damage('the result of one photo is missing', lambda r: r.pop())
+  elif kind == 'gameDecisions':
+    yield damage('no decisions recorded', lambda r: _first(r)['decisions'].clear())
+    yield damage('wrong action for a scene', lambda r: _first(r)['decisions'][0].update(action='DUCK'))
+    yield damage('unknown scene reported', lambda r: _first(r)['decisions'][0].update(scene='Alien spaceship ahead'))
+    yield damage('required JUMP never occurred', lambda r: _first(r).update(
+        decisions=[d for d in _first(r)['decisions'] if d['action'] != 'JUMP']))
+    yield damage('required DUCK never occurred', lambda r: _first(r).update(
+        decisions=[d for d in _first(r)['decisions'] if d['action'] != 'DUCK']))
   elif kind == 'transcript':
     segment = lambda r: _first(r)['segments'][0]
     yield damage('no segment is returned', lambda r: _first(r)['segments'].clear())
@@ -449,10 +497,11 @@ def damaged_runs(expectation):
         transcript='Play some music in the kitchen, please.'))
     yield damage('half of the sentence is missing', lambda r: segment(r).update(transcript='Send a text to Mike'))
     yield damage('the segment is not final', lambda r: segment(r).update(isFinal=False))
-    yield damage('the segment ends after the clip', lambda r: segment(r).update(toMs=9000))
-    yield damage('the segment ends before it starts', lambda r: segment(r).update(fromMs=3000, toMs=1000))
-    yield damage('the segments are out of order', lambda r: _first(r)['segments'].insert(
-        0, {'transcript': '', 'isFinal': True, 'fromMs': 2000, 'toMs': 3000}))
+    if expectation.get('checkTimestamps', True):
+      yield damage('the segment ends after the clip', lambda r: segment(r).update(toMs=9000))
+      yield damage('the segment ends before it starts', lambda r: segment(r).update(fromMs=3000, toMs=1000))
+      yield damage('the segments are out of order', lambda r: _first(r)['segments'].insert(
+          0, {'transcript': '', 'isFinal': True, 'fromMs': 2000, 'toMs': 3000}))
   elif kind == 'speech':
     yield damage('no audio at all', lambda r: _first(r).update(pieces=[], durationSec=0.0, rms=0.0, peak=0.0))
     yield damage('silence', lambda r: _first(r).update(rms=0.0, peak=0.0))
@@ -568,21 +617,30 @@ class VerifierTest(unittest.TestCase):
 
   def test_correct_and_damaged_outputs(self):
     seen = set()
-    for case in spec.build_matrix():
-      expectation = spec.resolve(case)['expectation']
-      self.assertIsNotNone(expectation, f"{case['id']} has no expectation")
-      seen.add(expectation['type'])
-      with self.subTest(case=case['id'], output='correct'):
-        verdict = verify.verify_case(expectation, correct_runs(expectation))
-        self.assertEqual(verdict['status'], verify.VERIFIED, verdict['reason'])
-        self.assertGreaterEqual(len(verdict['checks']), 3)
-      damages = list(damaged_runs(expectation))
-      self.assertGreaterEqual(len(damages), 5, f"{case['id']} has too few damaged outputs")
-      for name, runs in damages:
-        with self.subTest(case=case['id'], output=name):
-          verdict = verify.verify_case(expectation, runs)
-          self.assertEqual(verdict['status'], verify.FAILED, f'"{name}" was accepted as correct')
-          self.assertTrue(verdict['reason'])
+    for platform in ('python', 'web'):
+      with_files = bool(spec.platforms()[platform].get('files'))
+      for case in spec.build_matrix(platform=platform):
+        expectation = spec.resolve(case)['expectation']
+        self.assertIsNotNone(expectation, f"{case['id']} has no expectation")
+        seen.add(expectation['type'])
+        observed = correct_runs(expectation)
+        if not with_files:
+          observed = without_keys(observed, FILE_OBSERVATIONS)
+        with self.subTest(platform=platform, case=case['id'], output='correct'):
+          verdict = verify.verify_case(expectation, observed)
+          self.assertEqual(verdict['status'], verify.VERIFIED, verdict['reason'])
+          self.assertGreaterEqual(len(verdict['checks']), 3)
+        damages = [
+            (name, runs if with_files else without_keys(runs, FILE_OBSERVATIONS))
+            for name, runs in damaged_runs(expectation)
+            if with_files or not any(word in name for word in ('.png', '.wav', 'PNG'))
+        ]
+        self.assertGreaterEqual(len(damages), 5, f"{case['id']} has too few damaged outputs")
+        for name, runs in damages:
+          with self.subTest(platform=platform, case=case['id'], output=name):
+            verdict = verify.verify_case(expectation, runs)
+            self.assertEqual(verdict['status'], verify.FAILED, f'"{name}" was accepted as correct')
+            self.assertTrue(verdict['reason'])
     self.assertEqual(seen, set(verify.VERIFIERS), 'a verifier is not used by any case')
 
   def test_no_expectation_is_never_a_pass(self):
@@ -768,9 +826,11 @@ class SpecTest(unittest.TestCase):
 
   def test_export_is_self_contained(self):
     import json  # pylint: disable=g-import-not-at-top
+    expected_counts = {'python': 162, 'android': 162, 'ios': 162, 'web': 158}
+    all_exported_assets = set()
     for platform in spec.platforms():
       exported = json.loads(json.dumps(spec.export(platform)))
-      self.assertEqual(len(exported['cases']), 162)
+      self.assertEqual(len(exported['cases']), expected_counts[platform])
       names = set()
       for case in exported['cases']:
         self.assertEqual(case['platform'], platform)
@@ -779,7 +839,9 @@ class SpecTest(unittest.TestCase):
         names.add(case['modelAsset'])
         names.update(step[kind] for step in case['steps'] for kind in ('image', 'audio') if kind in step)
       self.assertTrue(names <= set(exported['assets']))
-      self.assertEqual(set(exported['assets']), set(assets.ASSETS))
+      self.assertTrue(set(exported['assets']) <= set(assets.ASSETS))
+      all_exported_assets.update(exported['assets'])
+    self.assertEqual(all_exported_assets, set(assets.ASSETS))
     small = spec.export('ios', 'vision/face_detector', ['CPU'])
     self.assertEqual([case['id'] for case in small['cases']],
                      ['vision__face_detector__blaze_face_short_range__image__CPU',
@@ -788,6 +850,11 @@ class SpecTest(unittest.TestCase):
                       'vision__face_detector__blaze_face_full_range__video__CPU'])
     self.assertEqual(sorted(small['assets']), ['blaze_face_full_range.tflite', 'blaze_face_short_range.tflite',
                                                'portrait.jpg'])
+    web_dino = spec.export('web', 'decision/dino_game')
+    self.assertEqual(len(web_dino['cases']), 8)
+    self.assertFalse(any(c['modelId'] == 'embeddinggemma2_text_270m' and c['mode'] == 'image-tap'
+                         for c in web_dino['cases']))
+    self.assertEqual(len(spec.export('web', 'decision/id_photo')['cases']), 4)
     self.assertEqual(small['cases'][1]['options'], {'runningMode': 'VIDEO'})
     self.assertEqual(small['cases'][1]['sample'], 'examples/face_detector/ios')
     with self.assertRaises(spec.SpecError):
@@ -828,6 +895,19 @@ class ObservationsTest(unittest.TestCase):
     self.assertEqual(gpu['knownUnsupported']['platform'], 'android')
     self.assertIn('listed as "unsupported"', gpu['note'])
     self.assertEqual(gpu['sample'], 'examples/text_summarizer/android')
+
+  def test_web_observations_pass(self):
+    import verify_observations  # pylint: disable=g-import-not-at-top
+    web_tasks = 'audio/audio_classifier,decision/decision_maker,decision/id_photo,decision/dino_game'
+    results = []
+    for case in spec.build_matrix(web_tasks, platform='web'):
+      runs = without_keys(correct_runs(spec.resolve(case)['expectation']), FILE_OBSERVATIONS)
+      results.append({'id': case['id'], 'runs': runs, 'durationSec': 0.5,
+                      'gpuEvidence': ['webgpuDispatches=12, webgpuSubmits=3'] if case['delegate'] == 'GPU' else []})
+    document = {'platform': 'web', 'environment': {'browser': 'Chromium'}, 'results': results}
+    judged = verify_observations.judge_observations(document, web_tasks)
+    self.assertEqual(len(judged), 2 + 15 + 4 + 8)
+    self.assertEqual({r['status'] for r in judged}, {'PASS'})
 
   def test_what_is_wrong_or_missing_fails(self):
     document = self._document('ios')
@@ -1002,6 +1082,12 @@ class PolicyTest(unittest.TestCase):
         'INFO: Replacing 251 out of 263 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 25 partitions.',
     ])
     self.assertEqual(policy.find_gpu_evidence(ios_cpu, 'ios'), [])
+    web_webgl = 'webglMlPrograms=44, webglMlDrawCalls=464, webgpuPipelines=0, webgpuDispatches=0, webgpuSubmits=0'
+    web_webgpu = 'webglMlPrograms=0, webglMlDrawCalls=0, webgpuPipelines=12, webgpuDispatches=84, webgpuSubmits=6'
+    web_cpu = 'webglMlPrograms=0, webglMlDrawCalls=0, webgpuPipelines=0, webgpuDispatches=0, webgpuSubmits=0'
+    self.assertEqual(policy.find_gpu_evidence(web_webgl, 'web'), [web_webgl])
+    self.assertEqual(policy.find_gpu_evidence(web_webgpu, 'web'), [web_webgpu])
+    self.assertEqual(policy.find_gpu_evidence(web_cpu, 'web'), [])
 
   def test_digest_ignores_timing_and_rounding_noise(self):
     runs = [{'key': 'a', 'seconds': 1.5, 'data': {'similarity': 0.91912345, 'labels': ['x', 'y']}}]
@@ -1021,12 +1107,16 @@ class MatrixTest(unittest.TestCase):
     small = spec.build_matrix(include_large_models=False)
     self.assertEqual(len(small), 128)
     self.assertFalse(any(case['largeModel'] for case in small))
-    self.assertEqual(len(spec.tasks()), 22)
+    self.assertEqual(len(spec.tasks()), 24)
     # Large models: speech recognition (2 modes), speech synthesis (4 models, 2 modes), embedding_gemma,
     # universal embedder (3 modes), semantic retriever and decision maker (2 modes); 2 delegates each = 34.
     self.assertEqual(len(matrix), 128 + 34)
     self.assertEqual(len(spec.build_matrix(delegates=['CPU'])), 81)
     self.assertEqual({case['domain'] for case in matrix}, {'vision', 'audio', 'text', 'retrieval', 'decision'})
+    web_matrix = spec.build_matrix(platform='web')
+    self.assertEqual(len(web_matrix), 158)
+    self.assertEqual(len({case['id'] for case in web_matrix}), 158)
+    self.assertEqual(len(spec.build_matrix(platform='web', include_large_models=False)), 104)
 
   def test_filters(self):
     tasks = lambda f: {case['task'] for case in spec.build_matrix(f)}
@@ -1069,6 +1159,10 @@ class MatrixTest(unittest.TestCase):
             self.assertIn(item['asset'], assets.ASSETS)
 
   def test_assets_are_pinned(self):
+    allowed_url = (
+        r'^(https://storage\.googleapis\.com/mediapipe-'
+        r'|https://raw\.githubusercontent\.com/google-ai-edge/mediapipe-samples-web/[0-9a-f]{40}/)'
+    )
     for name, entry in assets.ASSETS.items():
       with self.subTest(asset=name):
         self.assertRegex(entry['sha256'], r'^[0-9a-f]{64}$')
@@ -1078,11 +1172,15 @@ class MatrixTest(unittest.TestCase):
           self.assertRegex(entry['file'], r'^[\w.-]+$')
           self.assertRegex(entry['revision'], r'^[0-9a-f]{40}$')
         else:
-          self.assertRegex(entry['url'], r'^https://storage\.googleapis\.com/mediapipe-')
+          self.assertRegex(entry['url'], allowed_url)
         self.assertGreater(entry['bytes'], 0)
         self.assertEqual(entry['kind'], 'model' if name.endswith(('.tflite', '.task', '.litertlm')) else 'input')
-    # What the Python samples are given is what is pinned, and all of it.
-    used = {case['modelAsset'] for case in spec.build_matrix()}
+    # Every asset used across all platforms is pinned, and every pinned asset is used.
+    used = set()
+    for platform in spec.platforms():
+      for case in spec.build_matrix(platform=platform):
+        used.add(case['modelAsset'])
+        used.update(spec.step_assets(spec.resolve(case)))
     for case in spec.build_matrix():
       for invocation in python_adapter.plan(case)['invocations']:
         values = invocation['args'] + list(invocation.get('params', {}).values())
@@ -1390,6 +1488,8 @@ class MatrixTest(unittest.TestCase):
 
   def test_samples_use_hf_hub_download(self):
     for task in spec.tasks():
+      if 'python' not in task['samples']:
+        continue
       definition = {'sample': task['samples']['python']}
       sample_path = os.path.join(REPO_DIR, definition['sample'])
       # The first model of a task is the one its sample downloads.
