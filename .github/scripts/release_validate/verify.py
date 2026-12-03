@@ -123,6 +123,20 @@ def word_error_rate(reference, hypothesis):
   return _edit_distance(ref, hyp) / len(ref)
 
 
+def word_recall(reference, hypothesis):
+  """Share of reference words appearing in the hypothesis in order (LCS)."""
+  ref, hyp = normalize_words(reference), normalize_words(hypothesis)
+  if not ref:
+    return 1.0
+  previous = [0] * (len(hyp) + 1)
+  for ref_word in ref:
+    current = [0]
+    for j, hyp_word in enumerate(hyp, 1):
+      current.append(previous[j - 1] + 1 if ref_word == hyp_word else max(previous[j], current[j - 1]))
+    previous = current
+  return previous[-1] / len(ref)
+
+
 def char_error_rate(reference, hypothesis):
   """Like word_error_rate, over the letters and digits only: spaces are ignored."""
   ref, hyp = ''.join(normalize_words(reference)), ''.join(normalize_words(hypothesis))
@@ -497,6 +511,30 @@ def _verify_audio_classification(runs, expectation):
   return checks
 
 
+def _verify_audio_stream(runs, expectation):
+  """Live audio classification: enough stream chunks get the label, and almost none another."""
+  data = (runs[0].get('data') or {}) if runs else {}
+  results = data.get('results') or []
+  checks = [_check('stream chunks classified', len(results) > 0, '> 0', len(results))]
+  if not results:
+    return checks
+  tops = [top for top in (_top(r.get('categories') or []) for r in results) if top]
+  matching = sum(
+      1 for t in tops
+      if t.get('label') == expectation['label'] and _in_range(t.get('score'), expectation['minScore'], 1)
+  )
+  checks.append(_check(f"chunks labelled \"{expectation['label']}\"", matching >= expectation['minMatches'],
+                       f">= {expectation['minMatches']}", matching))
+  fraction = matching / len(tops) if tops else 0.0
+  others = sorted({str(t.get('label')) for t in tops if t.get('label') != expectation['label']})
+  actual = f'{fraction:.4f}' + (f" (also: {', '.join(others)})" if others else '')
+  checks.append(_check(f"share of labelled chunks that are \"{expectation['label']}\"",
+                       fraction >= expectation['minFraction'], f">= {expectation['minFraction']}", actual))
+  valid = bool(tops) and all(_in_range(c.get('score'), 0, 1) for r in results for c in (r.get('categories') or []))
+  checks.append(_check('scores are probabilities', valid, True, valid))
+  return checks
+
+
 def _verify_transcript(runs, expectation):
   """Speech recognition: the transcript says what is said in the clip."""
   data = (runs[0].get('data') or {}) if runs else {}
@@ -504,20 +542,27 @@ def _verify_transcript(runs, expectation):
   clip_ms = data.get('clipMs') or 0
   transcript = ' '.join(str(s.get('transcript') or '') for s in segments).strip()
   checks = [_check('segments returned', len(segments) >= 1, '>= 1', len(segments))]
-  rate = word_error_rate(expectation['reference'], transcript)
-  checks.append(_check('transcript (word error rate)', bool(transcript) and rate <= expectation['maxWordErrorRate'],
-                       f"\"{expectation['reference']}\" with a word error rate <= {expectation['maxWordErrorRate']}",
-                       f'"{transcript}" (word error rate {rate:.2f})'))
+  if expectation.get('maxWordErrorRate') is not None:
+    rate = word_error_rate(expectation['reference'], transcript)
+    checks.append(_check('transcript (word error rate)', bool(transcript) and rate <= expectation['maxWordErrorRate'],
+                         f"\"{expectation['reference']}\" with a word error rate <= {expectation['maxWordErrorRate']}",
+                         f'"{transcript}" (word error rate {rate:.2f})'))
+  if expectation.get('minWordRecall') is not None:
+    recall = word_recall(expectation['reference'], transcript)
+    checks.append(_check('transcript (word recall)', bool(transcript) and recall >= expectation['minWordRecall'],
+                         f"\"{expectation['reference']}\" with a word recall >= {expectation['minWordRecall']}",
+                         f'"{transcript}" (word recall {recall:.2f})'))
   final = [bool(s.get('isFinal')) for s in segments]
   checks.append(_check('every segment is final', bool(final) and all(final), True, bool(final) and all(final)))
-  # Timestamps lie in the clip (a quarter of a second of slack), and are in order.
-  times = [(s.get('fromMs'), s.get('toMs')) for s in segments]
-  valid = bool(times) and all(_is_number(a) and _is_number(b) and 0 <= a <= b <= clip_ms + 250 for a, b in times)
-  checks.append(_check('segment times lie in the clip', valid, f'0 to {clip_ms} ms',
-                       ', '.join(f'{a}-{b}' for a, b in times) or 'none'))
-  starts = [a for a, _ in times]
-  ordered = all(_is_number(a) for a in starts) and starts == sorted(starts)
-  checks.append(_check('segments are in order', bool(starts) and ordered, True, bool(starts) and ordered))
+  if expectation.get('checkTimestamps', True):
+    # Timestamps lie in the clip (a quarter of a second of slack), and are in order.
+    times = [(s.get('fromMs'), s.get('toMs')) for s in segments]
+    valid = bool(times) and all(_is_number(a) and _is_number(b) and 0 <= a <= b <= clip_ms + 250 for a, b in times)
+    checks.append(_check('segment times lie in the clip', valid, f'0 to {clip_ms} ms',
+                         ', '.join(f'{a}-{b}' for a, b in times) or 'none'))
+    starts = [a for a, _ in times]
+    ordered = all(_is_number(a) for a in starts) and starts == sorted(starts)
+    checks.append(_check('segments are in order', bool(starts) and ordered, True, bool(starts) and ordered))
   return checks
 
 
@@ -630,7 +675,8 @@ def _verify_decisions(runs, expectation):
   """Decisions: each text gets the answers that follow from what it says."""
   by_key = _runs_by_key(runs)
   checks, severities = [], {}
-  top_level = expectation['levels'] - 1
+  questions = expectation.get('questions') or ['urgent', 'department', 'severity']
+  top_level = expectation['levels'] - 1 if 'severity' in questions else 0
   for expected in expectation['runs']:
     tag = expected['key']
     present = tag in by_key
@@ -638,36 +684,100 @@ def _verify_decisions(runs, expectation):
     if not present:
       continue
     data = by_key[tag]
-    urgent, department, severity = data.get('urgent') or {}, data.get('department') or {}, data.get('severity') or {}
-    checks.append(_check(f'{tag}: urgent outage', urgent.get('value') is expected['urgent'], expected['urgent'],
-                         urgent.get('value', 'none')))
-    probability = urgent.get('probabilityTrue')
-    # The answer is "yes" from a probability of 0.5 (the default threshold).
-    consistent = _in_range(probability, 0, 1) and (probability >= 0.5) == bool(urgent.get('value'))
-    checks.append(_check(f'{tag}: probability of "urgent" agrees with the answer', consistent,
-                         '>= 0.5' if expected['urgent'] else '< 0.5', 'none' if probability is None else probability))
-    checks.append(_check(f'{tag}: department', department.get('selected') == expected['department'],
-                         expected['department'], department.get('selected', 'none')))
-    probabilities = department.get('probabilities') or {}
-    checks.append(_check(f'{tag}: department probabilities cover the choices and add up to 1',
-                         sorted(probabilities) == sorted(expectation['departments'])
-                         and _is_distribution(list(probabilities.values())),
-                         ', '.join(sorted(expectation['departments'])),
-                         ', '.join(f'{k} {v:.3f}' for k, v in sorted(probabilities.items())) or 'none'))
-    levels = severity.get('probabilities') or []
-    checks.append(_check(f'{tag}: severity probabilities cover the scale and add up to 1',
-                         len(levels) == expectation['levels'] and _is_distribution(levels),
-                         f"{expectation['levels']} levels", levels or 'none'))
-    score = severity.get('expectedScore')
-    severities[tag] = score
-    checks.append(_check(f'{tag}: severity lies on the scale', _in_range(score, 0, top_level), f'0 to {top_level}',
-                         'none' if score is None else score))
-  for order in expectation.get('severityOrder', []):
-    higher, lower = severities.get(order['higher']), severities.get(order['lower'])
-    ok = _is_number(higher) and _is_number(lower) and higher >= lower + order['by']
-    actual = f'{higher:.2f} vs {lower:.2f}' if _is_number(higher) and _is_number(lower) else 'none'
-    checks.append(_check(f"{order['higher']} is more severe than {order['lower']}", ok,
-                         f"at least {order['by']} higher", actual))
+    if 'urgent' in questions:
+      urgent = data.get('urgent') or {}
+      checks.append(_check(f'{tag}: urgent outage', urgent.get('value') is expected['urgent'], expected['urgent'],
+                           urgent.get('value', 'none')))
+      probability = urgent.get('probabilityTrue')
+      # The answer is "yes" from a probability of 0.5 (the default threshold).
+      consistent = _in_range(probability, 0, 1) and (probability >= 0.5) == bool(urgent.get('value'))
+      checks.append(_check(f'{tag}: probability of "urgent" agrees with the answer', consistent,
+                           '>= 0.5' if expected['urgent'] else '< 0.5', 'none' if probability is None else probability))
+    if 'department' in questions:
+      department = data.get('department') or {}
+      checks.append(_check(f'{tag}: department', department.get('selected') == expected['department'],
+                           expected['department'], department.get('selected', 'none')))
+      probabilities = department.get('probabilities') or {}
+      checks.append(_check(f'{tag}: department probabilities cover the choices and add up to 1',
+                           sorted(probabilities) == sorted(expectation['departments'])
+                           and _is_distribution(list(probabilities.values())),
+                           ', '.join(sorted(expectation['departments'])),
+                           ', '.join(f'{k} {v:.3f}' for k, v in sorted(probabilities.items())) or 'none'))
+    if 'severity' in questions:
+      severity = data.get('severity') or {}
+      levels = severity.get('probabilities') or []
+      checks.append(_check(f'{tag}: severity probabilities cover the scale and add up to 1',
+                           len(levels) == expectation['levels'] and _is_distribution(levels),
+                           f"{expectation['levels']} levels", levels or 'none'))
+      score = severity.get('expectedScore')
+      severities[tag] = score
+      checks.append(_check(f'{tag}: severity lies on the scale', _in_range(score, 0, top_level), f'0 to {top_level}',
+                           'none' if score is None else score))
+  if 'severity' in questions:
+    for order in expectation.get('severityOrder', []):
+      higher, lower = severities.get(order['higher']), severities.get(order['lower'])
+      ok = _is_number(higher) and _is_number(lower) and higher >= lower + order['by']
+      actual = f'{higher:.2f} vs {lower:.2f}' if _is_number(higher) and _is_number(lower) else 'none'
+      checks.append(_check(f"{order['higher']} is more severe than {order['lower']}", ok,
+                           f"at least {order['by']} higher", actual))
+  return checks
+
+
+def _verify_photo_compliance(runs, expectation):
+  """ID Photo compliance: compliant photos pass every rule; non-compliant ones fail their broken rule."""
+  by_key = _runs_by_key(runs)
+  checks = []
+  pack_rules = expectation['rules']
+  for expected in expectation['runs']:
+    tag = expected['key']
+    present = tag in by_key
+    checks.append(_check(f'{tag}: has a result', present, True, present))
+    if not present:
+      continue
+    data = by_key[tag]
+    judged = {r['id']: r for r in (data.get('rules') or []) if isinstance(r, dict) and 'id' in r}
+    missing = [rule_id for rule_id in pack_rules
+               if rule_id not in judged or not isinstance(judged[rule_id].get('passed'), bool)]
+    checks.append(_check(f'{tag}: all rules of the pack were judged', not missing,
+                         ', '.join(pack_rules), 'all judged' if not missing else 'missing ' + ', '.join(missing)))
+    if expected['compliant']:
+      failed = [rule_id for rule_id in pack_rules if judged.get(rule_id, {}).get('passed') is not True]
+      checks.append(_check(f'{tag}: passes every rule of the pack', not failed,
+                           'no failed rule', ', '.join(failed) or 'none'))
+    else:
+      rule_id = expected['failingRule']
+      rule = judged.get(rule_id)
+      actual = ('passed' if rule.get('passed') else 'failed') if rule and isinstance(rule.get('passed'), bool) else 'not judged'
+      checks.append(_check(f'{tag}: fails "{rule_id}"', bool(rule) and rule.get('passed') is False, 'failed', actual))
+  return checks
+
+
+def _verify_game_decisions(runs, expectation):
+  """Dino Game: every decision fits its scene, and every required action occurred."""
+  data = (runs[0].get('data') or {}) if runs else {}
+  decisions = data.get('decisions') or []
+  checks = [_check('decisions recorded', len(decisions) > 0, '> 0', len(decisions))]
+  if not decisions:
+    return checks
+  rules = [(entry, re.compile(entry['pattern'])) for entry in expectation['sceneActions']]
+  wrong = []
+  matched_actions = set()
+  for decision in decisions:
+    scene = str(decision.get('scene') or '')
+    action = decision.get('action')
+    matched = next((entry for entry, regex in rules if regex.search(scene)), None)
+    if matched is None:
+      wrong.append(f'unknown scene "{scene}"')
+    elif action != matched['action']:
+      wrong.append(f"{matched['scene']}: {action} instead of {matched['action']}")
+    else:
+      matched_actions.add(action)
+  checks.append(_check('every decision fits its scene', not wrong, 'all fit',
+                       '; '.join(dict.fromkeys(wrong)) or f'all {len(decisions)} fit'))
+  for action in expectation['requiredActions']:
+    entry = next(e for e in expectation['sceneActions'] if e['action'] == action)
+    checks.append(_check(f"decided {action} for {entry['scene']}", action in matched_actions,
+                         'at least once', 'yes' if action in matched_actions else 'never'))
   return checks
 
 
@@ -894,9 +1004,12 @@ VERIFIERS = {
     'similarity': _verify_similarity,
     'textLabels': _verify_text_labels,
     'audioClassification': _verify_audio_classification,
+    'audioStream': _verify_audio_stream,
     'transcript': _verify_transcript,
     'retrieval': _verify_retrieval,
     'decisions': _verify_decisions,
+    'photoCompliance': _verify_photo_compliance,
+    'gameDecisions': _verify_game_decisions,
     'speech': _verify_speech,
     'segmentation': _verify_segmentation,
     'selection': _verify_selection,

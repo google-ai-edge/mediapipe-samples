@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/audio_transcriber/python/audio_transcriber.py",
     "android": "examples/audio_transcriber/android",
-    "ios": "examples/audio_transcriber/ios"
+    "ios": "examples/audio_transcriber/ios",
+    "web": "#/audio/audio_transcriber"
   },
   "models": [
     {
@@ -23,8 +24,17 @@
     },
     {
       "id": "stream",
+      "platforms": ["python", "android", "ios"],
       "options": {
         "stream": true
+      }
+    },
+    {
+      "id": "mic",
+      "platforms": ["web"],
+      "options": {
+        "stream": true,
+        "input": "mic"
       }
     }
   ],
@@ -58,6 +68,14 @@
       "inMode": {
         "stream": {
           "about": "The 4.27 s speech clip is transcribed chunk by chunk. The transcript must match what is said."
+        },
+        "mic": {
+          "about": "The speech clip is transcribed live from the microphone on a loop. Most of the words in the clip must be heard in order.",
+          "expect": {
+            "maxWordErrorRate": null,
+            "minWordRecall": 0.6,
+            "checkTimestamps": false
+          }
         }
       }
     }

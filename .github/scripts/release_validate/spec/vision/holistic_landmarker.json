@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/holistic_landmarker/python/holistic_landmarker.py",
     "android": "examples/holistic_landmarker/android",
-    "ios": "examples/holistic_landmarker/ios"
+    "ios": "examples/holistic_landmarker/ios",
+    "web": "#/vision/holistic_landmarker"
   },
   "models": [{"id": "holistic_landmarker", "asset": "holistic_landmarker.task"}],
   "modes": [

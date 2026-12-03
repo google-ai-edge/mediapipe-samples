@@ -32,6 +32,12 @@ python3 .github/scripts/release_validate/spec.py check
   and reads the result from its UI state. It also exposes a hosted XCTest target
   for OmniLab / `xcodebuild test-without-building` workflows (`--judge-xcresult`
   / `--judge-results-dir` / `verify_observations.py`).
+- **Web samples** (`google-ai-edge/mediapipe-samples-web`): consumes
+  `spec.py export --platform web`, drives the browser UI with Playwright, and
+  judges the resulting `observations.json` with `verify_observations.py`.
+  In `index.json`, `"localSamples": false` marks platforms whose sample paths
+  live in another repository (for web, hash routes such as
+  `#/vision/object_detector`).
 
 A case is one task, model, mode and delegate. Its id, for example
 `vision__face_detector__blaze_face_short_range__image__GPU`, is the same on
@@ -84,8 +90,9 @@ every platform.
 | Key | Meaning |
 |---|---|
 | `samples` | Where the sample of each platform is. A task has cases on the platforms listed here. |
-| `models` | `asset` names a model of `assets.json`. `large: true` leaves the model out with `--small-models-only`. The first model is the one the samples download by default. |
-| `modes` | The ways the task is run, each with the options that make it that mode. |
+| `delegates` | Optional per-platform list of delegates (e.g. `{"web": ["CPU"]}`). Unlisted platforms run all delegates from `index.json`. |
+| `models` | `asset` names a model of `assets.json`. `large: true` leaves the model out with `--small-models-only`. Optional `platforms` restricts a model to a subset of the task's platforms; optional `delegates` overrides the task's delegates for a platform. The first model is the one the samples download by default. |
+| `modes` | The ways the task is run, each with the options that make it that mode. Optional `platforms` restricts a mode to a subset of the task's platforms; optional `models` restricts a mode to a subset of the task's models. |
 | `unsupported` | Combinations MediaPipe itself rejects, with the text of its error (`error` may be a string or a list of accepted substrings). A case is `UNSUPPORTED` only while it fails with a matching error. An entry applies to a `delegate`, and optionally to one `platform`, `model` and `system` (as Python's `platform.system()` names it). The entries so far were observed with the Python API. |
 | `tests` | The ground truths. Every model in every mode is covered by exactly one test. |
 
@@ -163,10 +170,13 @@ one step, whose inputs join the `expect` of the test.
 | `similarity` | several | Each cosine similarity lies in its `range`; `ordered` pairs are told apart. |
 | `textLabels` | several | The label of each text is the top one (or `"match": "present"`: among the results). |
 | `audioClassification` | one | Every full window of the clip gets the label, at the right timestamps. |
-| `transcript` | one | The transcript matches `reference`, by word error rate; the segments are final and in order. |
+| `audioStream` | one | Enough live stream chunks get the label, and at least `minFraction` of labelled chunks match. |
+| `transcript` | one | The transcript matches `reference`, by `maxWordErrorRate` and/or `minWordRecall`; the segments are final (and in order inside the clip unless `checkTimestamps: false`). |
 | `speech` | one | Valid audio of a plausible length and level, word timestamps, and speech recognition hears the text. |
 | `retrieval` | several | The best match of each query is the record `top`. |
-| `decisions` | several | Each text gets its answers, with probabilities that agree with them. |
+| `decisions` | several | Each text gets its answers (for all questions or the subset listed in `questions`), with probabilities that agree with them. |
+| `photoCompliance` | several | Every rule in `rules` is judged; compliant photos pass all rules and non-compliant photos fail `failingRule`. |
+| `gameDecisions` | one | Every recorded game decision matches the action for its scene pattern, and every action in `requiredActions` occurred at least once. |
 | `segmentation` | one | Each category covers its share of the image, where it is; optionally a confidence mask. |
 | `selection` | several | The selected region: its share, centre and bounds, and which `probes` it contains. |
 | `proofreading` | several | The text is fixed, and the corrections lead from the input to the result. |
@@ -217,10 +227,13 @@ a correct one for every case.
 | `classification`, `textLabels` | `categories`: `[{label, score}]`. |
 | `similarity` | `similarity`: the cosine similarity of the pair. |
 | `audioClassification` | `results`: `[{timestampMs, categories: [{label, score}]}]`, one per window. |
+| `audioStream` | `results`: `[{categories: [{label, score}]}]`, one per live stream chunk. |
 | `transcript` | `clipMs`, `segments`: `[{transcript, isFinal, fromMs, toMs}]`. |
 | `speech` | `pieces`: `[{chunkIndex, isFinal, samples, sampleRateHz, dtype: "float32", ndim: 1}]`, and over all pieces `sampleRateHz`, `durationSec`, `rms`, `peak`, `nonFinite`; `wordTimestamps`: `[{word, startSec, endSec}]`; `heard`: what the model of `listenWith` transcribes from the audio, on the CPU (or `heardError`). |
 | `retrieval` | `results`: `[{id, score}]`, best first. |
-| `decisions` | `urgent`: `{value, probabilityTrue}`, `department`: `{selected, probabilities: {choice: p}}`, `severity`: `{expectedScore, probabilities: [p, ...]}`. |
+| `decisions` | `urgent`: `{value, probabilityTrue}`, `department`: `{selected, probabilities: {choice: p}}`, `severity`: `{expectedScore, probabilities: [p, ...]}` (only the fields in `questions` are required). |
+| `photoCompliance` | `rules`: `[{id, passed}]`, one entry per rule in the pack. |
+| `gameDecisions` | `decisions`: `[{scene, action}]`, in chronological order. |
 | `segmentation` | `imageWidth`, `imageHeight`, `maskWidth`, `maskHeight`, `labels` (the category names of the model), `classes`: `[{index, label, fraction, centroid: {x, y}}]` for every category in the mask, `confidence`: the mask of `confidenceCategory` (see below) with `category`, `index` and `count`, or null. |
 | `selection` | `imageWidth`, `imageHeight`, `mask`: `{width, height, channels, min, max, nonFinite}`, and of the pixels above 0.5: `fraction`, `centroid: {x, y}`, `bounds: {minX, maxX, minY, maxY}`; `probes`: for every probe of the test, whether the mask selects that point. |
 | `proofreading` | `proofreadText`, `corrections`: `[{type, text}]` with the types `SAME`, `INSERTION`, `DELETION`. |

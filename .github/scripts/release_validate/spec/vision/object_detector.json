@@ -5,12 +5,14 @@
   "samples": {
     "python": "examples/object_detection/python/object_detector.py",
     "android": "examples/object_detection/android",
-    "ios": "examples/object_detection/ios"
+    "ios": "examples/object_detection/ios",
+    "web": "#/vision/object_detector"
   },
   "models": [
     {
       "id": "efficientdet_lite0_int8",
-      "asset": "efficientdet_lite0_int8.tflite"
+      "asset": "efficientdet_lite0_int8.tflite",
+      "platforms": ["python", "android", "ios"]
     },
     {
       "id": "efficientdet_lite0_float32",
@@ -27,7 +29,8 @@
     },
     {
       "id": "ssd_mobilenet_v2_float16",
-      "asset": "ssd_mobilenet_v2_float16.tflite"
+      "asset": "ssd_mobilenet_v2_float16.tflite",
+      "platforms": ["python", "android", "ios"]
     }
   ],
   "modes": [

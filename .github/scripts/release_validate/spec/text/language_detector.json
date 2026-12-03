@@ -5,7 +5,11 @@
   "samples": {
     "python": "examples/language_detector/python/language_detector.py",
     "android": "examples/language_detector/android",
-    "ios": "examples/language_detector/ios"
+    "ios": "examples/language_detector/ios",
+    "web": "#/text/language_detector"
+  },
+  "delegates": {
+    "web": ["CPU"]
   },
   "models": [
     {

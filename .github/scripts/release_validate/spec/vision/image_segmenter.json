@@ -5,7 +5,8 @@
   "samples": {
     "python": "examples/image_segmentation/python/image_segmentation.py",
     "android": "examples/image_segmentation/android/category_mask",
-    "ios": "examples/image_segmentation/ios"
+    "ios": "examples/image_segmentation/ios",
+    "web": "#/vision/image_segmenter"
   },
   "models": [
     {

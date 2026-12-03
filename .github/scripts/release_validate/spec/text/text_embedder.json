@@ -5,7 +5,11 @@
   "samples": {
     "python": "examples/text_embedder/python/text_embedder.py",
     "android": "examples/text_embedder/android",
-    "ios": "examples/text_embedder/ios"
+    "ios": "examples/text_embedder/ios",
+    "web": "#/text/text_embedder"
+  },
+  "delegates": {
+    "web": ["CPU"]
   },
   "models": [
     {
@@ -20,6 +24,7 @@
     {
       "id": "bert_embedder",
       "asset": "bert_embedder.tflite",
+      "platforms": ["python", "android", "ios"],
       "note": "The model of the notebook; not yet published on Hugging Face under litert-community."
     }
   ],

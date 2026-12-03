@@ -260,6 +260,13 @@
       "sha256": "465e0083cd61188772aed76160b07af0dcf59057497d7659f43f3f2b13a174a1",
       "bytes": 162766856
     },
+    "pocket_tts_int8.litertlm": {
+      "repo": "litert-community/pocket-tts",
+      "file": "pocket_tts_int8.litertlm",
+      "revision": "00c866f2397788f514ab6bbcb931be22afc3b58f",
+      "sha256": "9c5427cf3fe2d6680f8268e1c06537496be52d818ef12233a461bf193f314b3c",
+      "bytes": 760061960
+    },
     "phonon_int8.litertlm": {
       "repo": "litert-community/phonon-31m-en",
       "file": "phonon_int8.litertlm",
@@ -280,6 +287,13 @@
       "revision": "538e6574db281b4fe17993a3212f10c73bd678c6",
       "sha256": "92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0",
       "bytes": 387710976
+    },
+    "embeddinggemma-2-740m.litertlm": {
+      "repo": "litert-community/embeddinggemma-2-740m-litert-lm",
+      "file": "embeddinggemma-2-740m.litertlm",
+      "revision": "66011bd4f00a8b36a1d3c4ae7bf908b4891b4881",
+      "sha256": "e7a8a2204b91e0f96e92960e84a09a89212e1633dcb7575a9bf3378b4df77f4c",
+      "bytes": 484622336
     }
   },
   "inputs": {
@@ -364,6 +378,21 @@
       "url": "https://storage.googleapis.com/mediapipe-tasks/object_detector/cat_and_dog.jpg",
       "sha256": "cfa90c34bb93021165e48bd22cfc20dbbb0440ff638a54878939bf30d362e824",
       "bytes": 69041
+    },
+    "passport_compliant_female.jpg": {
+      "url": "https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples-web/9361a5864a8f55f72f3dc5ba6b7834901eecb2da/public/images/id_photos/passport_compliant_female.jpg",
+      "sha256": "bbf6a9dffddcc236b81ba508c437755eb458687b516edb95cc4954617a553f6d",
+      "bytes": 551519
+    },
+    "id_fail_glasses_smile.jpg": {
+      "url": "https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples-web/9361a5864a8f55f72f3dc5ba6b7834901eecb2da/public/images/id_photos/id_fail_glasses_smile.jpg",
+      "sha256": "13856f0a49c47beb03d1540bd42b84c229acf2695f83a8cdc1b453ca7cae911e",
+      "bytes": 604933
+    },
+    "id_fail_eyes_closed_hair.jpg": {
+      "url": "https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples-web/9361a5864a8f55f72f3dc5ba6b7834901eecb2da/public/images/id_photos/id_fail_eyes_closed_hair.jpg",
+      "sha256": "e679b41e3d647bc0b7a37d81ecb7b15039e0398b94b8d079ff0b79969b297eb9",
+      "bytes": 735273
     }
   }
 }
