@@ -55,7 +55,7 @@ public enum ObjectDetectorModelOption: String, CaseIterable, Identifiable, Senda
     case .efficientDetLite0Float32:
       return "Fast, accurate COCO detector with floating-point weights for CPU and Metal GPU."
     case .efficientDetLite0Int8:
-      return "Compact 8-bit quantized EfficientDet-Lite0 optimized for fast CPU execution."
+      return "Compact 8-bit quantized EfficientDet-Lite0 for CPU and Metal GPU."
     case .efficientDetLite2Float32:
       return "Higher-resolution EfficientDet-Lite2 for stronger small-object accuracy."
     case .ssdMobileNetV2Float32:
@@ -70,21 +70,6 @@ public enum ObjectDetectorModelOption: String, CaseIterable, Identifiable, Senda
   public var fileExtension: String { "tflite" }
 
   public var assetFilename: String { "\(resourceName).\(fileExtension)" }
-
-  /// Whether the Apple Metal GPU delegate supports this model cleanly on iOS.
-  ///
-  /// Quantized int8 models are rejected by the Metal GPU delegate and run on CPU only.
-  public var supportsGpu: Bool {
-    switch self {
-    case .efficientDetLite0Int8:
-      return false
-    case .efficientDetLite0Float32,
-      .efficientDetLite2Float32,
-      .ssdMobileNetV2Float32,
-      .ssdMobileNetV2Float16:
-      return true
-    }
-  }
 }
 
 /// Hardware execution delegate selectable for object detection.

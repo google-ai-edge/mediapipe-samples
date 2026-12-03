@@ -233,45 +233,23 @@ final class ObjectDetectorTests: XCTestCase {
     await helper.close()
   }
 
-  // MARK: - 4. All 5 Models GPU Probe & Strict Int8 GPU Rejection
+  // MARK: - 4. All 5 Models on the GPU Delegate (Floating-Point and Quantized Int8)
 
   func testAllFiveModelsGpuDelegateBehavior() async throws {
     let coupleImage = try loadBundledSample(.coupleAndDog)
     let helper = ObjectDetectorHelper()
 
     for model in ObjectDetectorModelOption.allCases {
-      if model.supportsGpu {
-        let loadMs = try await helper.load(
-          model: model,
-          delegate: .gpu,
-          maxResults: 5,
-          scoreThreshold: 0.5,
-          runningMode: .image
-        )
-        XCTAssertGreaterThanOrEqual(loadMs, 0)
-        let frame = try await helper.detect(image: coupleImage)
-        assertCoupleAndDogDetections(frame, context: "\(model.rawValue)/GPU/coupleanddog")
-      } else {
-        do {
-          _ = try await helper.load(
-            model: model,
-            delegate: .gpu,
-            maxResults: 5,
-            scoreThreshold: 0.5,
-            runningMode: .image
-          )
-          // If initialization didn't throw, running inference must fail rather than silently run CPU.
-          _ = try await helper.detect(image: coupleImage)
-          XCTFail(
-            "Expected GPU delegate to reject CPU-only model '\(model.rawValue)' without silent fallback."
-          )
-        } catch let error as ObjectDetectorError {
-          XCTAssertTrue(
-            error.isGpuError,
-            "Expected gpuUnsupported error for \(model.rawValue), got: \(error)"
-          )
-        }
-      }
+      let loadMs = try await helper.load(
+        model: model,
+        delegate: .gpu,
+        maxResults: 5,
+        scoreThreshold: 0.5,
+        runningMode: .image
+      )
+      XCTAssertGreaterThanOrEqual(loadMs, 0)
+      let frame = try await helper.detect(image: coupleImage)
+      assertCoupleAndDogDetections(frame, context: "\(model.rawValue)/GPU/coupleanddog")
     }
   }
 
@@ -284,10 +262,7 @@ final class ObjectDetectorTests: XCTestCase {
     let maxResultCounts = [1, 3, 5]
 
     for model in ObjectDetectorModelOption.allCases {
-      let uiDelegates: [ObjectDetectorDelegateOption] =
-        model.supportsGpu ? [.cpu, .gpu] : [.cpu]
-
-      for delegate in uiDelegates {
+      for delegate in ObjectDetectorDelegateOption.allCases {
         for threshold in thresholds {
           for maxResults in maxResultCounts {
             let loaded = await viewModel.configure(
@@ -321,10 +296,10 @@ final class ObjectDetectorTests: XCTestCase {
     }
   }
 
-  // MARK: - 6. ViewModel State Transitions, Sample Switching & Int8 UI Safety
+  // MARK: - 6. ViewModel State Transitions, Sample Switching & Int8 on GPU
 
   @MainActor
-  func testViewModelBundledSamplesAndInt8UiGuard() async throws {
+  func testViewModelBundledSamplesAndInt8OnGpu() async throws {
     let viewModel = ObjectDetectorViewModel(
       model: .efficientDetLite0Float32,
       delegate: .cpu,
@@ -349,30 +324,33 @@ final class ObjectDetectorTests: XCTestCase {
       XCTAssertFalse(viewModel.isUsingCustomMedia)
     }
 
-    // Verify programmatic GPU on int8 surfaces an explicit GPU error.
+    // Verify the quantized int8 model loads and detects on the GPU delegate.
     let int8GpuLoaded = await viewModel.configure(
       model: .efficientDetLite0Int8,
       delegate: .gpu,
       runningMode: .image
     )
-    XCTAssertFalse(int8GpuLoaded)
-    XCTAssertTrue(viewModel.isGpuError)
-    XCTAssertNotNil(viewModel.errorMessage)
-    XCTAssertFalse(viewModel.isReady)
+    XCTAssertTrue(int8GpuLoaded, "int8 on GPU failed: \(viewModel.errorMessage ?? "")")
+    XCTAssertFalse(viewModel.isGpuError)
+    XCTAssertNil(viewModel.errorMessage)
+    XCTAssertTrue(viewModel.isReady)
+    let int8GpuFrame = await viewModel.detectBundledSample(.coupleAndDog)
+    assertCoupleAndDogDetections(
+      try XCTUnwrap(int8GpuFrame, "No frame returned for int8 on GPU"),
+      context: "ViewModel/efficientdet_lite0_int8/GPU/coupleanddog"
+    )
 
-    // Verify UI model selection auto-switches GPU -> CPU when picking int8.
+    // Verify UI model selection keeps the GPU delegate when picking int8.
     let fp32GpuLoaded = await viewModel.configure(
       model: .efficientDetLite0Float32,
       delegate: .gpu,
       runningMode: .image
     )
-    if ObjectDetectorModelOption.efficientDetLite0Float32.supportsGpu {
-      XCTAssertTrue(fp32GpuLoaded)
-      XCTAssertEqual(viewModel.selectedDelegate, .gpu)
-      viewModel.selectModel(.efficientDetLite0Int8)
-      XCTAssertEqual(viewModel.selectedModel, .efficientDetLite0Int8)
-      XCTAssertEqual(viewModel.selectedDelegate, .cpu)
-    }
+    XCTAssertTrue(fp32GpuLoaded)
+    XCTAssertEqual(viewModel.selectedDelegate, .gpu)
+    viewModel.selectModel(.efficientDetLite0Int8)
+    XCTAssertEqual(viewModel.selectedModel, .efficientDetLite0Int8)
+    XCTAssertEqual(viewModel.selectedDelegate, .gpu)
 
     // Verify custom picked image data normalization works cleanly.
     let coupleImage = try loadBundledSample(.coupleAndDog)

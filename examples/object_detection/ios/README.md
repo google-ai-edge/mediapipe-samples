@@ -9,7 +9,7 @@ with a choice of five bundled models:
 - [EfficientDet-Lite0 (FP32)](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0/resolve/main/efficientdet_lite0_float32.tflite)
   (default, CPU & Metal GPU)
 - [EfficientDet-Lite0 (Int8)](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0/resolve/main/efficientdet_lite0_int8.tflite)
-  (quantized, CPU only)
+  (quantized, CPU & Metal GPU)
 - [EfficientDet-Lite2 (FP32)](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite2/resolve/main/efficientdet_lite2_float32.tflite)
   (higher accuracy, CPU & Metal GPU)
 - [SSD MobileNet V2 (FP32)](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-SSD-MobileNet-V2/resolve/main/ssd_mobilenet_v2_float32.tflite)
@@ -34,7 +34,7 @@ components and test helpers live in [`ios-common/`](../../../ios-common).
   lens switching on iPhone/iPad (and a clean `ContentUnavailableView` fallback
   on iOS Simulator).
 - **Model & Hardware Settings**: Switch between all five models, toggle CPU /
-  Metal GPU acceleration (automatically gated to CPU for quantized `int8`), and
+  Metal GPU acceleration for every model, quantized `int8` included, and
   tune confidence threshold and max results with immediate re-detection.
 
 ## Architecture
