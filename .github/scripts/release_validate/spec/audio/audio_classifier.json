@@ -32,8 +32,11 @@
       "platform": "android",
       "model": "yamnet",
       "delegate": "GPU",
-      "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
-      "reason": "The Android TFLite GPU delegate rejects YAMNet's STFT/mel-spectrogram ops (COMPLEX_ABS, GATHER, PAD) and fails GL/CL interop across the split partitions."
+      "error": [
+        "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
+        "Model contains operations or configurations not supported by the GPU delegate"
+      ],
+      "reason": "The Android GPU delegate rejects YAMNet's STFT/mel-spectrogram ops (COMPLEX_ABS, GATHER, PAD), failing compilation in LiteRT 1.3.0+ and GL/CL interop in earlier releases."
     },
     {
       "platform": "ios",

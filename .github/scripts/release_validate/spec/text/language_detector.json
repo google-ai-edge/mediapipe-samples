@@ -33,8 +33,11 @@
     {
       "platform": "android",
       "delegate": "GPU",
-      "error": "Conversion from TfLite model failed.",
-      "reason": "The Android TFLite GPU delegate rejects the dynamic-sized string tensors of the language detector."
+      "error": [
+        "Conversion from TfLite model failed.",
+        "Failed to modify graph with delegate"
+      ],
+      "reason": "The Android GPU delegate rejects the dynamic-sized string tensors of the language detector."
     },
     {
       "platform": "ios",

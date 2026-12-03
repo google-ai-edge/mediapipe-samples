@@ -68,12 +68,23 @@ class TextToSpeechAdapter : TaskAdapter {
             sample.await(viewModel.uiState, "the initial TTS model to finish loading", LOAD_TIMEOUT_MS) {
                 !it.isLoadingEngine && (it.isEngineReady || it.errorMessage != null)
             }
-        if (loaded.selectedModel != modelOption || loaded.delegateMode != delegateMode) {
+        // selectModel() reloads the engine on the delegate that is still selected (the sample starts on AUTO,
+        // which tries the GPU first). That load has to finish before the marker of the delegate switch is
+        // logged: otherwise its GPU lines land after the marker and a CPU case is judged to have run on the GPU.
+        if (loaded.selectedModel != modelOption) {
+            sample.onMain { viewModel.selectModel(modelOption) }
+            loaded =
+                sample.await(
+                    viewModel.uiState,
+                    "${modelOption.assetName} to load",
+                    LOAD_TIMEOUT_MS,
+                ) {
+                    !it.isLoadingEngine && (it.isEngineReady || it.errorMessage != null)
+                }
+        }
+        if (loaded.delegateMode != delegateMode) {
             sample.beforeDelegateSwitch()
-            sample.onMain {
-                viewModel.selectModel(modelOption)
-                viewModel.setDelegateMode(delegateMode)
-            }
+            sample.onMain { viewModel.setDelegateMode(delegateMode) }
             loaded =
                 sample.await(
                     viewModel.uiState,
