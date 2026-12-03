@@ -68,12 +68,20 @@ class TextToSpeechAdapter : TaskAdapter {
             sample.await(viewModel.uiState, "the initial TTS model to finish loading", LOAD_TIMEOUT_MS) {
                 !it.isLoadingEngine && (it.isEngineReady || it.errorMessage != null)
             }
-        if (loaded.selectedModel != modelOption || loaded.delegateMode != delegateMode) {
+        if (loaded.selectedModel != modelOption) {
+            sample.onMain { viewModel.selectModel(modelOption) }
+            loaded =
+                sample.await(
+                    viewModel.uiState,
+                    "${modelOption.assetName} to load",
+                    LOAD_TIMEOUT_MS,
+                ) {
+                    !it.isLoadingEngine && (it.isEngineReady || it.errorMessage != null)
+                }
+        }
+        if (loaded.delegateMode != delegateMode) {
             sample.beforeDelegateSwitch()
-            sample.onMain {
-                viewModel.selectModel(modelOption)
-                viewModel.setDelegateMode(delegateMode)
-            }
+            sample.onMain { viewModel.setDelegateMode(delegateMode) }
             loaded =
                 sample.await(
                     viewModel.uiState,

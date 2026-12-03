@@ -1159,10 +1159,10 @@ class MatrixTest(unittest.TestCase):
     self.assertEqual(spec.known_unsupported(summarizer, platform='android')['platform'], 'android')
     self.assertEqual(spec.known_unsupported(summarizer, platform='ios')['platform'], 'ios')
     self.assertIsNone(spec.known_unsupported(summarizer, platform='web'))
-    # Python-only unsupported entries (e.g. PocketTTS GPU) do not excuse Android or iOS.
+    # Platform-scoped unsupported entries: PocketTTS GPU is unsupported on Python and Android, not iOS.
     pocket_gpu = case('text_to_speech', 'pocket_tts_en', 'GPU')
-    self.assertIsNotNone(spec.known_unsupported(pocket_gpu, platform='python'))
-    self.assertIsNone(spec.known_unsupported(pocket_gpu, platform='android'))
+    self.assertEqual(spec.known_unsupported(pocket_gpu, platform='python')['platform'], 'python')
+    self.assertEqual(spec.known_unsupported(pocket_gpu, platform='android')['platform'], 'android')
     self.assertIsNone(spec.known_unsupported(pocket_gpu, platform='ios'))
     # Text embedder distinguishes embedding_gemma's 1.3.0 zero-norm Metal bug from other Darwin GPU text embedders.
     gemma = spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Darwin')
@@ -1209,6 +1209,44 @@ class MatrixTest(unittest.TestCase):
       self.assertIsNotNone(entry, f'{task_name}/{model_name}')
       status, _, _ = policy.decide(c, {'error': err_1_3_0}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'{task_name}/{model_name}')
+    # Verify exact MediaPipe 1.3.0 Android GPU error strings classify as UNSUPPORTED across all 12 cases.
+    for task_name, model_name, err_android_1_3_0 in [
+        ('audio_classifier', 'yamnet',
+         'Audio Classifier failed to initialize: invalid argument: CalculatorGraph::Run() failed: '
+         'Calculator::Open() for node "...InferenceCalculator" failed: '
+         'Model contains operations or configurations not supported by the GPU delegate: '
+         'Failed to compile model └ Some ops are not accelerated. Add kLiteRtHwAcceleratorCpu to the compilation accelerator...'),
+        ('text_classifier', 'bert_classifier',
+         'Text classifier failed to initialize: invalid argument: CalculatorGraph::Run() failed: '
+         'Calculator::Open() for node "...InferenceCalculator" failed: '
+         'Model contains operations or configurations not supported by the GPU delegate: '
+         'Failed to compile model └ Some ops are not accelerated.'),
+        ('text_classifier', 'average_word_classifier',
+         'Text classifier failed to initialize: invalid argument: CalculatorGraph::Run() failed: '
+         'Calculator::Open() for node "...InferenceCalculator" failed: '
+         'Model contains operations or configurations not supported by the GPU delegate: '
+         'Failed to compile model └ Some ops are not accelerated.'),
+        ('language_detector', 'language_detector',
+         'Language detector failed to initialize: internal: CalculatorGraph::Run() failed: '
+         'Calculator::Open() for node "...InferenceCalculator" failed: '
+         'ERROR: [third_party/mediapipe/calculators/tensor/inference_runner_litert.cc:836] '
+         '└ Failed to compile model └ Failed to modify graph with delegate'),
+        ('text_embedder', 'universal_sentence_encoder',
+         'Text embedder failed to initialize: invalid argument: Only CPU delegate is supported.'),
+        ('text_embedder', 'embedding_gemma',
+         'Text embedder failed to initialize: invalid argument: Only CPU delegate is supported.'),
+        ('text_embedder', 'bert_embedder',
+         'Text embedder failed to initialize: invalid argument: Only CPU delegate is supported.'),
+        ('text_to_speech', 'pocket_tts_en',
+         'Failed to load TTS engine: Only CPU delegate is supported. | java.lang.IllegalStateException: Only CPU delegate is supported.'),
+        ('text_to_speech', 'phonon_31m_en',
+         'Failed to load TTS engine: Only CPU delegate is supported. | java.lang.IllegalStateException: Only CPU delegate is supported.'),
+    ]:
+      c = case(task_name, model_name, 'GPU')
+      entry = spec.known_unsupported(c, platform='android')
+      self.assertIsNotNone(entry, f'android {task_name}/{model_name}')
+      status, _, _ = policy.decide(c, {'error': err_android_1_3_0}, verified, [], entry)
+      self.assertEqual(status, 'UNSUPPORTED', f'android {task_name}/{model_name}')
     for task_name, model_name, err_ios in [
         ('object_detector', 'efficientdet_lite0_int8',
          'INVALID_ARGUMENT: Quantized tensors are not supported by the macOS/iOS GPU delegate.'),
@@ -1235,7 +1273,7 @@ class MatrixTest(unittest.TestCase):
       status, _, _ = policy.decide(c, {'error': err_ios}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'ios {task_name}/{model_name}')
     entries = [entry for task in spec.tasks() for entry in task.get('unsupported', [])]
-    self.assertEqual(len(entries), 27)
+    self.assertEqual(len(entries), 29)
     for entry in entries:
       err = entry['error']
       self.assertTrue((isinstance(err, str) and err) or (isinstance(err, list) and err and all(isinstance(s, str) and s for s in err)))

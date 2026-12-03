@@ -37,8 +37,11 @@
     {
       "platform": "android",
       "delegate": "GPU",
-      "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
-      "reason": "The Android TFLite GPU delegate rejects integer token GATHER/RESHAPE ops and fails GL/CL interop."
+      "error": [
+        "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
+        "Model contains operations or configurations not supported by the GPU delegate"
+      ],
+      "reason": "The Android GPU delegate rejects integer token GATHER/RESHAPE ops, failing compilation in LiteRT 1.3.0+ and GL/CL interop in earlier releases."
     },
     {
       "platform": "ios",

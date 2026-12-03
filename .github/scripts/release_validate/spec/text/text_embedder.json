@@ -57,22 +57,31 @@
       "platform": "android",
       "model": "universal_sentence_encoder",
       "delegate": "GPU",
-      "error": "Conversion from TfLite model failed.",
-      "reason": "The Android TFLite GPU delegate rejects Universal Sentence Encoder's dynamic string tensors."
+      "error": [
+        "Conversion from TfLite model failed.",
+        "Only CPU delegate is supported."
+      ],
+      "reason": "The Android GPU delegate rejects Universal Sentence Encoder (MediaPipe 1.3.0+ explicitly requires CPU; earlier releases rejected its dynamic string tensors)."
     },
     {
       "platform": "android",
       "model": "embedding_gemma",
       "delegate": "GPU",
-      "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
-      "reason": "The Android TFLite GPU delegate rejects EmbeddingGemma's broadcast ADD and boolean CAST ops and fails GL/CL interop."
+      "error": [
+        "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
+        "Only CPU delegate is supported."
+      ],
+      "reason": "The Android GPU delegate rejects EmbeddingGemma (MediaPipe 1.3.0+ explicitly requires CPU; earlier releases rejected its broadcast ADD and boolean CAST ops)."
     },
     {
       "platform": "android",
       "model": "bert_embedder",
       "delegate": "GPU",
-      "error": "Conversion from TfLite model failed.",
-      "reason": "The Android TFLite GPU delegate rejects MobileBERT embedder's token graph."
+      "error": [
+        "Conversion from TfLite model failed.",
+        "Only CPU delegate is supported."
+      ],
+      "reason": "The Android GPU delegate rejects MobileBERT embedder (MediaPipe 1.3.0+ explicitly requires CPU; earlier releases rejected its token graph)."
     },
     {
       "platform": "ios",
