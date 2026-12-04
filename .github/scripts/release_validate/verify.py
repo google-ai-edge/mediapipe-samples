@@ -25,6 +25,8 @@ The files a sample writes are checked only where the expectation names them
 whose samples write files.
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 import re

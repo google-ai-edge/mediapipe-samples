@@ -42,6 +42,8 @@ case that was to run (see --tasks, --delegates) and has no result fails.
 This script needs nothing but the Python standard library.
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime
 import json
@@ -123,8 +125,9 @@ def main(argv=None):
   if unknown or not delegates:
     parser.error(f"unknown in --tasks or --delegates: {', '.join(unknown) or 'no delegate'}")
   try:
-    with open(options.observations, encoding='utf-8') as f:
-      document = json.load(f)
+    with open(options.observations, 'rb') as f:
+      raw_observations = f.read()
+    document = json.loads(raw_observations.decode('utf-8'))
     results = judge_observations(document, options.tasks, delegates, not options.small_models_only)
   except (OSError, ValueError, ObservationError) as error:
     print(f'{options.observations}: {error}', file=sys.stderr)
@@ -138,6 +141,8 @@ def main(argv=None):
   if os.path.isdir(report_dir):
     shutil.rmtree(report_dir)
   os.makedirs(os.path.join(report_dir, 'inputs'))
+  with open(os.path.join(report_dir, 'observations.json'), 'wb') as f:
+    f.write(raw_observations)
   for result in results:
     for item in result['inputs']:
       source = os.path.join(options.assets_dir, item.get('asset', ''))

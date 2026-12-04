@@ -42,6 +42,8 @@ It needs Xcode command-line tools (xcrun, xcodebuild) and nothing but the Python
 standard library.
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime
 import glob
