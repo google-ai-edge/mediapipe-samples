@@ -18,6 +18,8 @@ run_local.py, and for the observations of another runner by
 verify_observations.py.
 """
 
+from __future__ import annotations
+
 import html
 import json
 import os
@@ -32,7 +34,7 @@ STATUSES = {
 }
 ORDER = ['FAIL', 'GPU_UNCONFIRMED', 'UNVERIFIED', 'UNSUPPORTED', 'PASS']
 
-PLATFORM_NAMES = {'python': 'Python', 'android': 'Android', 'ios': 'iOS'}
+PLATFORM_NAMES = {'python': 'Python', 'android': 'Android', 'ios': 'iOS', 'web': 'Web'}
 
 
 def _platform(state):
@@ -781,6 +783,13 @@ def format_html(state, report_dir=None):
       .replace('>', '\\u003e')
   )
 
+  footer_extras = []
+  if _platform(state) == 'python' or (report_dir and os.path.isfile(os.path.join(report_dir, 'pip-freeze.txt'))):
+    footer_extras.append('installed packages are listed in <a href="pip-freeze.txt">pip-freeze.txt</a>')
+  if report_dir and os.path.isfile(os.path.join(report_dir, 'observations.json')):
+    footer_extras.append('raw observations are saved in <a href="observations.json">observations.json</a>')
+  footer_suffix = (';\n    ' + '; '.join(footer_extras)) if footer_extras else ''
+
   return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -830,8 +839,7 @@ def format_html(state, report_dir=None):
     </table>
   </div>
   <div class="footer">
-    Everything shown here is also in <a href="status.json">status.json</a> and <a href="report.md">report.md</a>;
-    installed packages are listed in <a href="pip-freeze.txt">pip-freeze.txt</a>.
+    Everything shown here is also in <a href="status.json">status.json</a> and <a href="report.md">report.md</a>{footer_suffix}.
   </div>
   <script type="application/json" id="cases-data">{cases_json}</script>
   <script>var gpuName = {json.dumps(_gpu_name(state))};</script>

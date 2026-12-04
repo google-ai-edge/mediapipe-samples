@@ -978,8 +978,47 @@ class ObservationsTest(unittest.TestCase):
     self.assertIn('MediaPipe Android Release Validation Report', page)
     self.assertIn('device: Pixel 10', page)
     self.assertNotIn('Metal', page.split('<script', 1)[0])
+    self.assertNotIn('pip-freeze.txt', page)
     self.assertIn('# MediaPipe Android release validation', text)
     self.assertIn('- device: Pixel 10', text)
+
+  def test_web_report_title_footer_and_copied_observations(self):
+    import io  # pylint: disable=g-import-not-at-top
+    import json  # pylint: disable=g-import-not-at-top
+    import verify_observations  # pylint: disable=g-import-not-at-top
+    web_tasks = 'audio/audio_classifier'
+    results = []
+    for case in spec.build_matrix(web_tasks, platform='web'):
+      runs = without_keys(correct_runs(spec.resolve(case)['expectation']), FILE_OBSERVATIONS)
+      results.append({'id': case['id'], 'runs': runs, 'durationSec': 0.5, 'gpuEvidence': []})
+    document = {'platform': 'web', 'environment': {'browser': 'Chromium', 'mediapipeVersion': '1.3.0'},
+                'results': results}
+    with tempfile.TemporaryDirectory() as work_dir:
+      obs_path = os.path.join(work_dir, 'input-observations.json')
+      report_dir = os.path.join(work_dir, 'report')
+      raw = json.dumps(document, indent=2) + '\n'
+      with open(obs_path, 'w', encoding='utf-8') as f:
+        f.write(raw)
+      with mock.patch('sys.stdout', new_callable=io.StringIO):
+        rc = verify_observations.main([obs_path, '--tasks', web_tasks, '--report-dir', report_dir])
+      self.assertEqual(rc, 0)
+      copied = os.path.join(report_dir, 'observations.json')
+      self.assertTrue(os.path.isfile(copied))
+      with open(copied, encoding='utf-8') as f:
+        self.assertEqual(f.read(), raw)
+      with open(os.path.join(report_dir, 'index.html'), encoding='utf-8') as f:
+        page = f.read()
+      with open(os.path.join(report_dir, 'report.md'), encoding='utf-8') as f:
+        md = f.read()
+      self.assertIn('MediaPipe Web Release Validation Report', page)
+      self.assertIn('# MediaPipe Web release validation', md)
+      self.assertNotIn('pip-freeze.txt', page)
+      self.assertIn('<a href="observations.json">observations.json</a>', page)
+      # Offline re-judging from report_dir/observations.json back into report_dir succeeds.
+      with mock.patch('sys.stdout', new_callable=io.StringIO):
+        rc2 = verify_observations.main([copied, '--tasks', web_tasks, '--report-dir', report_dir])
+      self.assertEqual(rc2, 0)
+      self.assertTrue(os.path.isfile(copied))
 
 
 class PolicyTest(unittest.TestCase):
@@ -1534,6 +1573,68 @@ class MatrixTest(unittest.TestCase):
         self.assertEqual(repo, entry['repo'])
         self.assertEqual(filename, entry['file'])
 
+  def test_shared_scripts_are_python39_compatible(self):
+    """Shared stdlib-only scripts must run on macOS host /usr/bin/python3 (Python 3.9)."""
+    def py310_violations(source, filename):
+      tree = ast.parse(source, filename=filename)
+      has_future_annotations = any(
+          isinstance(node, ast.ImportFrom) and node.module == '__future__'
+          and any(alias.name == 'annotations' for alias in node.names)
+          for node in tree.body
+      )
+      match_node = getattr(ast, 'Match', None)
+
+      def has_bitor(expr):
+        return expr is not None and any(
+            isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.BitOr)
+            for sub in ast.walk(expr)
+        )
+
+      found = []
+      for node in ast.walk(tree):
+        if match_node is not None and isinstance(node, match_node):
+          found.append(f'{filename}:{node.lineno}: match statement requires Python 3.10+')
+        if not has_future_annotations:
+          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and has_bitor(node.returns):
+            found.append(f'{filename}:{node.lineno}: PEP 604 return annotation without future annotations')
+          elif isinstance(node, ast.arg) and has_bitor(node.annotation):
+            found.append(f'{filename}:{node.lineno}: PEP 604 argument annotation without future annotations')
+          elif isinstance(node, ast.AnnAssign) and has_bitor(node.annotation):
+            found.append(f'{filename}:{node.lineno}: PEP 604 variable annotation without future annotations')
+        if isinstance(node, ast.Call):
+          func_name = (node.func.id if isinstance(node.func, ast.Name)
+                       else node.func.attr if isinstance(node.func, ast.Attribute) else None)
+          if isinstance(node.func, ast.Name) and func_name in ('isinstance', 'issubclass') and len(node.args) >= 2:
+            if has_bitor(node.args[1]):
+              found.append(f'{filename}:{node.lineno}: {func_name}(..., X | Y) requires Python 3.10+')
+          if func_name == 'dataclass':
+            for kw in node.keywords:
+              if kw.arg in ('slots', 'kw_only', 'match_args'):
+                found.append(f'{filename}:{node.lineno}: dataclass({kw.arg}=...) requires Python 3.10+')
+          if isinstance(node.func, ast.Name) and func_name == 'zip':
+            for kw in node.keywords:
+              if kw.arg == 'strict':
+                found.append(f'{filename}:{node.lineno}: zip(..., strict=...) requires Python 3.10+')
+      return found
+
+    shared = ('spec.py', 'policy.py', 'verify.py', 'report.py', 'verify_observations.py', 'run_ios.py')
+    for name in shared:
+      path = os.path.join(SCRIPT_DIR, name)
+      with open(path, encoding='utf-8') as f:
+        source = f.read()
+      with self.subTest(script=name):
+        self.assertEqual(py310_violations(source, name), [])
+
+    # Verify the AST check catches Python 3.10+-only constructs.
+    self.assertTrue(py310_violations('def f(x: int | str) -> None:\n  pass\n', '<test>'))
+    self.assertFalse(py310_violations('from __future__ import annotations\ndef f(x: int | str) -> None:\n  pass\n',
+                                      '<test>'))
+    self.assertTrue(py310_violations('from __future__ import annotations\nisinstance(x, int | str)\n', '<test>'))
+    self.assertTrue(py310_violations('@dataclass(slots=True)\nclass C:\n  x: int\n', '<test>'))
+    self.assertTrue(py310_violations('list(zip(a, b, strict=True))\n', '<test>'))
+    if getattr(ast, 'Match', None) is not None:
+      self.assertTrue(py310_violations('match x:\n  case 1:\n    pass\n', '<test>'))
+
   def test_report_writes_table_and_review_views(self):
     import json  # pylint: disable=g-import-not-at-top
     import re  # pylint: disable=g-import-not-at-top
@@ -1617,6 +1718,7 @@ class MatrixTest(unittest.TestCase):
       self.assertIn('id="table-view"', html_doc)
       self.assertEqual(html_doc.count('</script>'), 3)
       self.assertIn('MediaPipe Python Release Validation Report', html_doc)
+      self.assertIn('<a href="pip-freeze.txt">pip-freeze.txt</a>', html_doc)
       match = re.search(r'<script type="application/json" id="cases-data">(.*?)</script>', html_doc, re.DOTALL)
       self.assertIsNotNone(match)
       parsed = json.loads(match.group(1))

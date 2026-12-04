@@ -17,6 +17,8 @@ Kept apart from the runners so that self_test.py can test it, and so that the
 observations of every platform are judged the same way (see judge()).
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import re

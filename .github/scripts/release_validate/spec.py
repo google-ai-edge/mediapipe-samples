@@ -26,6 +26,8 @@ spec/README.md describes the format. This module needs nothing but the Python
 standard library.
 """
 
+from __future__ import annotations
+
 import argparse
 import copy
 import functools
