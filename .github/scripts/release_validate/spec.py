@@ -480,8 +480,13 @@ def _test_problems(task, test, where):
   return found
 
 
-def problems():
-  """What is wrong with the spec: an empty list when it is consistent."""
+def problems(check_local_samples=True):
+  """What is wrong with the spec: an empty list when it is consistent.
+
+  When `check_local_samples` is False, skips checking that local sample paths
+  (e.g. examples/...) exist on disk so `spec.py export` works in sparse
+  checkouts that only fetch `.github/scripts/release_validate/`.
+  """
   found = []
   listed = set(index()['tasks'])
   on_disk = set()
@@ -504,11 +509,11 @@ def problems():
     for platform, sample in task['samples'].items():
       if platform not in platforms():
         found.append(f'{where}: unknown platform "{platform}"')
-      elif platforms()[platform].get('localSamples', True):
-        if not os.path.exists(os.path.join(REPO_DIR, sample)):
-          found.append(f'{where}: the {platform} sample {sample} does not exist')
       elif not isinstance(sample, str) or not sample:
         found.append(f'{where}: the {platform} sample must be a non-empty string')
+      elif check_local_samples and platforms()[platform].get('localSamples', True):
+        if not os.path.exists(os.path.join(REPO_DIR, sample)):
+          found.append(f'{where}: the {platform} sample {sample} does not exist')
     for platform, allowed in task.get('delegates', {}).items():
       if platform not in task['samples']:
         found.append(f'{where}: "delegates" names platform "{platform}", which has no sample in this task')
@@ -603,7 +608,14 @@ def main(argv=None):
   exporter.add_argument('--out', metavar='FILE', help='Default: standard output.')
   options = parser.parse_args(argv)
 
-  found = problems()
+  check_local = (
+      options.command == 'check'
+      or (
+          platforms()[options.platform].get('localSamples', True)
+          and os.path.isdir(os.path.join(REPO_DIR, 'examples'))
+      )
+  )
+  found = problems(check_local_samples=check_local)
   if found:
     print('\n'.join(found), file=sys.stderr)
     print(f'{len(found)} problem(s) in {SPEC_DIR}', file=sys.stderr)

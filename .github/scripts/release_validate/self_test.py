@@ -860,6 +860,24 @@ class SpecTest(unittest.TestCase):
     with self.assertRaises(spec.SpecError):
       spec.export('windows')
 
+  def test_export_cli_works_on_sparse_checkout(self):
+    """`spec.py export` succeeds when `examples/` is absent (sparse checkout), while `check` still fails."""
+    import io  # pylint: disable=g-import-not-at-top
+    import json  # pylint: disable=g-import-not-at-top
+    with tempfile.TemporaryDirectory() as sparse_root:
+      out_web = os.path.join(sparse_root, 'web-cases.json')
+      out_android = os.path.join(sparse_root, 'android-cases.json')
+      with mock.patch.object(spec, 'REPO_DIR', sparse_root), \
+          mock.patch('sys.stdout', new_callable=io.StringIO), \
+          mock.patch('sys.stderr', new_callable=io.StringIO):
+        self.assertEqual(spec.main(['export', '--platform', 'web', '--out', out_web]), 0)
+        self.assertEqual(spec.main(['export', '--platform', 'android', '--out', out_android]), 0)
+        self.assertEqual(spec.main(['check']), 1)
+      with open(out_web, encoding='utf-8') as f:
+        self.assertEqual(len(json.load(f)['cases']), 158)
+      with open(out_android, encoding='utf-8') as f:
+        self.assertEqual(len(json.load(f)['cases']), 162)
+
 
 class ObservationsTest(unittest.TestCase):
   """What the runner of another platform reports is judged like the Python samples."""
