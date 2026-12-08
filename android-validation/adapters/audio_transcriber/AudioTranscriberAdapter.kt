@@ -16,6 +16,8 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.ViewModelProvider
 import com.google.mediapipe.examples.validation.runner.Run
 import com.google.mediapipe.examples.validation.runner.RunnerError
 import com.google.mediapipe.examples.validation.runner.SampleError
@@ -33,18 +35,21 @@ import java.security.MessageDigest
 
 /** Drives the audio transcription sample: selects streaming or full-clip mode and feeds the WAV URI. */
 class AudioTranscriberAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val delegate = delegateFor(case.delegate)
+        ViewModelProvider(
+            activity.viewModelStore,
+            AudioTranscriberViewModel.factory(activity.applicationContext, initialDelegate = delegate),
+        )[AudioTranscriberViewModel::class.java]
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
         if (case.modelId != "parakeet_tdt_v3") throw RunnerError("The sample has no model ${case.modelId}.")
         val model = AudioTranscriberHelper.DEFAULT_MODEL_FILE_NAME
         sample.usesModelAsset(model)
         val stream = case.options.boolean("stream")
         val clipMode = if (stream) ClipTranscriptionMode.STREAMING else ClipTranscriptionMode.FULL_CLIP
-        val delegate =
-            when (case.delegate) {
-                "CPU" -> AudioTranscriberHelper.DELEGATE_CPU
-                "GPU" -> AudioTranscriberHelper.DELEGATE_GPU
-                else -> throw RunnerError("The sample has no delegate ${case.delegate}.")
-            }
+        val delegate = delegateFor(case.delegate)
         val context = sample.activity
         val sideloaded =
             listOfNotNull(File("/data/local/tmp/audiotranscriber"), context.getExternalFilesDir(null))
@@ -124,6 +129,13 @@ class AudioTranscriberAdapter : TaskAdapter {
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
+
+    private fun delegateFor(delegate: String): Int =
+        when (delegate) {
+            "CPU" -> AudioTranscriberHelper.DELEGATE_CPU
+            "GPU" -> AudioTranscriberHelper.DELEGATE_GPU
+            else -> throw RunnerError("The sample has no delegate $delegate.")
+        }
 
     private companion object {
         const val LOAD_TIMEOUT_MS = 240_000L

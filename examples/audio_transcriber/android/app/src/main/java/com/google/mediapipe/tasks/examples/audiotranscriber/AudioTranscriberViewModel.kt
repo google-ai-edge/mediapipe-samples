@@ -79,9 +79,10 @@ class AudioTranscriberViewModel(
   private val transcriberLoader: suspend (File, Int) -> AudioTranscriberHelper,
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
   private val uriAudioDecoder: (suspend (Uri) -> DecodedWavAudio)? = null,
+  initialDelegate: Int = AudioTranscriberHelper.DELEGATE_CPU,
 ) : ViewModel() {
 
-  private val _uiState = MutableStateFlow(AudioTranscriberUiState())
+  private val _uiState = MutableStateFlow(AudioTranscriberUiState(currentDelegate = initialDelegate))
   val uiState: StateFlow<AudioTranscriberUiState> = _uiState.asStateFlow()
 
   private val transcriberMutex = Mutex()
@@ -491,7 +492,10 @@ class AudioTranscriberViewModel(
     const val STATUS_PERMISSION_DENIED = "No mic access"
     const val STATUS_ERROR = "Error"
 
-    fun factory(context: Context): ViewModelProvider.Factory {
+    fun factory(
+      context: Context,
+      initialDelegate: Int = AudioTranscriberHelper.DELEGATE_CPU,
+    ): ViewModelProvider.Factory {
       val appContext = context.applicationContext
       return object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
@@ -514,6 +518,7 @@ class AudioTranscriberViewModel(
                   ?: throw IllegalArgumentException("Unable to open audio URI: $uri")
               stream.use { WavAudioLoader.decode(it) }
             },
+            initialDelegate = initialDelegate,
           )
             as T
         }

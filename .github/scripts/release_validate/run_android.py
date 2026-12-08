@@ -40,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 
@@ -60,9 +61,14 @@ DEFAULT_APK = os.path.join(APP_DIR, 'app', 'build', 'outputs', 'apk', 'debug', '
 PACKAGE = 'com.google.mediapipe.examples.validation'
 RUNNER = f'{PACKAGE}/{PACKAGE}.runner.ValidationInstrumentation'
 DELEGATE_SWITCH_MARKER = '=== VALIDATION_DELEGATE_SWITCH ==='
+CASE_START_PREFIX = '=== VALIDATION_CASE_START '
+CASE_END_PREFIX = '=== VALIDATION_CASE_END '
+RUNNER_TAG = 'MediaPipeValidation'
 
 # Lines of logcat ("threadtime"): date, time, process, thread, level, tag, message.
 _LOG_LINE = re.compile(r'^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+\d+\s+\d+\s+([A-Z])\s+(.*?)\s*: (.*)$')
+_THREADTIME_LINE = re.compile(r'^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+([A-Z])\s+(.*?)\s*:(?: (.*))?$')
+_PID_IN_MARKER = re.compile(r'\bpid=(\d+)\b')
 # Tags that log errors on a healthy phone.
 _NOISY_TAGS = ('Adreno', 'OpenGLRenderer', 'libEGL', 'gralloc', 'ion', 'Perf', 'QT', 'SurfaceFlinger', 'ViewRootImpl',
                'InputMethod', 'ActivityThread', 'Zygote', 'studio.deploy')
@@ -196,6 +202,123 @@ def instrument(device, timeout, **arguments):
   return completed.stdout + completed.stderr, False
 
 
+class LogcatCapture:
+  """Streams `adb logcat` on the host during one case.
+
+  Capturing from the host avoids spawning an in-app `logcat` subprocess (which Android's
+  PhantomProcess killer can terminate during teardown, producing 0-byte logs) and avoids losing
+  early delegate initialization lines to ring-buffer wrap-around on long cases.
+  """
+
+  def __init__(self, device, case_id):
+    self._device = device
+    self._case_id = case_id
+    self._end_marker = f'{CASE_END_PREFIX}{case_id} '
+    self._lines = []
+    self._lock = threading.Lock()
+    self._ready = threading.Event()
+    self._ended = threading.Event()
+    self._proc = None
+    self._thread = None
+    self._stopped = False
+
+  def start(self, ready_timeout=0.5):
+    command = self._device.command('logcat', '-b', 'main', '-b', 'crash', '-v', 'threadtime', '-T', '1')
+    self._proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+        bufsize=1,
+    )
+    self._thread = threading.Thread(target=self._reader, daemon=True)
+    self._thread.start()
+    self._ready.wait(timeout=ready_timeout)
+
+  def _reader(self):
+    stream = self._proc.stdout if self._proc else None
+    if stream is None:
+      self._ready.set()
+      return
+    try:
+      for raw in stream:
+        line = raw.rstrip('\r\n')
+        with self._lock:
+          self._lines.append(line)
+        self._ready.set()
+        if self._end_marker in line:
+          self._ended.set()
+    finally:
+      self._ready.set()
+
+  def stop(self, wait_for_end=True, drain_timeout=2.0):
+    if self._stopped:
+      with self._lock:
+        return list(self._lines)
+    self._stopped = True
+    if self._proc is None:
+      return []
+    if wait_for_end:
+      self._ended.wait(timeout=drain_timeout)
+    else:
+      self._ended.wait(timeout=min(drain_timeout, 0.5))
+    if self._proc.poll() is None:
+      self._proc.terminate()
+      try:
+        self._proc.wait(timeout=2.0)
+      except subprocess.TimeoutExpired:
+        self._proc.kill()
+        self._proc.wait(timeout=2.0)
+    if self._thread is not None:
+      self._thread.join(timeout=2.0)
+    with self._lock:
+      return list(self._lines)
+
+
+def extract_case_log(lines, case_id, pid=None):
+  """Filters captured logcat threadtime lines to the validation app process of `case_id`.
+
+  Returns `(filtered_log_text, resolved_pid)`.
+  """
+  resolved_pid = str(pid) if pid is not None else None
+  start_marker = f'{CASE_START_PREFIX}{case_id} '
+  end_marker = f'{CASE_END_PREFIX}{case_id} '
+
+  if resolved_pid is None:
+    for line in lines:
+      if start_marker in line or end_marker in line:
+        found = _PID_IN_MARKER.search(line)
+        if found:
+          resolved_pid = found.group(1)
+          break
+        parsed = _THREADTIME_LINE.match(line)
+        if parsed:
+          resolved_pid = parsed.group(1)
+          break
+
+  if resolved_pid is None:
+    # Fallback for older APKs without CASE_START/CASE_END markers: infer PID from runner tag.
+    for line in lines:
+      parsed = _THREADTIME_LINE.match(line)
+      if parsed and parsed.group(3) == RUNNER_TAG:
+        msg = parsed.group(4) or ''
+        if case_id in msg or DELEGATE_SWITCH_MARKER in msg:
+          resolved_pid = parsed.group(1)
+          break
+
+  if resolved_pid is None:
+    return '', None
+
+  kept = []
+  for line in lines:
+    parsed = _THREADTIME_LINE.match(line)
+    if parsed and parsed.group(1) == resolved_pid:
+      kept.append(line)
+  return ('\n'.join(kept) + '\n') if kept else '', resolved_pid
+
+
 def log_errors(device_log, limit=6):
   """What the app logged as errors during a case: MediaPipe states its reasons there."""
   messages = []
@@ -275,30 +398,41 @@ def run_case(case, device, options, results_dir, exported, app_cases):
     return result
 
   device.run('logcat', '-b', 'crash', '-c')
+  capture = LogcatCapture(device, case['id'])
+  capture.start()
   started = time.perf_counter()
-  output, timed_out = instrument(device, options.timeout, case=case['id'])
-  result['durationSec'] = round(time.perf_counter() - started, 2)
+  try:
+    output, timed_out = instrument(device, options.timeout, case=case['id'])
+    result['durationSec'] = round(time.perf_counter() - started, 2)
 
-  files = {'result.json': f"{case['id']}.json", 'screenshot.png': f"{case['id']}.png", 'device.log': f"{case['id']}.log"}
-  pulled = {name: device.pull(f'{results_dir}/{remote}', os.path.join(case_dir, name)) for name, remote in files.items()}
-  outcome, device_log = {}, ''
-  if pulled['result.json']:
-    try:
-      with open(os.path.join(case_dir, 'result.json'), encoding='utf-8') as f:
-        outcome = json.load(f)
-    except ValueError:
-      outcome = {}
-  if pulled['device.log']:
-    with open(os.path.join(case_dir, 'device.log'), encoding='utf-8', errors='replace') as f:
-      device_log = f.read()
+    files = {'result.json': f"{case['id']}.json", 'screenshot.png': f"{case['id']}.png"}
+    pulled = {name: device.pull(f'{results_dir}/{remote}', os.path.join(case_dir, name)) for name, remote in files.items()}
+    outcome = {}
+    if pulled['result.json']:
+      try:
+        with open(os.path.join(case_dir, 'result.json'), encoding='utf-8') as f:
+          outcome = json.load(f)
+      except ValueError:
+        outcome = {}
+    captured_lines = capture.stop(wait_for_end=bool(outcome) and not timed_out)
+  finally:
+    capture.stop(wait_for_end=False)
 
+  device_log, resolved_pid = extract_case_log(captured_lines, case['id'], pid=outcome.get('pid'))
+  if not device_log and resolved_pid:
+    device_log = device.run('logcat', '-b', 'main', '-d', '-v', 'threadtime', f'--pid={resolved_pid}').stdout
+
+  log_to_save = device_log
   if timed_out:
     outcome = {'error': f'timed out after {options.timeout} s'}
   elif not outcome:
     # The process died before the runner could write its result: a crash, most likely in native code.
     headline, crash = crash_summary(device)
-    with open(os.path.join(case_dir, 'device.log'), 'w', encoding='utf-8') as f:
-      f.write(crash)
+    if not crash.strip():
+      crash = '\n'.join(line for line in captured_lines if PACKAGE in line or 'FATAL' in line
+                        or 'Fatal signal' in line or 'DEBUG' in line)
+    sections = [section for section in (device_log.rstrip(), crash.rstrip()) if section]
+    log_to_save = ('\n\n--- crash log ---\n'.join(sections) + '\n') if sections else ''
     device_log = ''
     said = ' '.join(line.split('=', 1)[1] for line in output.splitlines() if 'shortMsg=' in line or 'longMsg=' in line)
     outcome = {'error': f"the app crashed while it ran the case ({headline or said or 'see the device log'})"}
@@ -309,6 +443,9 @@ def run_case(case, device, options, results_dir, exported, app_cases):
     stated = log_errors(device_log)
     if stated:
       outcome['error'] += ' Log: ' + ' | '.join(stated)
+
+  with open(os.path.join(case_dir, 'device.log'), 'w', encoding='utf-8') as f:
+    f.write(log_to_save)
 
   result['runs'] = outcome.get('runs') or []
   result['error'] = outcome.get('error')

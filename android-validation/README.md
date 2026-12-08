@@ -33,7 +33,7 @@ adapters/<task>/<Task>Adapter.kt (drives one sample) ------+
                                                                   |  adb install
 run_android.py --- am instrument -e case <id> -------------> the phone: starts the MainActivity of the
       |                                                      sample, drives its ViewModel, reads its UI state
-      +<-- adb pull: result.json, screenshot.png, device.log <----+
+      +<-- adb pull: result.json, screenshot.png (+ host adb logcat -> device.log) <----+
       |
  verify.py, policy.py (shared with the Python samples) --> report
 ```
@@ -139,8 +139,9 @@ adb pull /sdcard/Android/data/$PKG/files/validation/out
 
 For every case the app writes `<id>.json` (what the sample showed: `runs`, or
 the `error` the sample showed its user, or `runnerError` if the case could not
-be run as the spec defines it), `<id>.png` (the screen) and `<id>.log` (logcat
-of the process during the case). The screen of the phone must be unlocked: an
+be run as the spec defines it) and `<id>.png` (the screen), while `run_android.py`
+captures `device.log` from the host via `adb logcat` filtered to the app process.
+The screen of the phone must be unlocked: an
 activity composes its screen, and creates its ViewModel, only when it is
 visible. The runner wakes the phone and dismisses a keyguard without a
 credential.

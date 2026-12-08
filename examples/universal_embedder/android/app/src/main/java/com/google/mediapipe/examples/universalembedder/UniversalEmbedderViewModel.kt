@@ -137,6 +137,13 @@ val DefaultMultimodalPresets: List<MultimodalPreset> =
         ),
     )
 
+private fun defaultUniversalDelegate(): UniversalDelegateOption =
+    if (UniversalEmbedderHelper.isAndroidEmulator()) {
+        UniversalDelegateOption.CPU
+    } else {
+        UniversalDelegateOption.GPU
+    }
+
 data class UniversalEmbedderUiState(
     val firstSlot: EmbedSlotUi =
         EmbedSlotUi(
@@ -150,12 +157,7 @@ data class UniversalEmbedderUiState(
             text = DefaultMultimodalPresets.first().secondText,
             samplePhoto = DefaultMultimodalPresets.first().secondPhoto,
         ),
-    val delegateOption: UniversalDelegateOption =
-        if (UniversalEmbedderHelper.isAndroidEmulator()) {
-            UniversalDelegateOption.CPU
-        } else {
-            UniversalDelegateOption.GPU
-        },
+    val delegateOption: UniversalDelegateOption = defaultUniversalDelegate(),
     val isModelLoading: Boolean = true,
     val isComparing: Boolean = false,
     val isReady: Boolean = false,
@@ -170,13 +172,17 @@ data class UniversalEmbedderUiState(
         get() = !isBusy && isReady && firstSlot.isReady && secondSlot.isReady
 }
 
-class UniversalEmbedderViewModel(appContext: Context) : ViewModel() {
+class UniversalEmbedderViewModel(
+    appContext: Context,
+    initialDelegate: UniversalDelegateOption = defaultUniversalDelegate(),
+    allowGpuFallbackOnInit: Boolean = true,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
     private val engineExecutor = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(UniversalEmbedderUiState())
+    private val _uiState = MutableStateFlow(UniversalEmbedderUiState(delegateOption = initialDelegate))
     val uiState: StateFlow<UniversalEmbedderUiState> = _uiState.asStateFlow()
 
     private val sampleThumbnailCache = mutableMapOf<String, Bitmap>()
@@ -194,7 +200,7 @@ class UniversalEmbedderViewModel(appContext: Context) : ViewModel() {
 
     init {
         loadInitialSampleBitmaps()
-        prepareEmbedder(allowGpuFallback = true)
+        prepareEmbedder(allowGpuFallback = allowGpuFallbackOnInit)
     }
 
     private fun loadInitialSampleBitmaps() {

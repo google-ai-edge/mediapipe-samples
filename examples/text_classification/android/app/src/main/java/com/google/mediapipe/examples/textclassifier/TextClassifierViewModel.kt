@@ -109,7 +109,11 @@ val DefaultPresets: List<TextPreset> =
     )
 
 /** ViewModel that owns the [TextClassifierHelper] off the main thread and manages UI state. */
-class TextClassifierViewModel(appContext: Context) : ViewModel() {
+class TextClassifierViewModel(
+    appContext: Context,
+    initialModel: ClassifierModel = ClassifierModel.MOBILEBERT,
+    initialDelegate: ClassifierDelegate = ClassifierDelegate.CPU,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
 
@@ -117,7 +121,8 @@ class TextClassifierViewModel(appContext: Context) : ViewModel() {
     private val engineExecutor = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(TextClassifierUiState())
+    private val _uiState =
+        MutableStateFlow(TextClassifierUiState(model = initialModel, delegate = initialDelegate))
     val uiState: StateFlow<TextClassifierUiState> = _uiState.asStateFlow()
 
     private var helper: TextClassifierHelper? = null

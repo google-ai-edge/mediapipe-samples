@@ -25,6 +25,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.os.PersistableBundle
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -32,9 +33,6 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
 import java.io.File
 import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -56,6 +54,7 @@ class ValidationFileProvider : FileProvider()
  */
 class ValidationInstrumentation : Instrumentation() {
     private var arguments = Bundle()
+    @Volatile private var beforeActivityCreate: Pair<String, (ComponentActivity) -> Unit>? = null
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
@@ -72,6 +71,41 @@ class ValidationInstrumentation : Instrumentation() {
             Log.e(CaseRunner.TAG, "The validation could not run", error)
             results.putString(REPORT_KEY_STREAMRESULT, "The validation could not run: $error\n")
             finish(Activity.RESULT_CANCELED, results)
+        }
+    }
+
+    /**
+     * Runs [hook] on the main thread right before [activityClassName]'s `onCreate` executes, while
+     * [block] launches the activity.
+     */
+    internal fun <T> withBeforeActivityCreate(
+        activityClassName: String,
+        hook: (ComponentActivity) -> Unit,
+        block: () -> T,
+    ): T {
+        beforeActivityCreate = activityClassName to hook
+        try {
+            return block()
+        } finally {
+            beforeActivityCreate = null
+        }
+    }
+
+    override fun callActivityOnCreate(activity: Activity, icicle: Bundle?) {
+        maybeRunBeforeCreate(activity)
+        super.callActivityOnCreate(activity, icicle)
+    }
+
+    override fun callActivityOnCreate(activity: Activity, icicle: Bundle?, persistentState: PersistableBundle?) {
+        maybeRunBeforeCreate(activity)
+        super.callActivityOnCreate(activity, icicle, persistentState)
+    }
+
+    private fun maybeRunBeforeCreate(activity: Activity) {
+        val entry = beforeActivityCreate ?: return
+        if (activity is ComponentActivity && activity.javaClass.name == entry.first) {
+            beforeActivityCreate = null
+            entry.second(activity)
         }
     }
 }
@@ -94,7 +128,7 @@ class SampleInfo(json: JSONObject) {
 }
 
 /** Runs cases one by one, each in the sample of its task, and writes what the sample showed. */
-internal class CaseRunner(private val instrumentation: Instrumentation, private val arguments: Bundle) {
+internal class CaseRunner(private val instrumentation: ValidationInstrumentation, private val arguments: Bundle) {
     private val context: Context = instrumentation.targetContext
     private val outDir = File(context.getExternalFilesDir(null), "validation/out")
 
@@ -130,16 +164,24 @@ internal class CaseRunner(private val instrumentation: Instrumentation, private 
     }
 
     private fun runCase(case: ValidationCase, sample: SampleInfo?, assets: JSONObject): JSONObject {
-        val startedAt = Date()
+        val pid = Process.myPid()
+        Log.i(TAG, "$CASE_START_PREFIX${case.id} pid=$pid ===")
         val started = SystemClock.elapsedRealtime()
-        val result = JSONObject().put("id", case.id).put("runs", JSONArray()).put("error", JSONObject.NULL)
+        val result = JSONObject().put("id", case.id).put("pid", pid).put("runs", JSONArray()).put("error", JSONObject.NULL)
         var session: SampleSession? = null
         try {
             if (sample == null) throw RunnerError("This app was built without the sample of ${case.task}.")
             val adapter = adapterOf(case.task)
             val intent = Intent().setClassName(context, sample.activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val activity = instrumentation.startActivitySync(intent) as ComponentActivity
+            var prepareError: Throwable? = null
+            val activity =
+                instrumentation.withBeforeActivityCreate(sample.activity, { created ->
+                    runCatching { adapter.prepareActivity(case, created) }.onFailure { prepareError = it }
+                }) {
+                    instrumentation.startActivitySync(intent) as ComponentActivity
+                }
             session = SampleSession(instrumentation, activity, case, assets)
+            prepareError?.let { throw it }
 
             val runs = adapter.run(case, session)
 
@@ -163,13 +205,9 @@ internal class CaseRunner(private val instrumentation: Instrumentation, private 
             runCatching { it.finish() }
         }
         result.put("durationSec", (SystemClock.elapsedRealtime() - started) / 1000.0)
-        // The log of this process since the case began: the errors MediaPipe logged, and the
-        // lines that show which delegate ran.
-        val since = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(startedAt)
-        runCatching {
-            val logcat = ProcessBuilder("logcat", "-d", "-v", "threadtime", "--pid=${Process.myPid()}", "-T", since)
-            logcat.redirectErrorStream(true).redirectOutput(File(outDir, "${case.id}.log")).start().waitFor()
-        }
+        // Logcat is captured from the host side (run_android.py) rather than spawning an in-app
+        // logcat subprocess that Android's PhantomProcess killer can terminate during teardown.
+        Log.i(TAG, "$CASE_END_PREFIX${case.id} pid=$pid ===")
         return result
     }
 
@@ -223,6 +261,8 @@ internal class CaseRunner(private val instrumentation: Instrumentation, private 
 
     companion object {
         const val TAG = "MediaPipeValidation"
+        private const val CASE_START_PREFIX = "=== VALIDATION_CASE_START "
+        private const val CASE_END_PREFIX = "=== VALIDATION_CASE_END "
         private const val CASES_ASSET = "validation/cases.json"
         private const val ADAPTER_PACKAGE = "com.google.mediapipe.examples.validation.adapters"
         private const val SETTLE_MS = 500L

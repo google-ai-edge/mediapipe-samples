@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.semanticretriever.RetrieverDelegateOption
 import com.google.mediapipe.examples.semanticretriever.SemanticRetrieverHelper
 import com.google.mediapipe.examples.semanticretriever.SemanticRetrieverViewModel
@@ -26,11 +27,24 @@ import com.google.mediapipe.examples.validation.runner.SampleSession
 import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 import java.io.File
 
 /** Drives the semantic retriever sample: clears the index, indexes the spec images and documents, and runs each query. */
 class SemanticRetrieverAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val delegate = RetrieverDelegateOption.valueOf(case.delegate)
+        precreateViewModel(activity) {
+            SemanticRetrieverViewModel(
+                appContext = activity.applicationContext,
+                initialDelegate = delegate,
+                allowGpuFallbackOnInit = false,
+                autoIndexOnInit = false,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
         if (case.modelId != "embeddinggemma2_text_vision_440m") {
             throw RunnerError("The sample has no model ${case.modelId}.")

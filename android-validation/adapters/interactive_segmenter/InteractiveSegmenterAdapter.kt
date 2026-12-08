@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.validation.runner.Run
 import com.google.mediapipe.examples.validation.runner.RunnerError
 import com.google.mediapipe.examples.validation.runner.SampleError
@@ -23,6 +24,7 @@ import com.google.mediapipe.examples.validation.runner.SampleSession
 import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 import com.mediapipe.example.interactivesegmentation.BrushMode
 import com.mediapipe.example.interactivesegmentation.DrawnStroke
@@ -36,6 +38,16 @@ import org.json.JSONObject
  * and optional negative exclusion strokes through [InteractiveSegmentationViewModel].
  */
 class InteractiveSegmenterAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val delegate = SegmenterDelegate.valueOf(case.delegate)
+        precreateViewModel(activity) {
+            InteractiveSegmentationViewModel(
+                appContext = activity.applicationContext,
+                initialDelegate = delegate,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
         val asset =
             when (case.modelId) {

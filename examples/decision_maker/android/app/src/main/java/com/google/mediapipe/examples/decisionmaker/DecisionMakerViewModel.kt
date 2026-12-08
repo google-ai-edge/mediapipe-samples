@@ -195,10 +195,22 @@ fun defaultDrafts(): Map<QuestionType, QuestionDraftUi> =
             ),
     )
 
-class DecisionMakerViewModel(application: Application) : AndroidViewModel(application) {
+class DecisionMakerViewModel
+@JvmOverloads
+constructor(
+    application: Application,
+    initialDelegate: DecisionDelegateOption = defaultDelegateOption(),
+    initialModel: DecisionModelOption = DecisionModelOption.EMBEDDING_GEMMA,
+    allowGpuFallbackOnInit: Boolean = initialDelegate == DecisionDelegateOption.GPU,
+) : AndroidViewModel(application) {
 
-    private val defaultDelegate = defaultDelegateOption()
-    private val _uiState = MutableStateFlow(DecisionMakerUiState(delegateOption = defaultDelegate))
+    private val _uiState =
+        MutableStateFlow(
+            DecisionMakerUiState(
+                delegateOption = initialDelegate,
+                modelOption = initialModel,
+            )
+        )
     val uiState: StateFlow<DecisionMakerUiState> = _uiState.asStateFlow()
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -206,12 +218,12 @@ class DecisionMakerViewModel(application: Application) : AndroidViewModel(applic
     private val helper =
         DecisionMakerHelper(
             context = application,
-            currentDelegate = defaultDelegate.id,
-            currentModel = DecisionMakerHelper.MODEL_EMBEDDING_GEMMA,
+            currentDelegate = initialDelegate.id,
+            currentModel = initialModel.id,
         )
 
     init {
-        setupEngine(allowGpuFallback = defaultDelegate == DecisionDelegateOption.GPU)
+        setupEngine(allowGpuFallback = allowGpuFallbackOnInit)
     }
 
     fun selectQuestionType(type: QuestionType) {

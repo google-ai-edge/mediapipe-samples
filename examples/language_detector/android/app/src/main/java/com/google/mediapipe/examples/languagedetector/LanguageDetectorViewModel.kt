@@ -99,7 +99,10 @@ val DefaultPresets: List<TextPreset> =
     )
 
 /** ViewModel that owns the [LanguageDetectorHelper] off the main thread and manages UI state. */
-class LanguageDetectorViewModel(appContext: Context) : ViewModel() {
+class LanguageDetectorViewModel(
+    appContext: Context,
+    initialDelegate: DetectorDelegate = DetectorDelegate.CPU,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
 
@@ -107,7 +110,7 @@ class LanguageDetectorViewModel(appContext: Context) : ViewModel() {
     private val engineExecutor = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(LanguageDetectorUiState())
+    private val _uiState = MutableStateFlow(LanguageDetectorUiState(delegate = initialDelegate))
     val uiState: StateFlow<LanguageDetectorUiState> = _uiState.asStateFlow()
 
     private var helper: LanguageDetectorHelper? = null

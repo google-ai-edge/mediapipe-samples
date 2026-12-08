@@ -16,6 +16,9 @@
 
 package com.google.mediapipe.examples.validation.runner
 
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -94,6 +97,14 @@ class Run(val key: String, val data: JSONObject)
 /** Drives the sample of one task through a case. One per task, in adapters/<task>. */
 interface TaskAdapter {
     /**
+     * Optional hook invoked on the main thread right before the sample activity's `onCreate` runs.
+     * Samples that eagerly initialize MediaPipe in their ViewModel can pre-register that ViewModel
+     * in [activity]'s `viewModelStore` (via [precreateViewModel]) with the target delegate/model of
+     * [case], avoiding initializing on a different default delegate and tearing it down mid-process.
+     */
+    fun prepareActivity(case: ValidationCase, activity: ComponentActivity) = Unit
+
+    /**
      * Sets the sample up for [case] through its ViewModel, feeds it each step, and returns what
      * its UI state held afterwards, one [Run] per step.
      *
@@ -102,6 +113,22 @@ interface TaskAdapter {
      */
     fun run(case: ValidationCase, sample: SampleSession): List<Run>
 }
+
+/**
+ * Registers a ViewModel created by [create] in [activity]'s `viewModelStore` before its `onCreate`
+ * runs, so Compose `viewModel(...)` and `by viewModels()` receive it instead of creating a default.
+ */
+inline fun <reified T : ViewModel> precreateViewModel(
+    activity: ComponentActivity,
+    crossinline create: () -> T,
+): T =
+    ViewModelProvider(
+        activity.viewModelStore,
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <VM : ViewModel> create(modelClass: Class<VM>): VM = create() as VM
+        },
+    )[T::class.java]
 
 /** The sample showed this error to its user. It is the outcome of the case, not a failure to run it. */
 class SampleError(message: String) : Exception(message)

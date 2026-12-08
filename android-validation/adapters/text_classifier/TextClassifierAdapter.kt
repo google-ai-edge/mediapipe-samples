@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.textclassifier.ClassifierDelegate
 import com.google.mediapipe.examples.textclassifier.ClassifierModel
 import com.google.mediapipe.examples.textclassifier.TextClassifierViewModel
@@ -26,17 +27,25 @@ import com.google.mediapipe.examples.validation.runner.SampleSession
 import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 
 /** Drives the text classification sample: selects the model and delegate, types each sentence, and taps Classify. */
 class TextClassifierAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val model = modelFor(case.modelId)
+        val delegate = ClassifierDelegate.valueOf(case.delegate)
+        precreateViewModel(activity) {
+            TextClassifierViewModel(
+                appContext = activity.applicationContext,
+                initialModel = model,
+                initialDelegate = delegate,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
-        val model =
-            when (case.modelId) {
-                "bert_classifier" -> ClassifierModel.MOBILEBERT
-                "average_word_classifier" -> ClassifierModel.WORD_VEC
-                else -> throw RunnerError("The sample has no model ${case.modelId}.")
-            }
+        val model = modelFor(case.modelId)
         sample.usesModelAsset(model.modelPath)
         val delegate = ClassifierDelegate.valueOf(case.delegate)
 
@@ -78,4 +87,11 @@ class TextClassifierAdapter : TaskAdapter {
             )
         }
     }
+
+    private fun modelFor(modelId: String): ClassifierModel =
+        when (modelId) {
+            "bert_classifier" -> ClassifierModel.MOBILEBERT
+            "average_word_classifier" -> ClassifierModel.WORD_VEC
+            else -> throw RunnerError("The sample has no model $modelId.")
+        }
 }
