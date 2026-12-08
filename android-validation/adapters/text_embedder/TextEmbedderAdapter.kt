@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.textembedder.EmbedderDelegate
 import com.google.mediapipe.examples.textembedder.EmbedderModel
 import com.google.mediapipe.examples.textembedder.EmbeddingContextMode
@@ -29,19 +30,29 @@ import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
 import com.google.mediapipe.examples.validation.runner.objects
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 
 /** Drives the text embedding sample: configures options, types the two texts of each pair as plain text, and taps Compare. */
 class TextEmbedderAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val (model, _) = modelAndAssetFor(case.modelId)
+        val delegate = EmbedderDelegate.valueOf(case.delegate)
+        val l2Normalize = case.options.boolean("l2Normalize")
+        val quantize = case.options.boolean("quantize")
+        precreateViewModel(activity) {
+            TextEmbedderViewModel(
+                appContext = activity.applicationContext,
+                initialModel = model,
+                initialDelegate = delegate,
+                initialL2Normalize = l2Normalize,
+                initialQuantize = quantize,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
-        val (model, asset) =
-            when (case.modelId) {
-                "universal_sentence_encoder" ->
-                    EmbedderModel.UNIVERSAL_SENTENCE_ENCODER to TextEmbedderHelper.MODEL_UNIVERSAL_SENTENCE_ENCODER_PATH
-                "embedding_gemma" -> EmbedderModel.EMBEDDING_GEMMA to TextEmbedderHelper.MODEL_EMBEDDING_GEMMA_PATH
-                "bert_embedder" -> EmbedderModel.MOBILE_BERT to TextEmbedderHelper.MODEL_MOBILE_BERT_PATH
-                else -> throw RunnerError("The sample has no model ${case.modelId}.")
-            }
+        val (model, asset) = modelAndAssetFor(case.modelId)
         sample.usesModelAsset(asset)
         val delegate = EmbedderDelegate.valueOf(case.delegate)
         val l2Normalize = case.options.boolean("l2Normalize")
@@ -99,4 +110,13 @@ class TextEmbedderAdapter : TaskAdapter {
             Run(step.key, json("similarity" to state.result!!.similarity))
         }
     }
+
+    private fun modelAndAssetFor(modelId: String): Pair<EmbedderModel, String> =
+        when (modelId) {
+            "universal_sentence_encoder" ->
+                EmbedderModel.UNIVERSAL_SENTENCE_ENCODER to TextEmbedderHelper.MODEL_UNIVERSAL_SENTENCE_ENCODER_PATH
+            "embedding_gemma" -> EmbedderModel.EMBEDDING_GEMMA to TextEmbedderHelper.MODEL_EMBEDDING_GEMMA_PATH
+            "bert_embedder" -> EmbedderModel.MOBILE_BERT to TextEmbedderHelper.MODEL_MOBILE_BERT_PATH
+            else -> throw RunnerError("The sample has no model $modelId.")
+        }
 }

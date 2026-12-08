@@ -87,13 +87,27 @@ data class ImageEmbedderUiState(
 )
 
 /** ViewModel that serializes image embedding work off the main thread and exposes UI state. */
-class ImageEmbedderViewModel(appContext: Context) : ViewModel() {
+class ImageEmbedderViewModel(
+    appContext: Context,
+    initialModel: ImageEmbedderModel = ImageEmbedderModel.SMALL,
+    initialDelegate: EmbedderDelegate = EmbedderDelegate.CPU,
+    initialL2Normalize: Boolean = false,
+    initialQuantize: Boolean = false,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
     private val engineExecutor = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(ImageEmbedderUiState())
+    private val _uiState =
+        MutableStateFlow(
+            ImageEmbedderUiState(
+                model = initialModel,
+                delegate = initialDelegate,
+                l2Normalize = initialL2Normalize,
+                quantize = initialQuantize,
+            )
+        )
     val uiState: StateFlow<ImageEmbedderUiState> = _uiState.asStateFlow()
 
     private var helper: ImageEmbedderHelper? = null

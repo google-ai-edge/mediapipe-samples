@@ -92,14 +92,16 @@ data class SearchMatchUi(
     val sourceTag: String,
 )
 
+private fun defaultRetrieverDelegate(): RetrieverDelegateOption =
+    if (SemanticRetrieverHelper.isAndroidEmulator()) {
+        RetrieverDelegateOption.CPU
+    } else {
+        RetrieverDelegateOption.GPU
+    }
+
 data class SemanticRetrieverUiState(
     val query: String = DefaultQuerySuggestions.first().query,
-    val delegateOption: RetrieverDelegateOption =
-        if (SemanticRetrieverHelper.isAndroidEmulator()) {
-            RetrieverDelegateOption.CPU
-        } else {
-            RetrieverDelegateOption.GPU
-        },
+    val delegateOption: RetrieverDelegateOption = defaultRetrieverDelegate(),
     val storeOption: VectorStoreOption = VectorStoreOption.SQLITE,
     val topK: Int = 5,
     val minSimilarity: Double = 0.0,
@@ -122,13 +124,18 @@ data class SemanticRetrieverUiState(
         get() = !isBusy && indexedCount > 0 && query.isNotBlank()
 }
 
-class SemanticRetrieverViewModel(appContext: Context) : ViewModel() {
+class SemanticRetrieverViewModel(
+    appContext: Context,
+    initialDelegate: RetrieverDelegateOption = defaultRetrieverDelegate(),
+    allowGpuFallbackOnInit: Boolean = true,
+    private val autoIndexOnInit: Boolean = true,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
     private val engineExecutor = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(SemanticRetrieverUiState())
+    private val _uiState = MutableStateFlow(SemanticRetrieverUiState(delegateOption = initialDelegate))
     val uiState: StateFlow<SemanticRetrieverUiState> = _uiState.asStateFlow()
 
     private val thumbnailCache = mutableMapOf<String, Bitmap>()
@@ -144,7 +151,7 @@ class SemanticRetrieverViewModel(appContext: Context) : ViewModel() {
         }
 
     init {
-        prepareAndAutoIndex(allowGpuFallback = true)
+        prepareAndAutoIndex(allowGpuFallback = allowGpuFallbackOnInit)
     }
 
     fun updateQuery(query: String) {
@@ -513,7 +520,8 @@ class SemanticRetrieverViewModel(appContext: Context) : ViewModel() {
                 val existingSet = existingIds.toSet()
                 val sampleIds = BundledGalleryItems.mapTo(mutableSetOf()) { it.id }
                 val missingSamples = BundledGalleryItems.filter { it.id !in existingSet }
-                val shouldAutoIndex = existingSet.all { it in sampleIds } && missingSamples.isNotEmpty()
+                val shouldAutoIndex =
+                    autoIndexOnInit && existingSet.all { it in sampleIds } && missingSamples.isNotEmpty()
                 _uiState.update {
                     it.copy(
                         delegateOption = activeDelegate,

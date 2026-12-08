@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.universalembedder.EmbedInputMode
 import com.google.mediapipe.examples.universalembedder.UniversalDelegateOption
 import com.google.mediapipe.examples.universalembedder.UniversalEmbedderHelper
@@ -28,12 +29,24 @@ import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
 import com.google.mediapipe.examples.validation.runner.objects
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 import java.io.File
 import org.json.JSONObject
 
 /** Drives the universal embedder sample: puts a text or a picked photo in each of its two slots and taps Compare. */
 class UniversalEmbedderAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val delegate = UniversalDelegateOption.valueOf(case.delegate)
+        precreateViewModel(activity) {
+            UniversalEmbedderViewModel(
+                appContext = activity.applicationContext,
+                initialDelegate = delegate,
+                allowGpuFallbackOnInit = false,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
         if (case.modelId != "embeddinggemma2_text_vision_440m") throw RunnerError("The sample has no model ${case.modelId}.")
         val modelFile = UniversalEmbedderHelper.MODEL_FILE_NAME

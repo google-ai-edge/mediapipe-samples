@@ -1134,7 +1134,22 @@ class PolicyTest(unittest.TestCase):
         'INFO: Replacing 263 out of 263 node(s) with delegate (unknown) node, yielding 1 partitions for subgraph 0.',
     ])
     self.assertEqual(len(policy.find_gpu_evidence(ios_gpu, 'ios')), 2)
+    ios_serialized_metal = '\n'.join([
+        'I0000 00:00:1795104000.123456  259 gpu_backend_metal.mm:118] Metal Residency Set successfully initialized.',
+        'I0000 00:00:1795104000.223456  259 delegate_kernel.cc:1078] Initializing Metal-based API from serialized data.',
+        'I0000 00:00:1795104000.323456  259 delegate_kernel.cc:965] Initialized InferenceContext from serialized data.',
+    ])
+    self.assertEqual(
+        policy.find_gpu_evidence(ios_serialized_metal, 'ios'),
+        [
+            'delegate_kernel.cc:1078] Initializing Metal-based API from serialized data.',
+            'gpu_backend_metal.mm:118] Metal Residency Set successfully initialized.',
+        ],
+    )
     ios_cpu = '\n'.join([
+        'I0000 00:00:1795104000.123456  259 gl_context.cc:408] GL version: 2.1 (2.1 Metal - 91.7), renderer: Apple GPU',
+        'INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.',
+        'INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.',
         'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.',
         'INFO: Replacing 251 out of 263 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 25 partitions.',
     ])
@@ -1543,6 +1558,147 @@ class MatrixTest(unittest.TestCase):
       self.assertTrue(os.path.isfile(os.path.join(dest, f'{cid}.json')))
       self.assertTrue(os.path.isfile(os.path.join(dest, f'{cid}.log')))
 
+  def test_run_android_extract_case_log(self):
+    import run_android  # pylint: disable=g-import-not-at-top
+    cid = 'vision__image_segmenter__selfie_segmenter__image-confidence__GPU'
+    lines = [
+        '--------- beginning of main',
+        '12-08 10:00:00.100  9999  9999 I tflite  : Replacing 10 out of 10 node(s) with delegate (LITERT_CL) node.',
+        f'12-08 10:00:01.000 24242 24250 I MediaPipeValidation: === VALIDATION_CASE_START {cid} pid=24242 ===',
+        '12-08 10:00:01.200 24242 24263 I tflite  : Replacing 246 out of 246 node(s) with delegate (LITERT_CL) node.',
+        '12-08 10:00:01.210 24242 24263 I native  : Initializing OpenCL-based API from graph.',
+        '12-08 10:00:01.250 24242 24250 I MediaPipeValidation: === VALIDATION_DELEGATE_SWITCH ===',
+        '12-08 10:00:01.300 24242 24263 I tflite  : Created TensorFlow Lite XNNPACK delegate for CPU.',
+        f'12-08 10:00:02.000 24242 24250 I MediaPipeValidation: === VALIDATION_CASE_END {cid} pid=24242 ===',
+    ]
+    filtered, pid = run_android.extract_case_log(lines, cid, pid=24242)
+    self.assertEqual(pid, '24242')
+    self.assertNotIn('9999', filtered)
+    self.assertIn('Replacing 246 out of 246 node(s)', filtered)
+    self.assertIn(run_android.DELEGATE_SWITCH_MARKER, filtered)
+
+    # Without explicit pid (e.g. crash before result.json), resolve PID from VALIDATION_CASE_START.
+    filtered_crash, pid_crash = run_android.extract_case_log(lines[:-1], cid, pid=None)
+    self.assertEqual(pid_crash, '24242')
+    self.assertIn('Initializing OpenCL-based API from graph.', filtered_crash)
+    self.assertNotIn('9999', filtered_crash)
+
+    # Unrelated logs produce an empty log and no PID.
+    self.assertEqual(run_android.extract_case_log(lines[:2], cid, pid=None), ('', None))
+
+  def test_run_android_host_logcat_capture_normal_and_crash(self):
+    import json  # pylint: disable=g-import-not-at-top
+    import run_android  # pylint: disable=g-import-not-at-top
+    from unittest import mock  # pylint: disable=g-import-not-at-top
+
+    gpu_case = next(c for c in spec.build_matrix('retrieval/universal_embedder', ['GPU'], platform='android'))
+    cpu_case = next(c for c in spec.build_matrix('retrieval/universal_embedder', ['CPU'], platform='android'))
+    exported = {c['id']: c for c in spec.export('android', 'retrieval/universal_embedder', ['CPU', 'GPU'])['cases']}
+    good_runs = [
+        {'key': 'the same sentence twice', 'data': {'similarity': 1.0}},
+        {'key': 'related sentences', 'data': {'similarity': 0.85}},
+        {'key': 'unrelated sentences', 'data': {'similarity': 0.15}},
+    ]
+
+    class FakeCapture:
+      def __init__(self, lines):
+        self._lines = list(lines)
+
+      def start(self):
+        return None
+
+      def stop(self, wait_for_end=True, drain_timeout=2.0):  # pylint: disable=unused-argument
+        return list(self._lines)
+
+    def make_device(result_payload, fallback_log='', crash_log=''):
+      device = mock.Mock()
+
+      def fake_run(*args, **kwargs):  # pylint: disable=unused-argument
+        if args[:3] == ('logcat', '-b', 'crash') and '-d' in args:
+          return mock.Mock(returncode=0, stdout=crash_log, stderr='')
+        if args[:3] == ('logcat', '-b', 'main') and '-d' in args:
+          return mock.Mock(returncode=0, stdout=fallback_log, stderr='')
+        return mock.Mock(returncode=0, stdout='', stderr='')
+
+      def fake_pull(source, target):
+        if source.endswith('.json') and result_payload is not None:
+          with open(target, 'w', encoding='utf-8') as f:
+            json.dump(result_payload, f)
+          return True
+        return False
+
+      device.run.side_effect = fake_run
+      device.pull.side_effect = fake_pull
+      return device
+
+    with tempfile.TemporaryDirectory() as report_dir:
+      options = mock.Mock(report_dir=report_dir, timeout=60)
+
+      # 1. Normal GPU case launching directly on GPU (no delegate switch marker).
+      gpu_lines = [
+          f"12-08 10:00:01.000 5001 5002 I MediaPipeValidation: === VALIDATION_CASE_START {gpu_case['id']} pid=5001 ===",
+          '12-08 10:00:01.200 5001 5010 I tflite  : Replacing 246 out of 246 node(s) with delegate (LITERT_CL) node.',
+          f"12-08 10:00:02.000 5001 5002 I MediaPipeValidation: === VALIDATION_CASE_END {gpu_case['id']} pid=5001 ===",
+      ]
+      device = make_device({'id': gpu_case['id'], 'pid': 5001, 'runs': good_runs, 'error': None})
+      with mock.patch.object(run_android, 'LogcatCapture', return_value=FakeCapture(gpu_lines)), \
+           mock.patch.object(run_android, 'instrument', return_value=('OK', False)):
+        res = run_android.run_case(gpu_case, device, options, '/sdcard/out', exported, exported)
+      self.assertEqual(res['status'], 'PASS', res)
+      self.assertEqual(len(res['gpuEvidence']), 1)
+      log_path = os.path.join(report_dir, 'cases', gpu_case['id'], 'device.log')
+      with open(log_path, encoding='utf-8') as f:
+        self.assertIn('LITERT_CL', f.read())
+
+      # 2. Normal CPU case with a pre-switch GPU log followed by VALIDATION_DELEGATE_SWITCH.
+      cpu_lines = [
+          f"12-08 10:01:01.000 5002 5003 I MediaPipeValidation: === VALIDATION_CASE_START {cpu_case['id']} pid=5002 ===",
+          '12-08 10:01:01.100 5002 5010 I tflite  : Replacing 246 out of 246 node(s) with delegate (LITERT_CL) node.',
+          '12-08 10:01:01.200 5002 5003 I MediaPipeValidation: === VALIDATION_DELEGATE_SWITCH ===',
+          '12-08 10:01:01.300 5002 5010 I tflite  : Created TensorFlow Lite XNNPACK delegate for CPU.',
+          f"12-08 10:01:02.000 5002 5003 I MediaPipeValidation: === VALIDATION_CASE_END {cpu_case['id']} pid=5002 ===",
+      ]
+      device = make_device({'id': cpu_case['id'], 'pid': 5002, 'runs': good_runs, 'error': None})
+      with mock.patch.object(run_android, 'LogcatCapture', return_value=FakeCapture(cpu_lines)), \
+           mock.patch.object(run_android, 'instrument', return_value=('OK', False)):
+        res = run_android.run_case(cpu_case, device, options, '/sdcard/out', exported, exported)
+      self.assertEqual(res['status'], 'PASS', res)
+      self.assertEqual(res['gpuEvidence'], [])
+
+    # 3. Streaming empty falls back to host-side `adb logcat -d --pid=<pid>`.
+    with tempfile.TemporaryDirectory() as report_dir:
+      options = mock.Mock(report_dir=report_dir, timeout=60)
+      fallback = '12-08 10:02:01.200 5003 5010 I tflite  : Initializing OpenCL-based API from graph.\n'
+      device = make_device({'id': gpu_case['id'], 'pid': 5003, 'runs': good_runs, 'error': None}, fallback_log=fallback)
+      with mock.patch.object(run_android, 'LogcatCapture', return_value=FakeCapture([])), \
+           mock.patch.object(run_android, 'instrument', return_value=('OK', False)):
+        res = run_android.run_case(gpu_case, device, options, '/sdcard/out', exported, exported)
+      self.assertEqual(res['status'], 'PASS', res)
+      self.assertEqual(len(res['gpuEvidence']), 1)
+
+    # 4. Crash case (no result.json): device.log keeps both pre-crash app log and crash tombstone.
+    with tempfile.TemporaryDirectory() as report_dir:
+      options = mock.Mock(report_dir=report_dir, timeout=60)
+      pre_crash = [
+          f"12-08 10:03:01.000 5004 5005 I MediaPipeValidation: === VALIDATION_CASE_START {cpu_case['id']} pid=5004 ===",
+          '12-08 10:03:01.100 5004 5010 I native  : Loading model before crash.',
+      ]
+      crash_log = (
+          f'12-08 10:03:02.000 9001 9001 F DEBUG   : pid: 5004, tid: 5010 >>> {run_android.PACKAGE} <<<\n'
+          '12-08 10:03:02.001 9001 9001 F DEBUG   : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR)\n'
+      )
+      device = make_device(None, crash_log=crash_log)
+      with mock.patch.object(run_android, 'LogcatCapture', return_value=FakeCapture(pre_crash)), \
+           mock.patch.object(run_android, 'instrument', return_value=('shortMsg=Native crash', False)):
+        res = run_android.run_case(cpu_case, device, options, '/sdcard/out', exported, exported)
+      self.assertEqual(res['status'], 'FAIL')
+      self.assertIn('Fatal signal 11', res['error'])
+      log_path = os.path.join(report_dir, 'cases', cpu_case['id'], 'device.log')
+      with open(log_path, encoding='utf-8') as f:
+        saved = f.read()
+      self.assertIn('Loading model before crash.', saved)
+      self.assertIn('Fatal signal 11 (SIGSEGV)', saved)
+
   def test_samples_use_hf_hub_download(self):
     for task in spec.tasks():
       if 'python' not in task['samples']:
@@ -1617,7 +1773,7 @@ class MatrixTest(unittest.TestCase):
                 found.append(f'{filename}:{node.lineno}: zip(..., strict=...) requires Python 3.10+')
       return found
 
-    shared = ('spec.py', 'policy.py', 'verify.py', 'report.py', 'verify_observations.py', 'run_ios.py')
+    shared = ('spec.py', 'policy.py', 'verify.py', 'report.py', 'verify_observations.py', 'run_android.py', 'run_ios.py')
     for name in shared:
       path = os.path.join(SCRIPT_DIR, name)
       with open(path, encoding='utf-8') as f:

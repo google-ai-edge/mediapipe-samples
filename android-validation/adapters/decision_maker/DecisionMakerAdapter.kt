@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.decisionmaker.BooleanOutcomeData
 import com.google.mediapipe.examples.decisionmaker.ChoiceOutcomeData
 import com.google.mediapipe.examples.decisionmaker.DecisionDelegateOption
@@ -31,18 +32,28 @@ import com.google.mediapipe.examples.validation.runner.SampleSession
 import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 import java.io.File
 import org.json.JSONObject
 
 /** Drives the decision maker sample in both `schema` (`evaluateJson` triage) and `individual` modes. */
 class DecisionMakerAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val modelOption = modelOptionFor(case.modelId)
+        val delegate = DecisionDelegateOption.valueOf(case.delegate)
+        precreateViewModel(activity) {
+            DecisionMakerViewModel(
+                application = activity.application,
+                initialDelegate = delegate,
+                initialModel = modelOption,
+                allowGpuFallbackOnInit = false,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
-        val modelOption =
-            when (case.modelId) {
-                "embeddinggemma2_text_270m" -> DecisionModelOption.EMBEDDING_GEMMA
-                else -> throw RunnerError("The sample has no model ${case.modelId}.")
-            }
+        val modelOption = modelOptionFor(case.modelId)
         val modelFile = DecisionMakerHelper.MODEL_FILES[modelOption.id]
         listOfNotNull(
                 File("/data/local/tmp/decision_models", modelFile),
@@ -201,6 +212,12 @@ class DecisionMakerAdapter : TaskAdapter {
                 ),
         )
     }
+
+    private fun modelOptionFor(modelId: String): DecisionModelOption =
+        when (modelId) {
+            "embeddinggemma2_text_270m" -> DecisionModelOption.EMBEDDING_GEMMA
+            else -> throw RunnerError("The sample has no model $modelId.")
+        }
 
     private companion object {
         const val LOAD_TIMEOUT_MS = 240_000L

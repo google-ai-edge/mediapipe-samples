@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.validation.runner.Run
 import com.google.mediapipe.examples.validation.runner.RunnerError
 import com.google.mediapipe.examples.validation.runner.SampleError
@@ -23,6 +24,7 @@ import com.google.mediapipe.examples.validation.runner.SampleSession
 import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 import com.google.mediapipe.tasks.audio.audiotranscriber.AudioTranscriber
 import com.google.mediapipe.tasks.audio.texttospeech.examples.TextToSpeechHelper
@@ -35,15 +37,20 @@ import java.io.File
 
 /** Drives the text-to-speech sample across its four bundled models in unary and streaming modes. */
 class TextToSpeechAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val modelOption = modelOptionFor(case.modelId)
+        val delegateMode = delegateModeFor(case.delegate)
+        precreateViewModel(activity) {
+            TextToSpeechViewModel(
+                application = activity.application,
+                initialModel = modelOption,
+                initialDelegateMode = delegateMode,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
-        val modelOption =
-            when (case.modelId) {
-                "kokoro_82m_cpu" -> TtsModelOption.KOKORO_CPU
-                "kokoro_82m_gpu" -> TtsModelOption.KOKORO_GPU
-                "pocket_tts_en" -> TtsModelOption.POCKET_TTS
-                "phonon_31m_en" -> TtsModelOption.PHONON
-                else -> throw RunnerError("The sample has no model ${case.modelId}.")
-            }
+        val modelOption = modelOptionFor(case.modelId)
         if (modelOption == TtsModelOption.KOKORO_CPU) {
             listOfNotNull(sample.activity.getExternalFilesDir(null), File("/data/local/tmp"))
                 .flatMap { dir -> TextToSpeechHelper.CANDIDATE_MODEL_NAMES.map { File(dir, it) } }
@@ -56,12 +63,7 @@ class TextToSpeechAdapter : TaskAdapter {
         }
         sample.usesModelAsset(modelOption.assetName)
         val stream = case.options.boolean("stream")
-        val delegateMode =
-            when (case.delegate) {
-                "CPU" -> TtsDelegateMode.CPU
-                "GPU" -> TtsDelegateMode.GPU
-                else -> throw RunnerError("The sample has no delegate ${case.delegate}.")
-            }
+        val delegateMode = delegateModeFor(case.delegate)
 
         val viewModel = sample.viewModel(TextToSpeechViewModel::class.java)
         var loaded =
@@ -188,6 +190,22 @@ class TextToSpeechAdapter : TaskAdapter {
             )
         }
     }
+
+    private fun modelOptionFor(modelId: String): TtsModelOption =
+        when (modelId) {
+            "kokoro_82m_cpu" -> TtsModelOption.KOKORO_CPU
+            "kokoro_82m_gpu" -> TtsModelOption.KOKORO_GPU
+            "pocket_tts_en" -> TtsModelOption.POCKET_TTS
+            "phonon_31m_en" -> TtsModelOption.PHONON
+            else -> throw RunnerError("The sample has no model $modelId.")
+        }
+
+    private fun delegateModeFor(delegate: String): TtsDelegateMode =
+        when (delegate) {
+            "CPU" -> TtsDelegateMode.CPU
+            "GPU" -> TtsDelegateMode.GPU
+            else -> throw RunnerError("The sample has no delegate $delegate.")
+        }
 
     private companion object {
         const val LOAD_TIMEOUT_MS = 300_000L

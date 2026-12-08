@@ -16,6 +16,7 @@
 
 package com.google.mediapipe.examples.validation.adapters
 
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.languagedetector.DetectorDelegate
 import com.google.mediapipe.examples.languagedetector.LanguageDetectorHelper
 import com.google.mediapipe.examples.languagedetector.LanguageDetectorViewModel
@@ -26,10 +27,21 @@ import com.google.mediapipe.examples.validation.runner.SampleSession
 import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 
 /** Drives the language detection sample: selects the delegate, types each sentence, and taps Detect. */
 class LanguageDetectorAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val delegate = DetectorDelegate.valueOf(case.delegate)
+        precreateViewModel(activity) {
+            LanguageDetectorViewModel(
+                appContext = activity.applicationContext,
+                initialDelegate = delegate,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
         if (case.modelId != "language_detector") throw RunnerError("The sample has no model ${case.modelId}.")
         sample.usesModelAsset(LanguageDetectorHelper.MODEL_DETECTOR)

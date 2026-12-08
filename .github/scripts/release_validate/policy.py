@@ -49,7 +49,8 @@ GPU_EVIDENCE = {
     # Stderr of the iOS validation app (Metal GPU delegate / LiteRT Metal).
     'ios': [
         r'Created TensorFlow Lite delegate for Metal',
-        r'Initializing Metal-based API from graph',
+        r'Initializ(?:ed|ing) Metal-based API',
+        r'Metal Residency Set successfully initialized',
         r'Created a Metal device',
         r'Created LiteRT GpuEnvironment',
         r'Replacing \d+ out of \d+ node\(s\) with delegate \((unknown|TfLiteMetalDelegate\w*|LITERT_METAL\w*)\) node',

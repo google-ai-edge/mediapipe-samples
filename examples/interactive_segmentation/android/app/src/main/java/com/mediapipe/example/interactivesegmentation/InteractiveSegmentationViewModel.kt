@@ -84,14 +84,17 @@ data class InteractiveSegmentationUiState(
 )
 
 /** ViewModel managing interactive segmentation state and serialized native inference calls. */
-class InteractiveSegmentationViewModel(appContext: Context) : ViewModel() {
+class InteractiveSegmentationViewModel(
+    appContext: Context,
+    initialDelegate: SegmenterDelegate = SegmenterDelegate.CPU,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
 
     private val engineExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(InteractiveSegmentationUiState())
+    private val _uiState = MutableStateFlow(InteractiveSegmentationUiState(delegate = initialDelegate))
     val uiState: StateFlow<InteractiveSegmentationUiState> = _uiState.asStateFlow()
 
     private var helper: InteractiveSegmentationHelper? = null

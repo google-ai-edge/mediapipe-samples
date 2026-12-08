@@ -236,7 +236,13 @@ val DefaultPresets: List<TextPairPreset> =
     )
 
 /** ViewModel that owns the [TextEmbedderHelper] off the main thread and manages UI state. */
-class TextEmbedderViewModel(appContext: Context) : ViewModel() {
+class TextEmbedderViewModel(
+    appContext: Context,
+    initialModel: EmbedderModel = EmbedderModel.EMBEDDING_GEMMA,
+    initialDelegate: EmbedderDelegate = EmbedderDelegate.CPU,
+    initialL2Normalize: Boolean = false,
+    initialQuantize: Boolean = false,
+) : ViewModel() {
 
     private val context = appContext.applicationContext
 
@@ -244,7 +250,15 @@ class TextEmbedderViewModel(appContext: Context) : ViewModel() {
     private val engineExecutor = Executors.newSingleThreadExecutor()
     private val engineDispatcher = engineExecutor.asCoroutineDispatcher()
 
-    private val _uiState = MutableStateFlow(TextEmbedderUiState())
+    private val _uiState =
+        MutableStateFlow(
+            TextEmbedderUiState(
+                model = initialModel,
+                delegate = initialDelegate,
+                l2Normalize = initialL2Normalize,
+                quantize = initialQuantize,
+            )
+        )
     val uiState: StateFlow<TextEmbedderUiState> = _uiState.asStateFlow()
 
     private var helper: TextEmbedderHelper? = null

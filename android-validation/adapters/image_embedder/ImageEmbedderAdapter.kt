@@ -17,6 +17,7 @@
 package com.google.mediapipe.examples.validation.adapters
 
 import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
 import com.google.mediapipe.examples.imageembedder.EmbedderDelegate
 import com.google.mediapipe.examples.imageembedder.ImageEmbedderHelper
 import com.google.mediapipe.examples.imageembedder.ImageEmbedderModel
@@ -30,17 +31,29 @@ import com.google.mediapipe.examples.validation.runner.TaskAdapter
 import com.google.mediapipe.examples.validation.runner.ValidationCase
 import com.google.mediapipe.examples.validation.runner.json
 import com.google.mediapipe.examples.validation.runner.objects
+import com.google.mediapipe.examples.validation.runner.precreateViewModel
 import com.google.mediapipe.examples.validation.runner.requireApplied
 
 /** Drives the image embedding sample: picks a photo or video for each of its two slots and taps Compare. */
 class ImageEmbedderAdapter : TaskAdapter {
+    override fun prepareActivity(case: ValidationCase, activity: ComponentActivity) {
+        val (model, _) = modelAndAssetFor(case.modelId)
+        val delegate = EmbedderDelegate.valueOf(case.delegate)
+        val l2Normalize = case.options.boolean("l2Normalize")
+        val quantize = case.options.boolean("quantize")
+        precreateViewModel(activity) {
+            ImageEmbedderViewModel(
+                appContext = activity.applicationContext,
+                initialModel = model,
+                initialDelegate = delegate,
+                initialL2Normalize = l2Normalize,
+                initialQuantize = quantize,
+            )
+        }
+    }
+
     override fun run(case: ValidationCase, sample: SampleSession): List<Run> {
-        val (model, asset) =
-            when (case.modelId) {
-                "mobilenet_v3_small" -> ImageEmbedderModel.SMALL to ImageEmbedderHelper.MODEL_SMALL_PATH
-                "mobilenet_v3_large" -> ImageEmbedderModel.LARGE to ImageEmbedderHelper.MODEL_LARGE_PATH
-                else -> throw RunnerError("The sample has no model ${case.modelId}.")
-            }
+        val (model, asset) = modelAndAssetFor(case.modelId)
         sample.usesModelAsset(asset)
         val runningMode = case.options.string("runningMode")
         val l2Normalize = case.options.boolean("l2Normalize")
@@ -98,6 +111,13 @@ class ImageEmbedderAdapter : TaskAdapter {
             Run(step.key, json("similarity" to state.result!!.similarity))
         }
     }
+
+    private fun modelAndAssetFor(modelId: String): Pair<ImageEmbedderModel, String> =
+        when (modelId) {
+            "mobilenet_v3_small" -> ImageEmbedderModel.SMALL to ImageEmbedderHelper.MODEL_SMALL_PATH
+            "mobilenet_v3_large" -> ImageEmbedderModel.LARGE to ImageEmbedderHelper.MODEL_LARGE_PATH
+            else -> throw RunnerError("The sample has no model $modelId.")
+        }
 
     private fun awaitModel(sample: SampleSession, viewModel: ImageEmbedderViewModel): ImageEmbedderUiState {
         val state =

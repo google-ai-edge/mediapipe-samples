@@ -100,7 +100,13 @@ data class TtsUiState(
  * ViewModel managing Kokoro-82M [TextToSpeech] initialization, unary & streaming synthesis,
  * speaker playback, WAV file export, and scripted automation intents.
  */
-class TextToSpeechViewModel(application: Application) : AndroidViewModel(application) {
+class TextToSpeechViewModel
+@JvmOverloads
+constructor(
+  application: Application,
+  initialModel: TtsModelOption = TtsModelOption.KOKORO_CPU,
+  initialDelegateMode: TtsDelegateMode = TtsDelegateMode.AUTO,
+) : AndroidViewModel(application) {
   private val app = application
   private val worker: ExecutorService = Executors.newSingleThreadExecutor { r ->
     Thread(r, "mediapipe-tts-demo")
@@ -125,7 +131,10 @@ class TextToSpeechViewModel(application: Application) : AndroidViewModel(applica
   private var streamMode = false
   private var pendingAutorun = false
 
-  private val _uiState = MutableStateFlow(TtsUiState())
+  private val _uiState =
+    MutableStateFlow(
+      TtsUiState(selectedModel = initialModel, delegateMode = initialDelegateMode)
+    )
   val uiState: StateFlow<TtsUiState> = _uiState.asStateFlow()
 
   init {
