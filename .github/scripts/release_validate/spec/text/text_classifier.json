@@ -39,6 +39,16 @@
       "reason": "The macOS GPU delegate rejects integer token input tensors and unsupported text classifier operations."
     },
     {
+      "platform": "python",
+      "system": "Windows",
+      "delegate": "GPU",
+      "error": [
+        "Model contains operations or configurations not supported by the GPU delegate",
+        "Failed to modify graph with delegate"
+      ],
+      "reason": "The Windows GPU delegate rejects integer token input tensors and unsupported text classifier operations."
+    },
+    {
       "platform": "android",
       "delegate": "GPU",
       "error": [
