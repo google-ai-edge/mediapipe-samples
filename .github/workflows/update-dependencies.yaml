@@ -1,0 +1,220 @@
+name: Update MediaPipe Dependencies
+
+on:
+  schedule:
+    # Run at 00:00 UTC every day
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      mediapipe_version:
+        description: 'Explicit MediaPipe Tasks version (e.g. 1.3.1). Leave empty to auto-detect latest stable from Google Maven.'
+        required: false
+        default: ''
+        type: string
+      merge_release_branch:
+        description: 'If true and origin/release exists, merge origin/release into the PR branch before bumping versions.'
+        required: false
+        default: false
+        type: boolean
+  workflow_call:
+    inputs:
+      mediapipe_version:
+        description: 'Explicit MediaPipe Tasks version (e.g. 1.3.1). Leave empty to auto-detect latest stable from Google Maven.'
+        required: false
+        default: ''
+        type: string
+      merge_release_branch:
+        description: 'If true and origin/release exists, merge origin/release into the PR branch before bumping versions.'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.mediapipe_version || 'auto' }}
+  cancel-in-progress: false
+
+jobs:
+  update-dependencies:
+    name: Update MediaPipe Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          token: ${{ secrets.MEDIAPIPEBOT }}
+          fetch-depth: ${{ inputs.merge_release_branch && '0' || '1' }}
+
+      - name: Resolve target MediaPipe version
+        id: target
+        env:
+          INPUT_VERSION: ${{ inputs.mediapipe_version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            [[ "$INPUT_VERSION" =~ ^[0-9][0-9A-Za-z._+-]*$ ]] || {
+              echo "::error::Invalid mediapipe_version: ${INPUT_VERSION}"
+              exit 1
+            }
+            MP_VERSION="$INPUT_VERSION"
+            BRANCH_NAME="chore/update-mediapipe-${MP_VERSION}"
+            EXPLICIT="true"
+          else
+            MP_VERSION=$(python3 .github/scripts/bump_mediapipe_version.py --resolve-latest)
+            BRANCH_NAME="chore/auto-update-dependencies"
+            EXPLICIT="false"
+          fi
+          echo "Target MediaPipe version: ${MP_VERSION} (branch: ${BRANCH_NAME})"
+          {
+            echo "version=${MP_VERSION}"
+            echo "branch=${BRANCH_NAME}"
+            echo "explicit=${EXPLICIT}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Prepare PR branch and optionally merge release branch
+        id: prepare
+        env:
+          BRANCH_NAME: ${{ steps.target.outputs.branch }}
+          MERGE_RELEASE_BRANCH: ${{ inputs.merge_release_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "mediapipe-bot"
+          git config user.email "mediapipe-bot@google.com"
+          git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch origin main
+          git checkout -B "$BRANCH_NAME"
+
+          MERGED_RELEASE="false"
+          if [ "$MERGE_RELEASE_BRANCH" = "true" ]; then
+            if git ls-remote --exit-code --heads origin release >/dev/null 2>&1; then
+              if [ -f .git/shallow ]; then
+                git fetch --unshallow origin
+              fi
+              git fetch origin release
+              if ! git merge --no-edit origin/release; then
+                CONFLICTS=$(git diff --name-only --diff-filter=U | paste -sd ', ' -)
+                echo "::error::Merge conflict while merging origin/release into main (conflicting files: ${CONFLICTS:-unknown}). Resolve conflicts manually and re-run."
+                git merge --abort || true
+                exit 1
+              fi
+              if ! git diff --quiet origin/main..HEAD; then
+                MERGED_RELEASE="true"
+                echo "Merged origin/release into ${BRANCH_NAME}."
+              else
+                echo "origin/release has no content differences relative to origin/main."
+              fi
+            else
+              echo "origin/release does not exist; skipping release branch merge."
+            fi
+          fi
+          echo "merged_release=${MERGED_RELEASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Google Maven artifacts and bump versions
+        id: bump
+        env:
+          MP_VERSION: ${{ steps.target.outputs.version }}
+          MERGED_RELEASE: ${{ steps.prepare.outputs.merged_release }}
+        run: |
+          set -euo pipefail
+          ARTIFACTS=$(python3 .github/scripts/bump_mediapipe_version.py --all --list-artifacts | paste -sd ',' -)
+          python3 .github/scripts/bump_mediapipe_version.py "$MP_VERSION" --all --verify-gmaven
+
+          BUMPED="false"
+          if ! git diff --quiet; then
+            BUMPED="true"
+            git status --short
+          fi
+
+          HAS_CHANGES="false"
+          if [ "$BUMPED" = "true" ] || [ "$MERGED_RELEASE" = "true" ]; then
+            HAS_CHANGES="true"
+          fi
+
+          {
+            echo "artifacts=${ARTIFACTS}"
+            echo "bumped=${BUMPED}"
+            echo "has_changes=${HAS_CHANGES}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run script and validation-spec unit tests
+        if: steps.bump.outputs.has_changes == 'true'
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/test_bump_mediapipe_version.py
+          python3 .github/scripts/release_validate/self_test.py
+
+      - name: Set up JDK 17
+        if: steps.bump.outputs.has_changes == 'true'
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Verify Android samples resolve and compile against Google Maven
+        if: steps.bump.outputs.has_changes == 'true'
+        run: |
+          set -euo pipefail
+          chmod +x android-validation/gradlew
+          ./android-validation/gradlew -p android-validation :app:compileDebugKotlin -x preBuild --no-daemon --stacktrace
+
+      - name: Create or update Pull Request
+        if: steps.bump.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.MEDIAPIPEBOT }}
+          MP_VERSION: ${{ steps.target.outputs.version }}
+          BRANCH_NAME: ${{ steps.target.outputs.branch }}
+          EXPLICIT_VERSION: ${{ steps.target.outputs.explicit }}
+          MERGED_RELEASE: ${{ steps.prepare.outputs.merged_release }}
+          BUMPED: ${{ steps.bump.outputs.bumped }}
+          ARTIFACTS: ${{ steps.bump.outputs.artifacts }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet; then
+            git add -u
+            git commit -m "chore(deps): update MediaPipe Tasks to ${MP_VERSION}"
+          fi
+
+          if git diff --quiet origin/main..HEAD; then
+            echo "No changes relative to origin/main; skipping push and PR creation."
+            exit 0
+          fi
+
+          git push origin "$BRANCH_NAME" --force
+
+          if [ "$MERGED_RELEASE" = "true" ] && [ "$BUMPED" = "true" ]; then
+            PR_TITLE="chore(deps): promote release branch and update MediaPipe Tasks to ${MP_VERSION}"
+          elif [ "$MERGED_RELEASE" = "true" ]; then
+            PR_TITLE="chore: promote release branch for MediaPipe ${MP_VERSION}"
+          else
+            PR_TITLE="chore(deps): update MediaPipe Tasks to ${MP_VERSION}"
+          fi
+
+          PR_BODY=$(cat <<EOF
+          Automated MediaPipe dependency update triggered via \`${EVENT_NAME}\`.
+
+          - **Target MediaPipe Tasks version:** \`${MP_VERSION}\`
+          - **Verified Google Maven artifacts:** \`${ARTIFACTS}\`
+          - **Verification:** \`test_bump_mediapipe_version.py\`, \`release_validate/self_test.py\`, and \`android-validation\` Gradle compile check (\`:app:compileDebugKotlin -x preBuild\`) passed against Google Maven.
+          EOF
+          )
+
+          if [ "$MERGED_RELEASE" = "true" ]; then
+            PR_BODY="${PR_BODY}"$'\n\n'"### Release Branch Promotion"$'\n'"Merged \`origin/release\` into \`${BRANCH_NAME}\` before bumping versions. After merging this PR into \`main\`, remember to delete the \`release\` branch if it is no longer needed."
+          fi
+
+          EXISTING_PR=$(gh pr list --base main --head "$BRANCH_NAME" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            echo "Updating existing PR #${EXISTING_PR} for branch ${BRANCH_NAME}."
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body "$PR_BODY"
+          else
+            echo "Creating new PR for branch ${BRANCH_NAME}."
+            gh pr create --base main --head "$BRANCH_NAME" --title "$PR_TITLE" --body "$PR_BODY"
+          fi
