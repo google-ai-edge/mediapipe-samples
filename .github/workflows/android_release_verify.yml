@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       mode:
-        description: 'Action to run'
+        description: 'Action to run (open-update-pr delegates to update-dependencies.yaml)'
         required: true
         default: 'verify-published'
         type: choice
@@ -221,51 +221,15 @@ jobs:
           working-directory: ${{ matrix.path }}
           script: ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace
 
+  # Deprecated in favor of dispatching update-dependencies.yaml directly; delegates here
+  # so existing callers of mode=open-update-pr keep working without duplicating PR logic.
   open-update-pr:
     name: Open Version Bump PR (${{ inputs.mediapipe_version }})
     if: inputs.mode == 'open-update-pr'
-    runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-    steps:
-      - name: Validate version input
-        env:
-          MP_VERSION: ${{ inputs.mediapipe_version }}
-        run: |
-          [[ "$MP_VERSION" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "Invalid mediapipe_version"; exit 1; }
-
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-
-      - name: Update MediaPipe versions in self-contained catalogs
-        env:
-          MP_VERSION: ${{ inputs.mediapipe_version }}
-        run: |
-          python3 .github/scripts/bump_mediapipe_version.py "$MP_VERSION" --all
-          git diff -- '**/libs.versions.toml' 'android-common/gradle/libs.versions.toml'
-
-      - name: Create Pull Request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MP_VERSION: ${{ inputs.mediapipe_version }}
-        run: |
-          if git diff --quiet -- '**/libs.versions.toml' 'android-common/gradle/libs.versions.toml'; then
-            echo "All version catalogs are already at $MP_VERSION."
-            exit 0
-          fi
-          BRANCH="chore/android-mediapipe-${MP_VERSION}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BRANCH"
-          git add '**/libs.versions.toml' 'android-common/gradle/libs.versions.toml'
-          git commit -m "Update MediaPipe Android tasks to ${MP_VERSION}"
-          AUTH_HEADER=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" push --force-with-lease origin "$BRANCH"
-          gh pr create \
-            --title "Update MediaPipe Android tasks to ${MP_VERSION}" \
-            --body "Automated version bump of Android \`gradle/libs.versions.toml\` catalogs to MediaPipe \`${MP_VERSION}\`." \
-            --head "$BRANCH" \
-            --base main || gh pr edit "$BRANCH" --title "Update MediaPipe Android tasks to ${MP_VERSION}"
+    uses: ./.github/workflows/update-dependencies.yaml
+    with:
+      mediapipe_version: ${{ inputs.mediapipe_version }}
+    secrets: inherit
