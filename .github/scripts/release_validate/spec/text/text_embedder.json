@@ -59,6 +59,16 @@
       "reason": "On macOS, MediaPipe 1.3.0+ explicitly rejects the GPU delegate for TextEmbedder (earlier wheels rejected string and integer token input tensors)."
     },
     {
+      "platform": "python",
+      "system": "Windows",
+      "delegate": "GPU",
+      "error": [
+        "Only CPU delegate is supported.",
+        "Failed to modify graph with delegate"
+      ],
+      "reason": "On Windows, MediaPipe 1.3.0+ explicitly rejects the GPU delegate for TextEmbedder."
+    },
+    {
       "platform": "android",
       "model": "universal_sentence_encoder",
       "delegate": "GPU",

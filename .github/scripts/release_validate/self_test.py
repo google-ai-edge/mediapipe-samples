@@ -1089,10 +1089,24 @@ class PolicyTest(unittest.TestCase):
         'I0000 00:00:1795104000.323456  259 delegate_kernel.cc:1022] Initializing Metal-based API from graph.',
     ])
     self.assertEqual(len(policy.find_gpu_evidence(litert_log)), 2)
+    win_webgpu_log = '\n'.join([
+        'INFO: Created LiteRT GpuEnvironment',
+        'I0000 00:00:1795104000.123456  259 delegate_kernel.cc:1078] Initializing WebGPU-based API from graph.',
+        'INFO: Replacing 246 out of 246 node(s) with delegate (LITERT_WEBGPU) node, yielding 1 partitions.',
+    ])
+    self.assertEqual(len(policy.find_gpu_evidence(win_webgpu_log)), 3)
+    win_opencl_log = '\n'.join([
+        'I0000 00:00:1795104000.123456  259 opencl_device.cc:88] Created OpenCL device from provided device id.',
+        'I0000 00:00:1795104000.223456  259 delegate_kernel.cc:1022] Initializing OpenCL-based API from graph.',
+        'INFO: Replacing 246 out of 246 node(s) with delegate (LITERT_CL) node, yielding 1 partitions.',
+    ])
+    self.assertEqual(len(policy.find_gpu_evidence(win_opencl_log)), 3)
     cpu_log = '\n'.join([
         'I0000 00:00:1795104000.123456  259 gl_context.cc:408] GL version: 2.1 (2.1 Metal - 91.7), renderer: Apple M4 Pro',
         'INFO: [gpu_environment.cc:516] Failed to create OpenCL context.',
+        'INFO: [gpu_environment.cc:520] Failed to create WebGPU device.',
         'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.',
+        'INFO: Replacing 251 out of 263 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 25 partitions.',
         'INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.',
         'INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.',
     ])
@@ -1457,8 +1471,13 @@ class MatrixTest(unittest.TestCase):
     for task_name, model_name in [('object_detector', 'efficientdet_lite0_int8'), ('audio_classifier', 'yamnet')]:
       self.assertIsNone(spec.known_unsupported(case(task_name, model_name, 'GPU'), platform='ios'),
                         f'ios {task_name}/{model_name}')
+    # Windows GPU unsupported entries cover text_embedder, text_classifier, and language_detector.
+    self.assertIsNotNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Windows'))
+    self.assertIsNotNone(spec.known_unsupported(case('text_classifier', 'bert_classifier', 'GPU'), system='Windows'))
+    self.assertIsNotNone(spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Windows'))
+    self.assertIsNone(spec.known_unsupported(case('face_detector', 'blaze_face_short_range', 'GPU'), system='Windows'))
     entries = [entry for task in spec.tasks() for entry in task.get('unsupported', [])]
-    self.assertEqual(len(entries), 29)
+    self.assertEqual(len(entries), 32)
     for entry in entries:
       err = entry['error']
       self.assertTrue((isinstance(err, str) and err) or (isinstance(err, list) and err and all(isinstance(s, str) and s for s in err)))
@@ -1481,6 +1500,19 @@ class MatrixTest(unittest.TestCase):
         run_local.parse_options(['--cpu-only', '--delegates', 'cpu,gpu'])
     with mock.patch.object(run_local.os, 'name', 'nt'):
       self.assertTrue(run_local.venv_python('C:\\work').endswith(os.path.join('venv', 'Scripts', 'python.exe')))
+    # Windows GPU detection: PowerShell primary, wmic fallback, graceful fallback to 'unknown'.
+    with mock.patch.object(run_local.platform, 'system', return_value='Windows'), \
+         mock.patch.object(run_local, 'run', return_value=mock.Mock(returncode=0, stdout='NVIDIA GeForce RTX 4090\r\n')):
+      self.assertEqual(run_local.describe_machine()['gpu'], 'NVIDIA GeForce RTX 4090')
+    with mock.patch.object(run_local.platform, 'system', return_value='Windows'), \
+         mock.patch.object(run_local, 'run', side_effect=[
+             mock.Mock(returncode=1, stdout=''),
+             mock.Mock(returncode=0, stdout='Name\r\nAMD Radeon RX 7900 XTX\r\n\r\n'),
+         ]):
+      self.assertEqual(run_local.describe_machine()['gpu'], 'AMD Radeon RX 7900 XTX')
+    with mock.patch.object(run_local.platform, 'system', return_value='Windows'), \
+         mock.patch.object(run_local, 'run', side_effect=FileNotFoundError):
+      self.assertEqual(run_local.describe_machine()['gpu'], 'unknown')
 
   def test_run_ios_cli_options(self):
     import contextlib  # pylint: disable=g-import-not-at-top
