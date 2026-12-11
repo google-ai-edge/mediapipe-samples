@@ -1394,15 +1394,17 @@ class MatrixTest(unittest.TestCase):
       self.assertIsNotNone(entry, f'{task_name}/{model_name}')
       status, _, _ = policy.decide(c, {'error': err_1_3_0}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'{task_name}/{model_name}')
-    # The errors MediaPipe 1.3.0 reports on Android (as observed on a Pixel 7, node names elided) classify as
+    # The errors MediaPipe 1.3.0+ reports on Android (as observed on a Pixel 7, node names elided) classify as
     # UNSUPPORTED. These 9 model/delegate combinations cover 12 cases: YAMNet and the two CPU-only TTS models
     # each run in two modes.
-    for task_name, model_name, err_android_1_3_0 in [
+    for task_name, model_name, err_android in [
         ('audio_classifier', 'yamnet',
          'Audio Classifier failed to initialize: invalid argument: CalculatorGraph::Run() failed: '
          'Calculator::Open() for node "...InferenceCalculator" failed: '
          'Model contains operations or configurations not supported by the GPU delegate: '
          'Failed to compile model └ Some ops are not accelerated. Add kLiteRtHwAcceleratorCpu to the compilation accelerator...'),
+        ('audio_classifier', 'yamnet',
+         'Audio Classifier failed to initialize: invalid argument: Only CPU delegate is supported.'),
         ('text_classifier', 'bert_classifier',
          'Text classifier failed to initialize: invalid argument: CalculatorGraph::Run() failed: '
          'Calculator::Open() for node "...InferenceCalculator" failed: '
@@ -1432,7 +1434,7 @@ class MatrixTest(unittest.TestCase):
       c = case(task_name, model_name, 'GPU')
       entry = spec.known_unsupported(c, platform='android')
       self.assertIsNotNone(entry, f'android {task_name}/{model_name}')
-      status, _, _ = policy.decide(c, {'error': err_android_1_3_0}, verified, [], entry)
+      status, _, _ = policy.decide(c, {'error': err_android}, verified, [], entry)
       self.assertEqual(status, 'UNSUPPORTED', f'android {task_name}/{model_name}')
     for task_name, model_name, err_ios in [
         ('text_classifier', 'bert_classifier',
