@@ -13,7 +13,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ios_nightly.yml'
-      - '.github/scripts/**'
+      - '.github/scripts/detect_ios_examples.py'
+      - '.github/scripts/stub_ios_models.py'
 
 permissions:
   contents: read

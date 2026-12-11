@@ -145,24 +145,30 @@ class ImageEmbedderViewModel(
     }
 
     fun selectPreset(preset: ImageSamplePreset) {
+        val labels =
+            when (preset) {
+                ImageSamplePreset.SIMILAR -> "American pizza" to "Italian pizza"
+                ImageSamplePreset.UNRELATED -> "American pizza" to "Coffee mug"
+            }
+        _uiState.update {
+            it.copy(
+                firstVideoUri = null,
+                secondVideoUri = null,
+                firstLabel = labels.first,
+                secondLabel = labels.second,
+                result = null,
+                errorMessage = null,
+            )
+        }
         viewModelScope.launch {
             val pair =
                 withContext(engineDispatcher) {
                     loadAssetBitmap(preset.firstAsset) to loadAssetBitmap(preset.secondAsset)
                 }
-            val labels =
-                when (preset) {
-                    ImageSamplePreset.SIMILAR -> "American pizza" to "Italian pizza"
-                    ImageSamplePreset.UNRELATED -> "American pizza" to "Coffee mug"
-                }
             _uiState.update {
                 it.copy(
                     firstBitmap = pair.first,
                     secondBitmap = pair.second,
-                    firstVideoUri = null,
-                    secondVideoUri = null,
-                    firstLabel = labels.first,
-                    secondLabel = labels.second,
                     result = null,
                     errorMessage = null,
                 )

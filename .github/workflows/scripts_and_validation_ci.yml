@@ -1,0 +1,39 @@
+name: Scripts & Release Validation Self-Test
+
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/**'
+      - '.github/workflows/scripts_and_validation_ci.yml'
+      - '.github/workflows/update-dependencies.yaml'
+      - 'android-validation/adapters/**'
+      - 'ios-validation/adapters/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python Scripts & Spec Self-Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Run GitHub scripts and release_validate unit tests
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/test_bump_mediapipe_version.py
+          python3 .github/scripts/test_detect_android_examples.py
+          python3 .github/scripts/release_validate/self_test.py
+          python3 .github/scripts/release_validate/spec.py check
