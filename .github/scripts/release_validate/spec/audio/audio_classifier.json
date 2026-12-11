@@ -47,9 +47,10 @@
       "delegate": "GPU",
       "error": [
         "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
-        "Model contains operations or configurations not supported by the GPU delegate"
+        "Model contains operations or configurations not supported by the GPU delegate",
+        "Only CPU delegate is supported."
       ],
-      "reason": "The Android GPU delegate rejects YAMNet's STFT/mel-spectrogram ops (COMPLEX_ABS, GATHER, PAD), failing compilation in LiteRT 1.3.0+ and GL/CL interop in earlier releases."
+      "reason": "The Android GPU delegate rejects YAMNet (MediaPipe 1.4.0+ explicitly rejects non-CPU delegates up front; 1.3.x failed LiteRT compilation on its STFT/mel-spectrogram ops, and earlier releases failed GL/CL interop)."
     }
   ],
   "tests": [
