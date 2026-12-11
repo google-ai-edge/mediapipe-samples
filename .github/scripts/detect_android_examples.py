@@ -15,9 +15,18 @@
 
 """Auto-detects Android examples in the repository for GitHub Actions dynamic matrix."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
+
+_GLOBAL_ANDROID_TRIGGERS = (
+    "android-common/",
+    ".github/workflows/android_pr.yml",
+    ".github/scripts/detect_android_examples.py",
+    ".github/scripts/stub_android_models.py",
+)
 
 
 def _is_gradle_root(directory: str) -> bool:
@@ -104,7 +113,29 @@ def detect_android_examples(
     return examples
 
 
-def main() -> None:
+def filter_examples_by_changed_files(
+    examples: list[dict[str, str]],
+    changed_files: list[str],
+) -> list[dict[str, str]]:
+    """Filters detected Android examples to those affected by `changed_files`."""
+    normalized = [p.strip().replace("\\", "/") for p in changed_files if p.strip()]
+    if not normalized:
+        return []
+    for path in normalized:
+        if any(
+            path == trigger or (trigger.endswith("/") and path.startswith(trigger))
+            for trigger in _GLOBAL_ANDROID_TRIGGERS
+        ):
+            return list(examples)
+    matched: list[dict[str, str]] = []
+    for example in examples:
+        prefix = example["path"].replace("\\", "/").rstrip("/") + "/"
+        if any(path.startswith(prefix) for path in normalized):
+            matched.append(example)
+    return matched
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Auto-detect Android examples for GitHub Actions matrix."
     )
@@ -123,13 +154,22 @@ def main() -> None:
         action="store_true",
         help="Only include examples migrated to :android-common:testing with androidTest sources.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--changed-files-file",
+        default=None,
+        help="Optional newline-delimited list of changed repo-relative file paths to filter the matrix.",
+    )
+    args = parser.parse_args(argv)
 
     examples = detect_android_examples(
         args.repo_root,
         target_name=args.example,
         require_common_testing=args.require_common_testing,
     )
+    if args.changed_files_file is not None:
+        with open(args.changed_files_file, encoding="utf-8") as f:
+            changed_files = f.read().splitlines()
+        examples = filter_examples_by_changed_files(examples, changed_files)
     matrix = {"include": examples}
     print(json.dumps(matrix))
 

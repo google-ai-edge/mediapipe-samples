@@ -1,0 +1,206 @@
+name: Android Samples PR CI
+
+on:
+  pull_request:
+    paths:
+      - 'examples/*/android/**'
+      - 'android-common/**'
+      - 'android-validation/**'
+      - '.github/workflows/android_pr.yml'
+      - '.github/scripts/detect_android_examples.py'
+      - '.github/scripts/stub_android_models.py'
+  workflow_dispatch:
+    inputs:
+      example:
+        description: 'Specific Android example to test (or "all")'
+        required: false
+        default: 'all'
+        type: string
+      run_emulator_tests:
+        description: 'Also run slow macos-15-intel emulator UI tests (connectedDebugAndroidTest)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.example || 'pr' }}
+  cancel-in-progress: true
+
+jobs:
+  detect-targets:
+    name: Detect Affected Android Targets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+      has_examples: ${{ steps.detect.outputs.has_examples }}
+      check_validation_app: ${{ steps.detect.outputs.check_validation_app }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Determine affected Android samples
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_EXAMPLE: ${{ inputs.example || 'all' }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed_files.txt
+            echo "Changed files:"
+            cat changed_files.txt
+            MATRIX_JSON=$(python3 .github/scripts/detect_android_examples.py --changed-files-file changed_files.txt)
+            if grep -qE '^(android-validation/|android-common/|examples/[^/]+/android/|\.github/workflows/android_pr\.yml)' changed_files.txt; then
+              CHECK_VALIDATION_APP="true"
+            else
+              CHECK_VALIDATION_APP="false"
+            fi
+          else
+            MATRIX_JSON=$(python3 .github/scripts/detect_android_examples.py --example "$INPUT_EXAMPLE")
+            CHECK_VALIDATION_APP="true"
+          fi
+
+          HAS_EXAMPLES="false"
+          if [ "$MATRIX_JSON" != '{"include": []}' ] && [ "$MATRIX_JSON" != '{"include":[]}' ]; then
+            HAS_EXAMPLES="true"
+          fi
+          echo "Matrix: $MATRIX_JSON"
+          {
+            echo "matrix=$MATRIX_JSON"
+            echo "has_examples=$HAS_EXAMPLES"
+            echo "check_validation_app=$CHECK_VALIDATION_APP"
+          } >> "$GITHUB_OUTPUT"
+
+  build-and-unit-test:
+    name: Build & Unit Test (${{ matrix.name }})
+    needs: detect-targets
+    if: needs.detect-targets.outputs.has_examples == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.detect-targets.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Stub models and run unit tests + debug build
+        env:
+          EXAMPLE_PATH: ${{ matrix.path }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/stub_android_models.py "$EXAMPLE_PATH"
+          cd "$EXAMPLE_PATH"
+          chmod +x ./gradlew
+          ./gradlew :android-common:testing:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+
+  build-validation-app:
+    name: Compile Android Validation Mega-App
+    needs: detect-targets
+    if: needs.detect-targets.outputs.check_validation_app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Compile all validation modules without downloading models
+        run: |
+          set -euo pipefail
+          chmod +x android-validation/gradlew
+          ./android-validation/gradlew -p android-validation :app:compileDebugKotlin -x preBuild --no-daemon --stacktrace
+
+  emulator-tests:
+    name: Emulator UI Tests (${{ matrix.name }})
+    needs: detect-targets
+    if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests == true && needs.detect-targets.outputs.has_examples == 'true'
+    runs-on: macos-15-intel
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.detect-targets.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Cache verified model assets
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ matrix.path }}/app/src/main/assets
+          key: ${{ matrix.slug }}-models-${{ hashFiles(format('{0}/app/download*.gradle*', matrix.path)) }}
+
+      - name: Download and verify real models
+        working-directory: ${{ matrix.path }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:verifyModels --no-daemon --stacktrace
+
+      - name: Run instrumented quality & UI tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          WORKSPACE_ROOT: ${{ github.workspace }}
+        with:
+          api-level: 34
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 14G
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
+          disable-animations: true
+          disable-spellchecker: true
+          working-directory: ${{ matrix.path }}
+          script: |
+            adb logcat -c || true
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace
+            adb logcat -d -s LatencyRecorder | python3 "$WORKSPACE_ROOT/.github/scripts/extract_latency_reports.py" "$WORKSPACE_ROOT/build/latency_reports"
+
+      - name: Upload report-only latency JSON
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.slug }}-latency-reports
+          path: build/latency_reports/**
+          if-no-files-found: ignore
