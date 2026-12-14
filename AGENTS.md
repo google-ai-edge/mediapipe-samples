@@ -5,7 +5,7 @@ external new-sample PRs will likely be rejected). Maintainers adding samples fol
 
 ## 1. Repo Map & Naming
 
-- `examples/<example_dir>/`: `android/`, `ios/`, `python/`, `js/`, `raspberry_pi/`
+- `examples/<example_dir>/`: `android/`, `ios/`, `python/`, `js/`, `flutter/`, `raspberry_pi/`
 - `android-common/` (`:ui`, `:testing`) & `android-validation/` (22-of-23 Android mega-app)
 - `ios-common/` (`MediaPipeSampleCommon`) & `ios-validation/` (22-app iOS mega-app)
 - `.github/workflows/` (5), `.github/scripts/` (helpers, `release_validate/`, `spec/`), `tutorials/`
@@ -18,7 +18,8 @@ external new-sample PRs will likely be rejected). Maintainers adding samples fol
 - Audio (3): `audio_classifier`, `audio_transcriber`, `text_to_speech`
 - Text (5): `language_detector`, `text_classification`, `text_embedder`, `text_proofreader`, `text_summarizer`
 - Retrieval (2): `semantic_retriever`, `universal_embedder`; Decision (1): `decision_maker`
-- Totals: 23 Android, 22 iOS/Python, 18 `js/` (`mediapipe-samples-web`; all except
+- Totals: 23 Android, 22 iOS/Python, 22 `flutter/` (`google/flutter-mediapipe` pointers),
+  18 `js/` (`mediapipe-samples-web`; all except
   `audio_transcriber`, `text_to_speech`, `text_proofreader`, `text_summarizer`), 9 `raspberry_pi/`.
 
 **`<example_dir>` vs. `<spec_task>`** (source: `samples` in `spec/<domain>/<spec_task>.json`):
