@@ -20,7 +20,7 @@ minSdk = "28"
 
 # Build tooling
 agp = "8.13.2"
-kotlin = "2.2.20"
+kotlin = "2.5.0"
 
 # MediaPipe
 mediapipeTasksText = "1.3.0"
