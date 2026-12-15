@@ -34,7 +34,7 @@ STATUSES = {
 }
 ORDER = ['FAIL', 'GPU_UNCONFIRMED', 'UNVERIFIED', 'UNSUPPORTED', 'PASS']
 
-PLATFORM_NAMES = {'python': 'Python', 'android': 'Android', 'ios': 'iOS', 'web': 'Web'}
+PLATFORM_NAMES = {'python': 'Python', 'android': 'Android', 'ios': 'iOS', 'macos': 'macOS', 'web': 'Web'}
 
 
 def _platform(state):
@@ -47,7 +47,7 @@ def _platform_name(state):
 
 def _gpu_name(state):
   """What the GPU delegate is called where the evidence for it was found."""
-  return 'Metal' if _platform(state) in ('python', 'ios') else 'GPU'
+  return 'Metal' if _platform(state) in ('python', 'ios', 'macos') else 'GPU'
 
 
 def summarize_counts(results):

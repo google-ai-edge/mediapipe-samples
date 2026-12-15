@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Generates the single iOS validation Xcode project and stages its assets.
+"""Generates the single Apple validation Xcode project and stages its assets.
 
 Mirrors android-validation/settings.gradle.kts + build.gradle.kts using only
 the Python standard library and Xcode (no xcodegen, CocoaPods, or pip packages):
@@ -24,14 +24,15 @@ the Python standard library and Xcode (no xcodegen, CocoaPods, or pip packages):
 - Exports validation/cases.json via spec.py, stages SHA-256-verified inputs and
   sample models (hardlinked so shared files use no extra disk space and copy as
   real files into the .app bundle on physical iOS devices).
-- Generates MediaPipeValidation.xcodeproj with:
+- Generates MediaPipeValidation.xcodeproj for iOS (default) or macOS (`--platform macos`) with:
     * ValidationRunner (static library)
     * Sample<Task> (one static library per selected sample)
-    * MediaPipeValidation (iOS application)
+    * MediaPipeValidation (iOS or macOS application)
     * MediaPipeValidationTests (hosted XCTest bundle for OmniLab / xctestrun)
 
 Examples:
   python3 ios-validation/generate_project.py
+  python3 ios-validation/generate_project.py --platform macos --small-models-only
   python3 ios-validation/generate_project.py --tasks vision/object_detector,text
   python3 ios-validation/generate_project.py --small-models-only
   python3 ios-validation/generate_project.py --mediapipe-version 1.3.0
@@ -707,18 +708,36 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
         f'\t\t}};'
     )
 
-  common_proj_settings = {
-      'ALWAYS_SEARCH_USER_PATHS': 'NO',
-      'CLANG_ENABLE_MODULES': 'YES',
-      'CLANG_ENABLE_OBJC_ARC': 'YES',
-      'ENABLE_STRICT_OBJC_MSGSEND': 'YES',
-      '"EXCLUDED_ARCHS[sdk=iphonesimulator*]"': 'x86_64',
-      'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
-      'SDKROOT': 'iphoneos',
-      'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator',
-      'SWIFT_VERSION': '6.0',
-      'TARGETED_DEVICE_FAMILY': '1,2',
-  }
+  is_macos = getattr(options, 'platform', 'ios') == 'macos'
+  deployment_key = 'MACOSX_DEPLOYMENT_TARGET' if is_macos else 'IPHONEOS_DEPLOYMENT_TARGET'
+  deployment_version = '14.0' if is_macos else '18.0'
+
+  if is_macos:
+    common_proj_settings = {
+        'ALWAYS_SEARCH_USER_PATHS': 'NO',
+        'ARCHS': 'arm64',
+        'CLANG_ENABLE_MODULES': 'YES',
+        'CLANG_ENABLE_OBJC_ARC': 'YES',
+        'ENABLE_STRICT_OBJC_MSGSEND': 'YES',
+        'EXCLUDED_ARCHS': 'x86_64',
+        'MACOSX_DEPLOYMENT_TARGET': '14.0',
+        'SDKROOT': 'macosx',
+        'SUPPORTED_PLATFORMS': 'macosx',
+        'SWIFT_VERSION': '6.0',
+    }
+  else:
+    common_proj_settings = {
+        'ALWAYS_SEARCH_USER_PATHS': 'NO',
+        'CLANG_ENABLE_MODULES': 'YES',
+        'CLANG_ENABLE_OBJC_ARC': 'YES',
+        'ENABLE_STRICT_OBJC_MSGSEND': 'YES',
+        '"EXCLUDED_ARCHS[sdk=iphonesimulator*]"': 'x86_64',
+        'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
+        'SDKROOT': 'iphoneos',
+        'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator',
+        'SWIFT_VERSION': '6.0',
+        'TARGETED_DEVICE_FAMILY': '1,2',
+    }
   proj_cfg_list = add_configs(
       'project',
       'PBXProject "MediaPipeValidation"',
@@ -791,7 +810,7 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
   )
   stage_cfg = {
       'DEFINES_MODULE': 'YES',
-      'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
+      deployment_key: deployment_version,
       'PRODUCT_MODULE_NAME': 'MediaPipeSDKStage',
       'PRODUCT_NAME': '$(TARGET_NAME)',
       'SKIP_INSTALL': 'YES',
@@ -860,7 +879,7 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
   runner_cfg = {
       'DEFINES_MODULE': 'YES',
       'FRAMEWORK_SEARCH_PATHS': ['$(inherited)', '$(BUILT_PRODUCTS_DIR)'],
-      'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
+      deployment_key: deployment_version,
       'PRODUCT_MODULE_NAME': 'ValidationRunner',
       'PRODUCT_NAME': '$(TARGET_NAME)',
       'SKIP_INSTALL': 'YES',
@@ -934,7 +953,7 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
     s_cfg = {
         'DEFINES_MODULE': 'YES',
         'FRAMEWORK_SEARCH_PATHS': ['$(inherited)', '$(BUILT_PRODUCTS_DIR)'],
-        'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
+        deployment_key: deployment_version,
         'PRODUCT_MODULE_NAME': mod,
         'PRODUCT_NAME': '$(TARGET_NAME)',
         'SKIP_INSTALL': 'YES',
@@ -1032,21 +1051,42 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
       f'\t\t}};'
   )
 
-  app_cfg = {
-      'CODE_SIGN_STYLE': 'Automatic',
-      'CURRENT_PROJECT_VERSION': '1',
-      'DEVELOPMENT_TEAM': options.team_id or '',
-      'GENERATE_INFOPLIST_FILE': 'NO',
-      'INFOPLIST_FILE': 'app/Info.plist',
-      'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
-      'LD_RUNPATH_SEARCH_PATHS': ['$(inherited)', '@executable_path/Frameworks'],
-      'MARKETING_VERSION': '1.0',
-      'PRODUCT_BUNDLE_IDENTIFIER': options.bundle_id,
-      'PRODUCT_MODULE_NAME': 'MediaPipeValidation',
-      'PRODUCT_NAME': '$(TARGET_NAME)',
-      'SWIFT_VERSION': '6.0',
-      'TARGETED_DEVICE_FAMILY': '1,2',
-  }
+  if is_macos:
+    app_cfg = {
+        'ARCHS': 'arm64',
+        'CODE_SIGN_STYLE': 'Automatic',
+        'CURRENT_PROJECT_VERSION': '1',
+        'DEVELOPMENT_TEAM': options.team_id or '',
+        'ENABLE_APP_SANDBOX': 'NO',
+        'EXCLUDED_ARCHS': 'x86_64',
+        'GENERATE_INFOPLIST_FILE': 'NO',
+        'INFOPLIST_FILE': 'app/Info.plist',
+        'LD_RUNPATH_SEARCH_PATHS': ['$(inherited)', '@executable_path/../Frameworks'],
+        'MACOSX_DEPLOYMENT_TARGET': '14.0',
+        'MARKETING_VERSION': '1.0',
+        'PRODUCT_BUNDLE_IDENTIFIER': options.bundle_id,
+        'PRODUCT_MODULE_NAME': 'MediaPipeValidation',
+        'PRODUCT_NAME': '$(TARGET_NAME)',
+        'SDKROOT': 'macosx',
+        'SUPPORTED_PLATFORMS': 'macosx',
+        'SWIFT_VERSION': '6.0',
+    }
+  else:
+    app_cfg = {
+        'CODE_SIGN_STYLE': 'Automatic',
+        'CURRENT_PROJECT_VERSION': '1',
+        'DEVELOPMENT_TEAM': options.team_id or '',
+        'GENERATE_INFOPLIST_FILE': 'NO',
+        'INFOPLIST_FILE': 'app/Info.plist',
+        'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
+        'LD_RUNPATH_SEARCH_PATHS': ['$(inherited)', '@executable_path/Frameworks'],
+        'MARKETING_VERSION': '1.0',
+        'PRODUCT_BUNDLE_IDENTIFIER': options.bundle_id,
+        'PRODUCT_MODULE_NAME': 'MediaPipeValidation',
+        'PRODUCT_NAME': '$(TARGET_NAME)',
+        'SWIFT_VERSION': '6.0',
+        'TARGETED_DEVICE_FAMILY': '1,2',
+    }
   app_cfg_list = add_configs('MediaPipeValidation', 'PBXNativeTarget "MediaPipeValidation"', app_cfg, app_cfg)
   native_targets.append(
       f'\t\t{app_target_id} /* MediaPipeValidation */ = {{\n'
@@ -1113,22 +1153,48 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
       f'\t\t\trunOnlyForDeploymentPostprocessing = 0;\n'
       f'\t\t}};'
   )
-  test_cfg = {
-      'ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES': 'YES',
-      'BUNDLE_LOADER': '$(TEST_HOST)',
-      'CODE_SIGN_STYLE': 'Automatic',
-      'CURRENT_PROJECT_VERSION': '1',
-      'DEVELOPMENT_TEAM': options.team_id or '',
-      'GENERATE_INFOPLIST_FILE': 'YES',
-      'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
-      'MARKETING_VERSION': '1.0',
-      'PRODUCT_BUNDLE_IDENTIFIER': f'{options.bundle_id}.tests',
-      'PRODUCT_NAME': '$(TARGET_NAME)',
-      'SWIFT_EMIT_LOC_STRINGS': 'NO',
-      'SWIFT_VERSION': '6.0',
-      'TARGETED_DEVICE_FAMILY': '1,2',
-      'TEST_HOST': '$(BUILT_PRODUCTS_DIR)/MediaPipeValidation.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MediaPipeValidation',
-  }
+  if is_macos:
+    test_cfg = {
+        'ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES': 'YES',
+        'ARCHS': 'arm64',
+        'BUNDLE_LOADER': '$(TEST_HOST)',
+        'CODE_SIGN_STYLE': 'Automatic',
+        'CURRENT_PROJECT_VERSION': '1',
+        'DEVELOPMENT_TEAM': options.team_id or '',
+        'EXCLUDED_ARCHS': 'x86_64',
+        'GENERATE_INFOPLIST_FILE': 'YES',
+        'LD_RUNPATH_SEARCH_PATHS': [
+            '$(inherited)',
+            '@executable_path/../Frameworks',
+            '@loader_path/../Frameworks',
+        ],
+        'MACOSX_DEPLOYMENT_TARGET': '14.0',
+        'MARKETING_VERSION': '1.0',
+        'PRODUCT_BUNDLE_IDENTIFIER': f'{options.bundle_id}.tests',
+        'PRODUCT_NAME': '$(TARGET_NAME)',
+        'SDKROOT': 'macosx',
+        'SUPPORTED_PLATFORMS': 'macosx',
+        'SWIFT_EMIT_LOC_STRINGS': 'NO',
+        'SWIFT_VERSION': '6.0',
+        'TEST_HOST': '$(BUILT_PRODUCTS_DIR)/MediaPipeValidation.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MediaPipeValidation',
+    }
+  else:
+    test_cfg = {
+        'ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES': 'YES',
+        'BUNDLE_LOADER': '$(TEST_HOST)',
+        'CODE_SIGN_STYLE': 'Automatic',
+        'CURRENT_PROJECT_VERSION': '1',
+        'DEVELOPMENT_TEAM': options.team_id or '',
+        'GENERATE_INFOPLIST_FILE': 'YES',
+        'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
+        'MARKETING_VERSION': '1.0',
+        'PRODUCT_BUNDLE_IDENTIFIER': f'{options.bundle_id}.tests',
+        'PRODUCT_NAME': '$(TARGET_NAME)',
+        'SWIFT_EMIT_LOC_STRINGS': 'NO',
+        'SWIFT_VERSION': '6.0',
+        'TARGETED_DEVICE_FAMILY': '1,2',
+        'TEST_HOST': '$(BUILT_PRODUCTS_DIR)/MediaPipeValidation.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MediaPipeValidation',
+    }
   test_cfg_list = add_configs(
       'MediaPipeValidationTests', 'PBXNativeTarget "MediaPipeValidationTests"', test_cfg, test_cfg
   )
@@ -1387,6 +1453,12 @@ def parse_args(argv=None):
       description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
   )
   parser.add_argument(
+      '--platform',
+      choices=('ios', 'macos'),
+      default='ios',
+      help='Target Apple platform for the generated Xcode project (default: ios).',
+  )
+  parser.add_argument(
       '--tasks',
       default='',
       metavar='LIST',
@@ -1469,7 +1541,7 @@ def main(argv=None) -> int:
   reg_path = write_generated_registry(samples)
   proj_path = generate_xcodeproj(samples, mp_spm, options)
   print(f'Generated {os.path.relpath(reg_path, REPO_DIR)}', flush=True)
-  print(f'Generated {os.path.relpath(proj_path, REPO_DIR)} ({len(samples)} sample modules)', flush=True)
+  print(f'Generated {os.path.relpath(proj_path, REPO_DIR)} ({len(samples)} sample modules, {options.platform})', flush=True)
   return 0
 
 

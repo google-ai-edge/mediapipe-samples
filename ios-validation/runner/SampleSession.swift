@@ -48,7 +48,8 @@ public final class SampleSession {
     self.validationCase = validationCase
     self.assetsManifest = assetsManifest
     self.host = host
-    self.validationRootURL = bundle.bundleURL.appendingPathComponent("validation", isDirectory: true)
+    self.validationRootURL = (bundle.resourceURL ?? bundle.bundleURL)
+      .appendingPathComponent("validation", isDirectory: true)
     self.modelsDirectoryURL = validationRootURL.appendingPathComponent("models", isDirectory: true)
     self.inputsDirectoryURL = validationRootURL.appendingPathComponent("inputs", isDirectory: true)
     self.modelLocator = SampleModelLocator(
