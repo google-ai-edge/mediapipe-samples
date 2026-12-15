@@ -100,7 +100,7 @@ public struct ImageSegmenterAdapter: TaskAdapter {
     var videoTimestampMs = 0
     for step in validationCase.steps {
       let imageName = try step.string("image")
-      let image = try session.inputImage(imageName)
+      let image = try session.inputCGImage(imageName)
       let (imgW, imgH) = session.pixelSize(of: image)
 
       let output: ImageSegmenterOutput?

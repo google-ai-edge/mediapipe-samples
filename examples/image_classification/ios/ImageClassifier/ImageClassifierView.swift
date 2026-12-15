@@ -84,19 +84,11 @@ public struct ImageClassifierView: View {
         .animation(.spring(response: 0.34, dampingFraction: 0.85), value: viewModel.displayedCategories)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Image Classifier",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Image Classifier",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         ImageClassifierSettingsSheet(viewModel: viewModel)
@@ -109,8 +101,15 @@ public struct ImageClassifierView: View {
         switch phase {
         case .active:
           viewModel.handleSceneActive()
+        #if os(iOS)
         case .inactive, .background:
           viewModel.handleSceneDisappear()
+        #else
+        case .background:
+          viewModel.handleSceneDisappear()
+        case .inactive:
+          break
+        #endif
         @unknown default:
           break
         }
@@ -127,7 +126,7 @@ public struct ImageClassifierView: View {
     VStack(alignment: .leading, spacing: 10) {
       ZStack {
         if let image = viewModel.displayedImage {
-          Image(uiImage: image)
+          Image(sampleCGImage: image)
             .resizable()
             .scaledToFill()
             .frame(maxWidth: .infinity)
@@ -236,7 +235,7 @@ public struct ImageClassifierView: View {
           VStack(spacing: 4) {
             Group {
               if let thumb = viewModel.thumbnail(for: photo) {
-                Image(uiImage: thumb)
+                Image(sampleCGImage: thumb)
                   .resizable()
                   .scaledToFill()
               } else {
@@ -318,7 +317,7 @@ public struct ImageClassifierView: View {
         title: "Camera Unavailable",
         systemImage: "camera.metering.unknown",
         message:
-          "Live camera classification requires a physical iOS device with a camera. Use the Gallery tab to classify bundled photos or media from Photos.",
+          "Live camera classification requires a device with a camera. Use the Gallery tab to classify bundled photos or media from Photos.",
         actionTitle: "Switch to Gallery",
         action: { viewModel.selectTab(.gallery) }
       )
@@ -327,9 +326,9 @@ public struct ImageClassifierView: View {
         title: "Camera Access Needed",
         systemImage: "camera.fill",
         message:
-          "Enable camera permission in iOS Settings to classify objects in real time on-device.",
+          "Enable camera permission in Settings to classify objects in real time on-device.",
         actionTitle: "Open Settings",
-        action: openSystemSettings
+        action: { MediaPipePlatform.openPrivacySettings(pane: .camera) }
       )
     case .notDetermined:
       cameraUnavailableCard(
@@ -343,7 +342,10 @@ public struct ImageClassifierView: View {
     case .authorized:
       VStack(alignment: .leading, spacing: 11) {
         ZStack {
-          CameraPreviewView(session: viewModel.captureSession)
+          MediaPipeCameraPreviewView(
+            session: viewModel.captureSession,
+            isMirrored: viewModel.isVideoMirrored
+          )
             .frame(maxWidth: .infinity)
             .frame(height: 330)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -432,14 +434,6 @@ public struct ImageClassifierView: View {
       }
       pickedMediaItem = nil
     }
-  }
-
-  private func openSystemSettings() {
-    #if canImport(UIKit)
-    if let url = URL(string: UIApplication.openSettingsURLString) {
-      UIApplication.shared.open(url)
-    }
-    #endif
   }
 }
 
@@ -740,7 +734,7 @@ private struct ImageClassifierSettingsSheet: View {
   }
 }
 
-// MARK: - Camera Preview Representable & Supporting Types
+// MARK: - Picked Video Transferable & Supporting Types
 
 private struct PhotosPickerGlassLabel: View {
   var body: some View {
@@ -754,33 +748,6 @@ private struct PhotosPickerGlassLabel: View {
     .padding(.horizontal, 11)
     .padding(.vertical, 6)
     .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
-  }
-}
-
-private struct CameraPreviewView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass {
-      AVCaptureVideoPreviewLayer.self
-    }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      layer as! AVCaptureVideoPreviewLayer
-    }
   }
 }
 

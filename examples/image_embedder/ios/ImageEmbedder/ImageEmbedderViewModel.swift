@@ -13,11 +13,11 @@
 // limitations under the License.
 
 @preconcurrency import AVFoundation
+import CoreGraphics
 import Foundation
 import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
 
 /// Active workspace tab in the Image Embedder app.
 public enum ImageEmbedderTab: String, CaseIterable, Identifiable, Sendable {
@@ -278,6 +278,9 @@ public final class ImageEmbedderViewModel {
 
   public private(set) var cameraAuthorization: CameraAuthorizationState
   public private(set) var cameraFacing: CameraFacing = .back
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .unspecified
+  )
   public private(set) var isCameraRunning: Bool = false
 
   private let helper: ImageEmbedderHelper
@@ -287,8 +290,8 @@ public final class ImageEmbedderViewModel {
   private var hasCompletedInitialComparison: Bool = false
   private var activeTask: Task<Void, Never>?
   private var generation: UInt64 = 0
-  private var thumbnailCache: [String: UIImage] = [:]
-  private var previewCache: [String: UIImage] = [:]
+  private var thumbnailCache: [String: CGImage] = [:]
+  private var previewCache: [String: CGImage] = [:]
   private var temporaryVideoURLs: Set<URL> = []
 
   let cameraController = CameraCaptureController()
@@ -298,7 +301,7 @@ public final class ImageEmbedderViewModel {
   }
 
   public var canSwitchCamera: Bool {
-    cameraController.hasBothCameras
+    MediaPipeCameraSupport.canSwitchCamera
   }
 
   public var isBusy: Bool {
@@ -425,10 +428,10 @@ public final class ImageEmbedderViewModel {
   }
 
   public func requestCameraAccess() {
-    #if targetEnvironment(simulator)
-    cameraAuthorization = .unavailable
-    return
-    #else
+    guard MediaPipeCameraSupport.isCameraHardwareAvailable else {
+      cameraAuthorization = .unavailable
+      return
+    }
     Task { [weak self] in
       let granted = await AVCaptureDevice.requestAccess(for: .video)
       await MainActor.run {
@@ -439,14 +442,17 @@ public final class ImageEmbedderViewModel {
         }
       }
     }
-    #endif
   }
 
   public func toggleCameraFacing() {
     guard canSwitchCamera else { return }
     cameraFacing = cameraFacing.toggled
     if isCameraRunning {
-      cameraController.switchCamera(to: cameraFacing)
+      cameraController.switchCamera(to: cameraFacing) { [weak self] mirrored in
+        Task { @MainActor [weak self] in
+          self?.isVideoMirrored = mirrored
+        }
+      }
     }
   }
 
@@ -604,28 +610,31 @@ public final class ImageEmbedderViewModel {
 
   // MARK: - Image Previews & Thumbnails
 
-  public func thumbnail(for photo: BundledSamplePhoto) -> UIImage? {
+  public func thumbnail(for photo: BundledSamplePhoto) -> CGImage? {
     if let cached = thumbnailCache[photo.id] {
       return cached
     }
     guard let url = photo.url(in: resourceBundle) else { return nil }
-    let image = Self.downsampledImage(at: url, maxPixelSize: 220) ?? UIImage(contentsOfFile: url.path)
+    let image =
+      SampleImageIO.downsample(at: url, maxPixelSize: 220)
+      ?? SampleImageIO.decodeUprightCGImage(at: url)
     if let image {
       thumbnailCache[photo.id] = image
     }
     return image
   }
 
-  public func displayImage(for slot: ImageSlotState) -> UIImage? {
+  public func displayImage(for slot: ImageSlotState) -> CGImage? {
     if let customImageData = slot.customImageData {
-      return UIImage(data: customImageData)
+      return SampleImageIO.decodeUprightCGImage(from: customImageData)
     }
     if let cached = previewCache[slot.samplePhoto.id] {
       return cached
     }
     guard let url = slot.samplePhoto.url(in: resourceBundle) else { return nil }
     let image =
-      Self.downsampledImage(at: url, maxPixelSize: 560) ?? UIImage(contentsOfFile: url.path)
+      SampleImageIO.downsample(at: url, maxPixelSize: 560)
+      ?? SampleImageIO.decodeUprightCGImage(at: url)
     if let image {
       previewCache[slot.samplePhoto.id] = image
     }
@@ -753,8 +762,8 @@ public final class ImageEmbedderViewModel {
   /// Compares two frames in `VIDEO` running mode and awaits completion.
   @discardableResult
   public func compareVideoPair(
-    firstImage: UIImage,
-    secondImage: UIImage
+    firstImage: CGImage,
+    secondImage: CGImage
   ) async -> ImageComparisonResult? {
     guard isReady, !isModelLoading else { return nil }
     generation &+= 1
@@ -871,7 +880,7 @@ public final class ImageEmbedderViewModel {
 
   private func startCameraPipeline() {
     guard cameraAuthorization == .authorized else { return }
-    guard let refImage = resolveUIImage(for: liveReferenceSlot) else {
+    guard let refImage = resolveCGImage(for: liveReferenceSlot) else {
       errorMessage = "Could not load the reference photo for live comparison."
       return
     }
@@ -922,9 +931,17 @@ public final class ImageEmbedderViewModel {
         self.modelLoadTimeMs = loadMs
         self.isModelLoading = false
         self.isReady = true
-        self.cameraController.start(facing: facing) { sampleBuffer, orientation in
-          helperRef.submitLiveSampleBuffer(sampleBuffer, orientation: orientation)
-        }
+        self.cameraController.start(
+          facing: facing,
+          onStarted: { [weak self] mirrored in
+            Task { @MainActor [weak self] in
+              self?.isVideoMirrored = mirrored
+            }
+          },
+          onFrame: { sampleBuffer, orientation in
+            helperRef.submitLiveSampleBuffer(sampleBuffer, orientation: orientation)
+          }
+        )
         self.isCameraRunning = true
       } catch let error as ImageEmbedderError {
         guard self.generation == currentGen else { return }
@@ -944,7 +961,7 @@ public final class ImageEmbedderViewModel {
 
   private func updateLiveReferenceIfRunning() {
     guard selectedTab == .camera, isCameraRunning else { return }
-    guard let refImage = resolveUIImage(for: liveReferenceSlot) else { return }
+    guard let refImage = resolveCGImage(for: liveReferenceSlot) else { return }
     let helperRef = helper
     Task { [weak self] in
       do {
@@ -966,70 +983,30 @@ public final class ImageEmbedderViewModel {
     }
   }
 
-  private func resolveUIImage(for slot: ImageSlotState) -> UIImage? {
+  private func resolveCGImage(for slot: ImageSlotState) -> CGImage? {
     if let data = slot.customImageData {
-      return UIImage(data: data)
+      return SampleImageIO.decodeUprightCGImage(from: data)
     }
     guard let url = slot.samplePhoto.url(in: resourceBundle) else { return nil }
-    return UIImage(contentsOfFile: url.path)
+    return SampleImageIO.decodeUprightCGImage(at: url)
   }
 
   // MARK: - Static Utilities
 
   private static func currentCameraAuthorizationState() -> CameraAuthorizationState {
-    #if targetEnvironment(simulator)
-    return .unavailable
-    #else
-    let hasCamera =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
-      || AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil
-    guard hasCamera else { return .unavailable }
+    guard MediaPipeCameraSupport.isCameraHardwareAvailable else { return .unavailable }
     switch AVCaptureDevice.authorizationStatus(for: .video) {
     case .authorized: return .authorized
     case .notDetermined: return .notDetermined
     case .denied, .restricted: return .denied
     @unknown default: return .denied
     }
-    #endif
-  }
-
-  private static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
   }
 
   /// Normalizes picked photo data (including HEIC or rotated camera photos) to an up-oriented JPEG
   /// bounded at `maxDimension` pixels so preview rendering and MediaPipe embedding stay fast.
   public static func normalizeImageData(_ rawData: Data, maxDimension: CGFloat = 1024) -> Data? {
-    guard let image = UIImage(data: rawData) else { return nil }
-    let originalSize = image.size
-    guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-    let longestSide = max(originalSize.width, originalSize.height)
-    let scaleRatio = longestSide > maxDimension ? (maxDimension / longestSide) : 1.0
-    let targetSize = CGSize(
-      width: max(1, (originalSize.width * scaleRatio).rounded()),
-      height: max(1, (originalSize.height * scaleRatio).rounded())
-    )
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
-    }
-    return rendered.jpegData(compressionQuality: 0.9)
+    SampleImageIO.normalizeToJPEGData(rawData, maxDimension: maxDimension, quality: 0.9)
   }
 }
 
@@ -1045,23 +1022,17 @@ final class CameraCaptureController: NSObject, AVCaptureVideoDataOutputSampleBuf
   private let sessionQueue = DispatchQueue(label: "com.google.mediapipe.imageembedder.camera")
   private let outputQueue = DispatchQueue(label: "com.google.mediapipe.imageembedder.camera.output")
   private let lock = NSLock()
-  private var onFrame: (@Sendable (CMSampleBuffer, UIImage.Orientation) -> Void)?
+  private var onFrame: (@Sendable (CMSampleBuffer, CGImagePropertyOrientation) -> Void)?
   private var videoOutput: AVCaptureVideoDataOutput?
   private var currentInput: AVCaptureDeviceInput?
+  private var currentPosition: AVCaptureDevice.Position = .back
+  private var currentDeviceUniqueID: String?
   private var isConfigured = false
-
-  var hasBothCameras: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
-      && AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil
-    #endif
-  }
 
   func start(
     facing: CameraFacing,
-    onFrame: @escaping @Sendable (CMSampleBuffer, UIImage.Orientation) -> Void
+    onStarted: (@Sendable (Bool) -> Void)? = nil,
+    onFrame: @escaping @Sendable (CMSampleBuffer, CGImagePropertyOrientation) -> Void
   ) {
     #if targetEnvironment(simulator)
     return
@@ -1076,24 +1047,40 @@ final class CameraCaptureController: NSObject, AVCaptureVideoDataOutputSampleBuf
       if !self.session.isRunning {
         self.session.startRunning()
       }
+      onStarted?(MediaPipeCameraSupport.shouldMirrorVideo(for: self.currentPosition))
     }
     #endif
   }
 
-  func switchCamera(to facing: CameraFacing) {
+  func switchCamera(
+    to facing: CameraFacing,
+    onSwitched: (@Sendable (Bool) -> Void)? = nil
+  ) {
     #if targetEnvironment(simulator)
     return
     #else
     sessionQueue.async { [weak self] in
       guard let self else { return }
+      guard
+        let device = MediaPipeCameraSupport.nextCameraDevice(
+          after: self.currentDeviceUniqueID,
+          preferredPosition: facing.avPosition
+        )
+      else {
+        return
+      }
       self.session.beginConfiguration()
       if let existingInput = self.currentInput {
         self.session.removeInput(existingInput)
         self.currentInput = nil
       }
-      self.attachInput(facing: facing)
-      self.updateVideoConnection(facing: facing)
+      self.attachDevice(device)
+      MediaPipeCameraSupport.configureVideoConnection(
+        self.videoOutput?.connection(with: .video),
+        position: self.currentPosition
+      )
       self.session.commitConfiguration()
+      onSwitched?(MediaPipeCameraSupport.shouldMirrorVideo(for: self.currentPosition))
     }
     #endif
   }
@@ -1115,22 +1102,33 @@ final class CameraCaptureController: NSObject, AVCaptureVideoDataOutputSampleBuf
 
   private func configureIfNeeded(facing: CameraFacing) {
     if isConfigured {
-      if currentInput?.device.position != facing.avPosition {
+      #if !os(macOS)
+      if currentInput?.device.position != facing.avPosition,
+        let device = MediaPipeCameraSupport.cameraDevice(for: facing.avPosition)
+      {
         session.beginConfiguration()
         if let existingInput = currentInput {
           session.removeInput(existingInput)
           currentInput = nil
         }
-        attachInput(facing: facing)
-        updateVideoConnection(facing: facing)
+        attachDevice(device)
+        MediaPipeCameraSupport.configureVideoConnection(
+          videoOutput?.connection(with: .video),
+          position: currentPosition
+        )
         session.commitConfiguration()
       }
+      #endif
       return
     }
 
     session.beginConfiguration()
-    session.sessionPreset = .high
-    attachInput(facing: facing)
+    if session.canSetSessionPreset(.high) {
+      session.sessionPreset = .high
+    }
+    if let device = MediaPipeCameraSupport.cameraDevice(for: facing.avPosition) {
+      attachDevice(device)
+    }
 
     let output = AVCaptureVideoDataOutput()
     output.alwaysDiscardsLateVideoFrames = true
@@ -1141,38 +1139,26 @@ final class CameraCaptureController: NSObject, AVCaptureVideoDataOutputSampleBuf
     if session.canAddOutput(output) {
       session.addOutput(output)
       videoOutput = output
-      updateVideoConnection(facing: facing)
+      MediaPipeCameraSupport.configureVideoConnection(
+        output.connection(with: .video),
+        position: currentPosition
+      )
     }
 
     session.commitConfiguration()
     isConfigured = true
   }
 
-  private func attachInput(facing: CameraFacing) {
-    guard
-      let device = AVCaptureDevice.default(
-        .builtInWideAngleCamera,
-        for: .video,
-        position: facing.avPosition
-      )
-        ?? AVCaptureDevice.default(for: .video),
-      let input = try? AVCaptureDeviceInput(device: device),
+  private func attachDevice(_ device: AVCaptureDevice) {
+    guard let input = try? AVCaptureDeviceInput(device: device),
       session.canAddInput(input)
     else {
       return
     }
     session.addInput(input)
     currentInput = input
-  }
-
-  private func updateVideoConnection(facing: CameraFacing) {
-    guard let connection = videoOutput?.connection(with: .video) else { return }
-    if connection.isVideoRotationAngleSupported(90) {
-      connection.videoRotationAngle = 90
-    }
-    if connection.isVideoMirroringSupported {
-      connection.isVideoMirrored = (facing == .front)
-    }
+    currentPosition = device.position
+    currentDeviceUniqueID = device.uniqueID
   }
 
   func captureOutput(

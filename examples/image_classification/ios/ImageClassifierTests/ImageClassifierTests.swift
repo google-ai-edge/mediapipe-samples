@@ -13,10 +13,10 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import CoreVideo
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 @testable import ImageClassifier
 
@@ -24,27 +24,27 @@ final class ImageClassifierTests: XCTestCase {
 
   // MARK: - Helpers
 
-  private func loadBundledPhoto(_ photo: BundledSamplePhoto) throws -> UIImage {
+  private func loadBundledPhoto(_ photo: BundledSamplePhoto) throws -> CGImage {
     let url = try XCTUnwrap(
       photo.url(in: .main),
       "Bundled photo '\(photo.id)' missing from app bundle."
     )
     return try XCTUnwrap(
-      UIImage(contentsOfFile: url.path),
+      SampleImageIO.decodeUprightCGImage(at: url),
       "Failed to decode bundled photo '\(photo.id)'."
     )
   }
 
-  private func loadCupTestImage() throws -> UIImage {
+  private func loadCupTestImage() throws -> CGImage {
     let testBundle = Bundle(for: ImageClassifierTests.self)
     let url = try XCTUnwrap(
       testBundle.url(forResource: "cup", withExtension: "png"),
       "cup.png missing from ImageClassifierTests bundle."
     )
-    return try XCTUnwrap(UIImage(contentsOfFile: url.path))
+    return try XCTUnwrap(SampleImageIO.decodeUprightCGImage(at: url))
   }
 
-  private func makeTestVideo(from images: [UIImage], frameDurationSeconds: Double = 0.4) async throws
+  private func makeTestVideo(from images: [CGImage], frameDurationSeconds: Double = 0.4) async throws
     -> URL
   {
     let outputURL = FileManager.default.temporaryDirectory
@@ -94,7 +94,7 @@ final class ImageClassifierTests: XCTestCase {
     return outputURL
   }
 
-  private func makePixelBuffer(from image: UIImage, size: CGSize) throws -> CVPixelBuffer {
+  private func makePixelBuffer(from cgImage: CGImage, size: CGSize) throws -> CVPixelBuffer {
     var pixelBuffer: CVPixelBuffer?
     let attrs: [CFString: Any] = [
       kCVPixelBufferCGImageCompatibilityKey: true,
@@ -127,8 +127,7 @@ final class ImageClassifierTests: XCTestCase {
         bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
         space: colorSpace,
         bitmapInfo: bitmapInfo
-      ),
-      let cgImage = image.cgImage
+      )
     else {
       XCTFail("Failed to create CGContext for test video frame.")
       throw ImageClassifierError.invalidImage("Could not create test frame.")
@@ -533,15 +532,15 @@ final class ImageClassifierTests: XCTestCase {
     XCTAssertEqual(viewModel.maxResults, 1)
     XCTAssertEqual(viewModel.scoreThreshold, 0.0, accuracy: 0.001)
 
+    #if targetEnvironment(simulator)
     // Camera tab gracefully reports unavailable on Simulator without crashing
     viewModel.selectTab(.camera)
     XCTAssertEqual(viewModel.selectedTab, .camera)
-    #if targetEnvironment(simulator)
     XCTAssertEqual(viewModel.cameraAuthorization, .unavailable)
     XCTAssertFalse(viewModel.isCameraRunning)
-    #endif
     viewModel.selectTab(.gallery)
     XCTAssertEqual(viewModel.selectedTab, .gallery)
+    #endif
 
     await viewModel.close()
   }

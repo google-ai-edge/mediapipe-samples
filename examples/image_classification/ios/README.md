@@ -1,10 +1,11 @@
-# MediaPipe Tasks Image Classifier iOS Demo
+# MediaPipe Tasks Image Classifier iOS & macOS Demo
 
 ### Overview
 
-This iOS app performs on-device 1,000-class ImageNet classification on bundled
-sample photos, photos or videos imported from Photos, and the live camera feed
-using the MediaPipe `ImageClassifier` task (`IMAGE`, `VIDEO`, and `LIVE_STREAM`
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ on Apple Silicon)
+performs on-device 1,000-class ImageNet classification on bundled sample
+photos, photos or videos imported from Photos, and the live camera feed using
+the MediaPipe `ImageClassifier` task (`IMAGE`, `VIDEO`, and `LIVE_STREAM`
 running modes), with a choice of:
 
 - [EfficientNet-Lite0 (Float32)](https://huggingface.co/litert-community/MediaPipe-ImageClassifier-EfficientNet-Lite0/resolve/main/efficientnet_lite0_float32.tflite)
@@ -41,17 +42,18 @@ both standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ for live camera classification, or an iOS 18+
-  Simulator for Gallery photo/video classification and unit tests.
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon
+  Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/image_classification/ios/ImageClassifier.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the
    local `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
-   verifies both EfficientNet-Lite models on the first build.
+3. Choose an iOS destination or **My Mac** (Apple Silicon) and press **Run**
+   (`⌘R`). The **Download Models** build phase fetches and verifies both
+   EfficientNet-Lite models on the first build.
 
 ### Building and testing from the command line
 
@@ -60,6 +62,13 @@ cd examples/image_classification/ios
 
 # Download and verify model SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests natively on Apple Silicon macOS
+xcodebuild test \
+  -project ImageClassifier.xcodeproj \
+  -scheme ImageClassifier \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

@@ -12,14 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import UIKit
+import CoreGraphics
+import CoreMedia
+import CoreVideo
 import XCTest
 @testable import ImageSegmenter
 
 final class ImageSegmenterTests: XCTestCase {
   // MARK: - Helpers
 
-  private func loadSampleImage(_ photo: ImageSegmenterSamplePhoto) throws -> UIImage {
+  private func loadSampleImage(_ photo: ImageSegmenterSamplePhoto) throws -> CGImage {
     let image = try XCTUnwrap(
       ImageSegmenterViewModel.loadBundledPhoto(photo, in: .main),
       "Missing bundled sample photo \(photo.resourceName).\(photo.fileExtension)"
@@ -65,8 +67,8 @@ final class ImageSegmenterTests: XCTestCase {
 
     XCTAssertEqual(output.labels.count, 21)
     XCTAssertNotNil(output.categoryMaskData)
-    XCTAssertEqual(output.width, Int(image.cgImage?.width ?? 0))
-    XCTAssertEqual(output.height, Int(image.cgImage?.height ?? 0))
+    XCTAssertEqual(output.width, image.width)
+    XCTAssertEqual(output.height, image.height)
 
     let person = try XCTUnwrap(output.classStats(labeled: "person"))
     XCTAssertGreaterThanOrEqual(person.fraction, 0.20)
@@ -290,6 +292,144 @@ final class ImageSegmenterTests: XCTestCase {
     XCTAssertEqual(unwrapped.timestampMs, 100)
     XCTAssertNotNil(unwrapped.categoryMaskData)
     XCTAssertNotNil(unwrapped.classStats(labeled: "dog"))
+  }
+
+  private func makeBGRAPixelSampleBuffer(from image: CGImage, width: Int, height: Int) throws -> CMSampleBuffer {
+    var pixelBuffer: CVPixelBuffer?
+    let attrs: [CFString: Any] = [
+      kCVPixelBufferCGImageCompatibilityKey: true,
+      kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+    ]
+    let status = CVPixelBufferCreate(
+      kCFAllocatorDefault,
+      width,
+      height,
+      kCVPixelFormatType_32BGRA,
+      attrs as CFDictionary,
+      &pixelBuffer
+    )
+    guard status == kCVReturnSuccess, let buffer = pixelBuffer else {
+      throw NSError(domain: "ImageSegmenterTests", code: Int(status), userInfo: nil)
+    }
+
+    CVPixelBufferLockBaseAddress(buffer, [])
+    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+    guard let baseAddress = CVPixelBufferGetBaseAddress(buffer),
+      let context = CGContext(
+        data: baseAddress,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+      )
+    else {
+      throw NSError(domain: "ImageSegmenterTests", code: -1, userInfo: nil)
+    }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+    var formatDescription: CMVideoFormatDescription?
+    let fmtStatus = CMVideoFormatDescriptionCreateForImageBuffer(
+      allocator: kCFAllocatorDefault,
+      imageBuffer: buffer,
+      formatDescriptionOut: &formatDescription
+    )
+    guard fmtStatus == noErr, let formatDesc = formatDescription else {
+      throw NSError(domain: "ImageSegmenterTests", code: Int(fmtStatus), userInfo: nil)
+    }
+
+    var timing = CMSampleTimingInfo(
+      duration: .invalid,
+      presentationTimeStamp: CMTime(value: 0, timescale: 1000),
+      decodeTimeStamp: .invalid
+    )
+    var sampleBuffer: CMSampleBuffer?
+    let sbStatus = CMSampleBufferCreateReadyWithImageBuffer(
+      allocator: kCFAllocatorDefault,
+      imageBuffer: buffer,
+      formatDescription: formatDesc,
+      sampleTiming: &timing,
+      sampleBufferOut: &sampleBuffer
+    )
+    guard sbStatus == noErr, let created = sampleBuffer else {
+      throw NSError(domain: "ImageSegmenterTests", code: Int(sbStatus), userInfo: nil)
+    }
+    return created
+  }
+
+  func testLiveStreamMultipleFramesDownscaleAndReloadInvalidation() async throws {
+    let landscape = ImageSegmenterHelper.liveStreamTargetSize(width: 1280, height: 720)
+    XCTAssertEqual(landscape.width, 512)
+    XCTAssertEqual(landscape.height, 288)
+
+    let hd1080 = ImageSegmenterHelper.liveStreamTargetSize(width: 1920, height: 1080)
+    XCTAssertEqual(hd1080.width, 512)
+    XCTAssertEqual(hd1080.height, 288)
+
+    let portrait = ImageSegmenterHelper.liveStreamTargetSize(width: 720, height: 1280)
+    XCTAssertEqual(portrait.width, 288)
+    XCTAssertEqual(portrait.height, 512)
+
+    let small = ImageSegmenterHelper.liveStreamTargetSize(width: 320, height: 240)
+    XCTAssertEqual(small.width, 320)
+    XCTAssertEqual(small.height, 240)
+
+    let catDog = try loadSampleImage(.catAndDog)
+    let horseRiders = try loadSampleImage(.horseAndRiders)
+    let sampleBufferCatDog = try makeBGRAPixelSampleBuffer(from: catDog, width: 1280, height: 720)
+    let sampleBufferHorse = try makeBGRAPixelSampleBuffer(from: horseRiders, width: 1280, height: 720)
+
+    let helper = ImageSegmenterHelper()
+    var nextTimestampMs = 100
+
+    for delegate in [ImageSegmenterDelegateOption.cpu, .gpu] {
+      _ = try await helper.load(
+        model: .deepLabV3,
+        delegate: delegate,
+        runningMode: .liveStream,
+        outputCategoryMask: true,
+        outputConfidenceMasks: false
+      )
+
+      let sequence: [(buffer: CMSampleBuffer, expectedLabel: String)] = [
+        (sampleBufferCatDog, "dog"),
+        (sampleBufferHorse, "horse"),
+        (sampleBufferCatDog, "dog"),
+        (sampleBufferHorse, "horse"),
+      ]
+
+      for (frameIdx, entry) in sequence.enumerated() {
+        let ts = nextTimestampMs
+        nextTimestampMs += 33
+
+        let output: ImageSegmenterOutput = try await withCheckedThrowingContinuation { continuation in
+          helper.setLiveStreamHandler { result in
+            helper.setLiveStreamHandler(nil)
+            continuation.resume(with: result)
+          }
+          do {
+            try helper.segmentLiveStreamSampleBuffer(
+              entry.buffer,
+              orientation: .up,
+              timestampInMilliseconds: ts
+            )
+          } catch {
+            helper.setLiveStreamHandler(nil)
+            continuation.resume(throwing: error)
+          }
+        }
+
+        XCTAssertEqual(output.delegate, delegate)
+        XCTAssertEqual(output.timestampMs, ts, "Mismatch at frame \(frameIdx) on \(delegate)")
+        XCTAssertEqual(output.width, 512, "Expected downscaled width at frame \(frameIdx) on \(delegate)")
+        XCTAssertEqual(output.height, 288, "Expected downscaled height at frame \(frameIdx) on \(delegate)")
+        XCTAssertNotNil(
+          output.classStats(labeled: entry.expectedLabel),
+          "Expected '\(entry.expectedLabel)' at frame \(frameIdx) on \(delegate)"
+        )
+      }
+    }
   }
 
   // MARK: - Per-Model GPU Delegate Probe & Exhaustive UI Option Matrix

@@ -1,11 +1,11 @@
-# MediaPipe Tasks Image Segmenter iOS Demo
+# MediaPipe Tasks Image Segmenter iOS & macOS Demo
 
 ### Overview
 
-This iOS app performs on-device pixel-level image segmentation using the
-MediaPipe `ImageSegmenter` task across **Gallery** (bundled samples, Photos
-library images & videos) and **Camera** (real-time live stream on physical
-devices), with a choice of five bundled models:
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ on Apple Silicon)
+performs on-device pixel-level image segmentation using the MediaPipe
+`ImageSegmenter` task across **Gallery** (bundled samples, Photos
+library images & videos) and **Camera** (real-time live stream), with a choice of five bundled models:
 
 - [DeepLab V3](https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-DeepLab-V3/resolve/739202fd92e4a822ba439afe91bdf69254227d94/deeplab_v3.tflite)
   — 21 Pascal VOC scene classes (default)
@@ -50,17 +50,18 @@ both standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ (required for live Camera mode) or an iOS 18+
-  Simulator (Gallery mode).
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon
+  Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/image_segmentation/ios/ImageSegmenter.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the
    local `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
-   verifies all five model assets on the first build.
+3. Choose an iOS destination or **My Mac** (Apple Silicon) and press **Run**
+   (`⌘R`). The **Download Models** build phase fetches and verifies all five
+   model assets on the first build.
 
 ### Building and testing from the command line
 
@@ -69,6 +70,13 @@ cd examples/image_segmentation/ios
 
 # Download and verify model SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests natively on Apple Silicon macOS
+xcodebuild test \
+  -project ImageSegmenter.xcodeproj \
+  -scheme ImageSegmenter \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \
