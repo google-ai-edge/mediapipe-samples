@@ -31,11 +31,15 @@ import verify
 # words these lines differently, GPU cases are reported as GPU_UNCONFIRMED
 # (never as PASS) until this list is updated.
 GPU_EVIDENCE = {
-    # The Metal delegate, on stderr; seen on macOS with release 1.2.3.
+    # GPU delegate logs on stderr (Metal on macOS; OpenCL/OpenGL/WebGPU/Direct3D/Vulkan
+    # or LiteRT GpuEnvironment on Windows/Linux).
     'python': [
-        r'Created TensorFlow Lite delegate for Metal',
-        r'Initializing Metal-based API from graph',
-        r'Created a Metal device',
+        r'Created TensorFlow Lite delegate for (?:Metal|GPU|WebGPU)',
+        r'Initializ(?:ed|ing) (?:Metal|OpenCL|OpenGL|WebGPU|Vulkan|D3D12|Direct3D)-based API',
+        r'Metal Residency Set successfully initialized',
+        r'Created (?:a |an |default )?(?:Metal|OpenCL|WebGPU|Vulkan|D3D12) device',
+        r'Created LiteRT (?:GpuEnvironment|WebGPU)',
+        r'Replacing \d+ out of \d+ node\(s\) with delegate \((unknown|TfLite(?:Gpu|Metal|WebGpu)Delegate\w*|LITERT_(?:OPEN)?(?:CL|GL|METAL|WEBGPU|VULKAN|D3D12)\w*)\) node',
     ],
     # Logcat of the app; seen on a Galaxy S24+ (Adreno 750) with release 1.2.2.
     # MediaPipe's own GPU inference hands the whole graph to a delegate without
