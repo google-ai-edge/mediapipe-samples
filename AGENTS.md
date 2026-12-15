@@ -32,7 +32,7 @@ There are **22 cross-platform MediaPipe Tasks** (Jetpack Compose Android + Swift
 | **Decision (1)** | `decision_maker` | Uses `com.google.mediapipe:tasks-decision`. |
 | **Legacy / Web-only** | `llm_inference` | Contains JS/TS/NodeJS apps only; not part of `release_validate/`. |
 
-- **Web (`examples/*/js/`)**: For MediaPipe Tasks, `js/` contains only a `README.md` linking to [`google-ai-edge/mediapipe-samples-web`](https://github.com/google-ai-edge/mediapipe-samples-web/) and the hosted demo. Web sample code lives in that separate repo.
+- **Web (`examples/*/js/` & `release_validate/spec/`)**: For MediaPipe Tasks, `examples/<task>/js/` contains only a `README.md` linking to [`google-ai-edge/mediapipe-samples-web`](https://github.com/google-ai-edge/mediapipe-samples-web/) and the hosted demo (web sample source code lives in that separate repo). **However, Web's release-validation test case specs live here** in `.github/scripts/release_validate/spec/` (including 2 web-only tasks: `decision/id_photo` and `decision/dino_game`) and are exported/judged directly by `mediapipe-samples-web` — see Section 6.
 - **Raspberry Pi (`examples/*/raspberry_pi/`)**: Present on 9 tasks (`audio_classifier`, `face_detector`, `face_landmarker`, `gesture_recognizer`, `hand_landmarker`, `image_classification`, `object_detection`, `pose_landmarker`, `text_classification`). Standalone legacy Python/OpenCV scripts; not part of `release_validate/`.
 
 ---
@@ -46,6 +46,7 @@ There are **22 cross-platform MediaPipe Tasks** (Jetpack Compose Android + Swift
    - **Android**: `*HelperTest` exercises `<Task>Helper`; `*UiTest` drives `MainActivity`; `android-validation` compiles the sample's real `app/src/main` sources + adapter in the same Kotlin module and launches the real `MainActivity` + `<Task>ViewModel`.
    - **iOS**: `<Sample>Tests` exercises `<Sample>Helper` and `<Sample>ViewModel`; `ios-validation` compiles `<Sample>/*.swift` (minus `*App.swift`) + adapter into a `Sample<Task>` static library and presents the real `<Sample>View` + `<Sample>ViewModel`.
    - **Python**: `release_validate/worker.py` imports the actual `examples/<task>/python/<script>.py` module and calls `sample.main(argv)` directly in a fresh subprocess.
+   - **Web**: [`google-ai-edge/mediapipe-samples-web`](https://github.com/google-ai-edge/mediapipe-samples-web/) exports cases from this repo's `spec/` via `spec.py export --platform web`, drives its real web app UI with Playwright, and judges the resulting `observations.json` with this repo's `verify_observations.py`.
 5. **Always run the fast offline checks** before opening a PR if you touched scripts, specs, adapters, or sample options/models/CLI flags:
 
 ```bash
@@ -297,31 +298,76 @@ Every MediaPipe Task provides a **CLI script** (`examples/<task>/python/<task>.p
 
 ---
 
-## 6. Cross-Platform Release Validation (`.github/scripts/release_validate/`)
+## 6. Cross-Platform Test Case Specs & Release Validation (`.github/scripts/release_validate/`)
 
-`release_validate/` validates all 4 platforms (`python`, `android`, `ios`, `web`) against one semantic spec (no golden output files). See `.github/scripts/release_validate/spec/README.md` for the complete schema and every observation `data` JSON shape (`detections`, `faces`, `landmarks`, `classification`, `textLabels`, `similarity`, `audioClassification`, `audioStream`, `transcript`, `speech`, `retrieval`, `decisions`, `segmentation`, `selection`, `proofreading`, `summary`).
+`.github/scripts/release_validate/spec/` is the **single source of truth for release validation across all 4 platforms: Python, Android, iOS, and Web (`google-ai-edge/mediapipe-samples-web`)**. Every case has the same canonical ID (`<domain>__<task>__<model>__<mode>__<delegate>`, e.g. `vision__face_detector__blaze_face_short_range__image__GPU`) and is judged against the same semantic ground truths (not golden output dumps) using `verify.py`, `policy.py`, and `report.py`. See `.github/scripts/release_validate/spec/README.md` for full examples.
 
-### Architecture & Exact Spec Schema
-- `spec/index.json`: `{"delegates": ["CPU", "GPU"], "platforms": {...}, "tasks": ["vision/face_detector", ...]}` (24 ordered tasks: 22 repo tasks + 2 web-only decision tasks `decision/id_photo`, `decision/dino_game`).
-- `spec/assets.json`: nested under `"models"` and `"inputs"`, keyed by **filename with extension** (e.g. `"language_detector.tflite"`):
-  - Models: `{"repo": "litert-community/...", "file": "...", "revision": "<40-hex>", "sha256": "<64-hex>", "bytes": <int>}`
-  - Inputs: `{"url": "https://storage.googleapis.com/mediapipe-*", "sha256": "<64-hex>", "bytes": <int>}` (or commit-pinned `mediapipe-samples-web` raw URL)
-- `spec/<domain>/<task>.json`:
-  - Top-level keys: `domain`, `task`, `heading`, `samples` (`{"python": "examples/.../script.py", "android": "examples/.../android", "ios": "examples/.../ios", "web": "#/domain/task"}`), optional `delegates` (per-platform override), `models` (`[{"id", "asset", optional "large": true}]`), `modes` (`[{"id", "options": {...}, optional "platforms": [...]}]`), optional `unsupported` (`[{"platform", optional "system", optional "model", "delegate", "error": [...], "reason"}]`), `tests` (`[{"models", "modes", "about", "options", "steps": [{"key", "text"|"image"|"audio"|"pair", "expect": {...}}], "expect": {"type": "...", ...}}]`).
-- **Common observation `data` JSON shapes** (returned by `worker.OBSERVERS`, Android `Run(step.key, json(...))`, and iOS `ValidationRun(key: step.key, data: [...])`; see `.github/scripts/release_validate/spec/README.md` for all 18 types):
-  - `classification` / `textLabels`: `{"categories": [{"label": String, "score": Double}]}` (NOTE: key is `"categories"`, NOT `"labels"`; step expectation uses `{"label": "en", "match": "top"|"present", "minScore": 0.5}`)
-  - `detections`: `{"imageWidth": Int, "imageHeight": Int, "detections": [{"label", "score", "box": {"x", "y", "width", "height"}}]}`
-  - `similarity`: `{"similarity": Double}`
-  - `audioClassification`: `{"results": [{"timestampMs": Int, "categories": [{"label", "score"}]}]}`
-  - `transcript`: `{"clipMs": Double, "segments": [{"transcript", "isFinal", "fromMs", "toMs"}]}`
-  - `retrieval`: `{"results": [{"id": String, "score": Double}]}`
-  - `proofreading`: `{"proofreadText": String, "corrections": [{"type": "SAME"|"INSERTION"|"DELETION", "text": String}]}`
-  - `summary`: `{"summary": String}`
-- **Python registration (`python_adapter.py` & `worker.py`)**:
-  - `python_adapter.OBSERVERS`, `FLAGS`, `FIXED`, and `OUTPUTS` are keyed by **`task` without domain prefix** (e.g. `OBSERVERS['language_detector'] = 'language_detection'`, NOT `'text/language_detector'`).
-  - `worker.OBSERVERS[name](returned, invocation)` returns a single `dict` (single-step) or a `list` of `{'key', 'data'}` (batch invocations).
-- `spec.py`, `assets.py`, `verify.py`, `policy.py`, `report.py`, `verify_observations.py`: shared stdlib-only core.
-- Platform runners/adapters: `run_local.py` + `python_adapter.py` + `worker.py`; `run_android.py` + `android_adapter.py`; `run_ios.py` + `ios_adapter.py`.
+### How All 4 Platforms Consume the Shared Test Case Specs
+| Platform | Where Samples Live | How It Runs the Spec |
+|---|---|---|
+| **Python** | `examples/*/python/` | `run_local.py` + `python_adapter.py` + `worker.py`. Has `"files": true` in `index.json`, so it also validates written output artifacts (`annotated`, `figure`, `mask`, `blurred`, `overlay`, `audio`). |
+| **Android** | `examples/*/android/` | `run_android.py` + `android-validation/` (consumes `spec.py export --platform android`, runs per-case via `am instrument`, judges with `verify.py` + `policy.py`). |
+| **iOS** | `examples/*/ios/` | `run_ios.py` + `ios-validation/` (consumes `spec.py export --platform ios`, runs via `devicectl`/`simctl` or OmniLab XCTest `--judge-xcresult`). |
+| **Web** | [`google-ai-edge/mediapipe-samples-web`](https://github.com/google-ai-edge/mediapipe-samples-web/) | Marked `"localSamples": false` in `index.json`. The Web repo checks out `.github/scripts/release_validate/` (sparse checkout — `spec.py export` must work without `examples/`), exports cases via `spec.py export --platform web`, drives hash routes from `samples.web` (e.g. `#/vision/object_detector`) with Playwright, and judges its `observations.json` with this repo's `verify_observations.py`. |
+
+> **Web compatibility warning:** Any edit to `spec/index.json`, `spec/assets.json`, or `spec/<domain>/<task>.json` affects **Web release validation** too! Include `"web": "#/<domain>/<task>"` in `samples` when a Web demo exists, use `"delegates": {"web": ["CPU"]}` or `"platforms"` on `models`/`modes` when Web supports a different subset (e.g. `mic` mode on `audio_classifier`, or Web-only tasks `decision/id_photo` and `decision/dino_game`), and never break `test_export_cli_works_on_sparse_checkout`.
+
+### Anatomy of the Test Case Specs (`spec/`)
+1. **`spec/index.json`**:
+   - `"delegates": ["CPU", "GPU"]`
+   - `"platforms"`: `python` (`{"files": true}`), `android` (`{"files": false}`), `ios` (`{"files": false}`), `web` (`{"files": false, "localSamples": false}`)
+   - `"tasks"`: ordered list of 24 `"<domain>/<task>"` entries (22 repo tasks + 2 web-only decision tasks `decision/id_photo`, `decision/dino_game`).
+2. **`spec/assets.json`**:
+   - Nested under `"models"` and `"inputs"`, keyed by **filename with extension** (e.g. `"language_detector.tflite"`, `"cat_and_dog.jpg"`).
+   - Models: `{"repo": "litert-community/...", "file": "...", "revision": "<40-hex>", "sha256": "<64-hex>", "bytes": <int>}`.
+   - Inputs: `{"url": "https://storage.googleapis.com/mediapipe-*", "sha256": "<64-hex>", "bytes": <int>}` (or commit-pinned `https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples-web/<40-hex>/...`).
+3. **`spec/<domain>/<task>.json`**:
+   - **Task-level keys**:
+     - `domain`, `task`, `heading`: identifiers and report title.
+     - `samples`: per-platform sample locations (`"python"`, `"android"`, `"ios"`, `"web"`). A task only generates cases for platforms listed here.
+     - `delegates` *(optional)*: per-platform delegate override (e.g. `{"web": ["CPU"]}`); unlisted platforms run all delegates from `index.json`.
+     - `models`: list of `{"id", "asset", optional "large": true, optional "platforms": [...], optional "delegates": {...}}`. **`models[0]` is the default model downloaded by samples.**
+     - `modes`: list of `{"id", "options": {...}, optional "platforms": [...], optional "models": [...]}`.
+     - `unsupported` *(optional)*: combinations MediaPipe rejects (`delegate`, `error` [string or list of accepted substrings], `reason`, optional `platform`/`model`/`system`).
+     - `tests`: ground-truth test definitions. **Every `(model, mode)` pair must be covered by exactly one test.**
+   - **Test-level keys**:
+     - `models`, `modes` *(optional; default: all of the task)*: which models/modes this test covers.
+     - `about`: human-readable description of what must hold (platform-agnostic — no mention of files/CLI flags).
+     - `note` *(anywhere in JSON)*: comment explaining how ground truth was established (stripped when loaded).
+     - `options`: camelCase MediaPipe task options (`runningMode`, `scoreThreshold`, `maxResults`, `numFaces`, `numHands`, `l2Normalize`, `quantize`, `limit`, etc.). **Merge precedence: `mode` < `test` < `inMode`** (later wins).
+     - `steps`: list of inputs (`key`, optional `caption`, input key: `image` / `audio` / `text` / `pair` / `query` / `point` / `lasso` / `negativeStroke`, optional per-step `expect` and `files`).
+     - `expect`: semantic assertion (`"type"` names the verifier in `verify.py`); coordinates are image fractions with tolerances wide enough to hold across all 4 platforms and both delegates.
+     - `inMode` *(optional)*: per-mode overrides (`about` replaces; `options` and `expect` merge key-by-key).
+     - `files` *(optional)*: output artifact roles checked on `"files": true` platforms (`annotated`, `figure`, `mask`, `blurred`, `overlay`, `audio`).
+     - Shared task fixtures *(optional)*: `probes`, `index`, `questions`, `listenWith`.
+
+### Expectation Types & Observation `data` Shapes (`verify.py` / `spec/README.md`)
+All runners (Python `worker.OBSERVERS`, Android `Run(step.key, json(...))`, iOS `ValidationRun(key: step.key, data: [...])`, Web Playwright runner) must emit matching observation `data` shapes for each of the 18 `expect.type` verifiers:
+
+| `expect.type` | What `verify.py` Checks | Expected Observation `data` Shape |
+|---|---|---|
+| `detections` | Objects detected with label, score, IoU overlap, `onlyLabels` | `{"imageWidth", "imageHeight", "detections": [{"label", "score", "box": {"x", "y", "width", "height"}}]}` (box in pixels) |
+| `faces` | Face count, score, eye/nose keypoints, box size | `{"imageWidth", "imageHeight", "detections": [{"score", "box", "keypoints": [[x, y], ...]}]}` (keypoints as fractions) |
+| `landmarks` | Per-group landmark counts, named points, `equals`, `ranges`, `fields`, optional `mask` | Group keys → `[{"landmarks": [[x, y], ...], "score", <fields>}]`, plus `equals`, `values`, optional `mask` |
+| `classification`, `textLabels` | Top label in `labels` (or `"match": "present"`), `minScore` | `{"categories": [{"label": String, "score": Double}]}` (**key is `"categories"`, NOT `"labels"`**) |
+| `similarity` | Cosine similarity in `range`; `ordered` pair separation | `{"similarity": Double}` |
+| `audioClassification` | Every full window gets expected label at right timestamps | `{"results": [{"timestampMs": Int, "categories": [{"label", "score"}]}]}` |
+| `audioStream` | Live mic stream chunks match label above `minFraction` (Web) | `{"results": [{"categories": [{"label", "score"}]}]}` |
+| `transcript` | Matches `reference` (`maxWordErrorRate`/`minWordRecall`), final segments | `{"clipMs": Double, "segments": [{"transcript", "isFinal", "fromMs", "toMs"}]}` |
+| `speech` | Plausible audio duration/RMS/peak, word timestamps, CPU ASR round-trip (`listenWith`) | `{"pieces": [...], "sampleRateHz", "durationSec", "rms", "peak", "nonFinite", "wordTimestamps", "heard"}` |
+| `retrieval` | Top retrieved record matches `top` for each query | `{"results": [{"id": String, "score": Double}]}` (best first) |
+| `decisions` | Boolean/Choice/Score answers + agreeing probabilities | Subset of `{"urgent": {...}, "department": {...}, "severity": {...}}` |
+| `photoCompliance` | Every compliance rule judged; compliant pass, non-compliant fail `failingRule` (Web) | `{"rules": [{"id": String, "passed": Bool}]}` |
+| `gameDecisions` | Every recorded scene decision matches expected action + `requiredActions` (Web) | `{"decisions": [{"scene": String, "action": String}]}` |
+| `segmentation` | Category area fractions/centroids + optional confidence mask | `{"imageWidth", "imageHeight", "maskWidth", "maskHeight", "labels", "classes": [...], "confidence"}` |
+| `selection` | Selected mask area/centroid/bounds + `probes` inclusion | `{"imageWidth", "imageHeight", "mask": {...}, "probes": {...}}` |
+| `proofreading` | Fixed text + diff corrections leading from input to result | `{"proofreadText": String, "corrections": [{"type": "SAME"\|"INSERTION"\|"DELETION", "text"}]}` |
+| `summary` | Shorter than input, right format, topical | `{"summary": String}` |
+
+### Python Registration (`python_adapter.py` & `worker.py`)
+- `python_adapter.OBSERVERS`, `FLAGS`, `FIXED`, and `OUTPUTS` are keyed by **`task` without domain prefix** (e.g. `OBSERVERS['language_detector'] = 'language_detection'`, NOT `'text/language_detector'`).
+- `worker.OBSERVERS[name](returned, invocation)` returns a single `dict` (single-step) or a `list` of `{'key', 'data'}` (batch invocations).
+- Core modules: `spec.py`, `assets.py`, `verify.py`, `policy.py`, `report.py`, `verify_observations.py` (shared stdlib-only); platform runners: `run_local.py` + `python_adapter.py` + `worker.py`; `run_android.py` + `android_adapter.py`; `run_ios.py` + `ios_adapter.py`.
 
 ### Strict Invariants Enforced by `self_test.py` & `spec.py check`
 1. **Python 3.9 compatibility**: The 7 shared stdlib-only scripts (`spec.py`, `policy.py`, `verify.py`, `report.py`, `verify_observations.py`, `run_android.py`, `run_ios.py`) must run on macOS `/usr/bin/python3` (Python 3.9). `test_shared_scripts_are_python39_compatible` AST-checks for forbidden 3.10+ syntax (`match`, `isinstance(..., X | Y)`, `zip(..., strict=...)`, `dataclass(slots=...)`, and PEP 604 `X | Y` without `from __future__ import annotations`).
@@ -407,9 +453,9 @@ python3 .github/scripts/bump_mediapipe_version.py <version> --all --verify-gmave
    - Mirror an existing SwiftUI + Swift 6 sample (4-file layout, minimal `*App.swift`, `public` `<Sample>View(viewModel:)`, `@Observable @MainActor public final class <Sample>ViewModel(locator:autoLoad:)` with `async` load/configure/inference methods, `public actor <Sample>Helper(locator:)`, `MediaPipeSampleUI`, `branch = master` SPM ref, `../../../ios-common`, `RunScripts/download_models.sh`, `*Tests.swift`).
 3. **Python (`examples/<task>/python/`)**:
    - Add `<task>.py` (`run(...)`, `main(argv=None)`, `hf_hub_download`, `MODEL_REPO`/`MODEL_FILENAME`, `--model`, `--delegate`, standard option/input/output flags) and matching `<task>.ipynb` notebook (cleared outputs, Apache 2.0 form cell, Colab badge, `hf_hub_download`).
-4. **Release Validation**:
+4. **Cross-Platform Test Case Specs & Release Validation**:
    - Pin models/inputs in `.github/scripts/release_validate/spec/assets.json`.
-   - Create `.github/scripts/release_validate/spec/<domain>/<task>.json` and register `"<domain>/<task>"` in `spec/index.json`.
+   - Create `.github/scripts/release_validate/spec/<domain>/<task>.json` (include `"web": "#/<domain>/<task>"` in `samples` and add `examples/<task>/js/README.md` if a matching demo exists in `mediapipe-samples-web`, or omit `"web"` until Web supports it) and register `"<domain>/<task>"` in `spec/index.json`.
    - Register in `.github/scripts/release_validate/python_adapter.py` (`OBSERVERS`, `FLAGS`, `FIXED`, `OUTPUTS`, `_inputs` if needed) and `worker.py` / `spec.py` / `verify.py` if adding a new observer or expectation type.
    - Add `android-validation/adapters/<task>/<PascalTask>Adapter.kt` (`TaskAdapter` + `prepareActivity`/`precreateViewModel` if eager-init) and `ios-validation/adapters/<task>/<PascalTask>Adapter.swift` (`TaskAdapter` + `public static func makeInteractiveView(locator:)`).
    - Update hardcoded counts in `.github/scripts/release_validate/self_test.py` (and `test_bump_mediapipe_version.py` if introducing a new `com.google.mediapipe:*` Maven artifact).
@@ -420,7 +466,7 @@ python3 .github/scripts/bump_mediapipe_version.py <version> --all --verify-gmave
 
 ### Playbook B: Adding a New Model or Mode to an Existing Task
 1. Pin the new model/input in `.github/scripts/release_validate/spec/assets.json` (`sha256`, `bytes`, HF `repo`/`file`/`revision` or approved `url`).
-2. Add the model or mode to `.github/scripts/release_validate/spec/<domain>/<task>.json` (set `"large": true` for large models; ensure every `(model, mode)` pair is covered by exactly one test).
+2. Add the model or mode to `.github/scripts/release_validate/spec/<domain>/<task>.json` (set `"large": true` for large models; use `"platforms"` if Web or another platform does not support it yet; ensure every `(model, mode)` pair is covered by exactly one test).
 3. Update model downloads, UI pickers, and ViewModel/Helper enums in Android (`download_*.gradle.kts`, `*Helper.kt`, `*ViewModel.kt`, `*Screen.kt`), iOS (`download_models.sh`, `project.pbxproj`, `*Helper.swift`, `*ViewModel.swift`, `*View.swift`), and Python (if changing `models[0]`, update `MODEL_REPO`/`MODEL_FILENAME` and notebook).
 4. Map the new `"<modelId>"` or mode option in `android-validation/adapters/<task>/<PascalTask>Adapter.kt`, `ios-validation/adapters/<task>/<PascalTask>Adapter.swift`, and `python_adapter.py`.
 5. Update hardcoded matrix counts in `.github/scripts/release_validate/self_test.py`.
