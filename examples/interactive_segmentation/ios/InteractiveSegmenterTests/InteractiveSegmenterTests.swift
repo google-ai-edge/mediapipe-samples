@@ -15,7 +15,6 @@
 import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 @testable import InteractiveSegmenter
 
@@ -34,13 +33,15 @@ final class InteractiveSegmenterTests: XCTestCase {
     static let wallUpperRight = NormalizedPoint(x: 0.90, y: 0.30)
   }
 
-  private static func loadBundledImage(_ photo: BundledSamplePhoto) throws -> UIImage {
+  private static func loadBundledImage(_ photo: BundledSamplePhoto) throws -> CGImage {
     let url = try XCTUnwrap(
       photo.url(in: .main),
       "Missing bundled sample image \(photo.resourceName).\(photo.fileExtension)"
     )
-    let raw = try XCTUnwrap(UIImage(contentsOfFile: url.path), "Failed to decode \(url.lastPathComponent)")
-    return try XCTUnwrap(InteractiveSegmenterViewModel.normalizeUIImage(raw))
+    return try XCTUnwrap(
+      SampleImageIO.decodeUprightCGImage(at: url, maxDimension: 1200),
+      "Failed to decode \(url.lastPathComponent)"
+    )
   }
 
   private func assertSelection(
@@ -303,17 +304,16 @@ final class InteractiveSegmenterTests: XCTestCase {
     let overlayNoContour = try XCTUnwrap(
       InteractiveMaskRenderer.renderOverlayImage(from: result, showContour: false)
     )
-    XCTAssertEqual(overlayWithContour.cgImage?.width, result.maskWidth)
-    XCTAssertEqual(overlayWithContour.cgImage?.height, result.maskHeight)
-    XCTAssertEqual(overlayNoContour.cgImage?.width, result.maskWidth)
+    XCTAssertEqual(overlayWithContour.width, result.maskWidth)
+    XCTAssertEqual(overlayWithContour.height, result.maskHeight)
+    XCTAssertEqual(overlayNoContour.width, result.maskWidth)
 
     // Verify Cutout renderer keeps foreground opaque and background transparent
-    let cutout = try XCTUnwrap(
+    let cutoutCG = try XCTUnwrap(
       InteractiveMaskRenderer.renderCutoutImage(sourceImage: image, result: result)
     )
-    let cutoutCG = try XCTUnwrap(cutout.cgImage)
-    XCTAssertEqual(cutoutCG.width, image.cgImage?.width)
-    XCTAssertEqual(cutoutCG.height, image.cgImage?.height)
+    XCTAssertEqual(cutoutCG.width, image.width)
+    XCTAssertEqual(cutoutCG.height, image.height)
 
     let fgAlpha = try alphaValue(of: cutoutCG, at: PetsProbes.corgiChest)
     let bgAlpha = try alphaValue(of: cutoutCG, at: PetsProbes.wallUpperLeft)
@@ -448,8 +448,9 @@ final class InteractiveSegmenterTests: XCTestCase {
     let mugURL = try XCTUnwrap(BundledSamplePhoto.coffeeMug.url(in: .main))
     let rawBytes = try Data(contentsOf: mugURL)
     let decoded = try XCTUnwrap(InteractiveSegmenterViewModel.decodeNormalizedImage(from: rawBytes))
-    XCTAssertEqual(decoded.imageOrientation, .up)
-    XCTAssertEqual(decoded.scale, 1.0)
+    XCTAssertGreaterThan(decoded.width, 0)
+    XCTAssertGreaterThan(decoded.height, 0)
+    XCTAssertLessThanOrEqual(max(decoded.width, decoded.height), 1200)
 
     let encoded = await viewModel.setImage(decoded, label: "My Mug")
     XCTAssertTrue(encoded)

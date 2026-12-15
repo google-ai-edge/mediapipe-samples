@@ -64,7 +64,7 @@ public struct SemanticRetrieverView: View {
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
               isSearchFocused = false
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -87,19 +87,11 @@ public struct SemanticRetrieverView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Semantic Retriever",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Semantic Retriever",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         SemanticRetrieverSettingsSheet(viewModel: viewModel)
@@ -270,7 +262,7 @@ public struct SemanticRetrieverView: View {
       if record.isImage,
         let thumb = viewModel.thumbnail(for: record.recordId, imageData: record.imageData)
       {
-        Image(uiImage: thumb)
+        Image(sampleCGImage: thumb)
           .resizable()
           .scaledToFill()
           .frame(width: 36, height: 36)
@@ -338,7 +330,7 @@ public struct SemanticRetrieverView: View {
 
       Button {
         isSearchFocused = false
-        dismissKeyboard()
+        MediaPipePlatform.dismissKeyboard()
         viewModel.triggerSearch()
       } label: {
         HStack(spacing: 5) {
@@ -519,17 +511,6 @@ public struct SemanticRetrieverView: View {
     .padding(.vertical, 20)
     .mediaPipeCard(cornerRadius: 18)
   }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
-  }
 }
 
 // MARK: - Library Action Pill
@@ -563,7 +544,7 @@ private struct LibraryActionPill: View {
 private struct SearchResultCard: View {
   let rank: Int
   let item: SearchResultItem
-  let thumbnail: UIImage?
+  let thumbnail: CGImage?
 
   private var clampedScore: Double {
     min(max(item.score, 0.0), 1.0)
@@ -660,7 +641,7 @@ private struct SearchResultCard: View {
     ZStack(alignment: .topLeading) {
       Group {
         if item.isImage, let thumbnail {
-          Image(uiImage: thumbnail)
+          Image(sampleCGImage: thumbnail)
             .resizable()
             .scaledToFill()
         } else if item.isImage {
@@ -735,8 +716,13 @@ private struct AddTextNoteSheet: View {
           Text("Text notes are embedded into the same 768d vector space as photos.")
         }
       }
+      #if os(macOS)
+      .formStyle(.grouped)
+      #endif
       .navigationTitle("Add Text Note")
+      #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
+      #endif
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") {
@@ -755,8 +741,12 @@ private struct AddTextNoteSheet: View {
       }
     }
     .tint(MediaPipePalette.tealPrimary)
+    #if os(iOS)
     .presentationDetents([.medium])
     .presentationDragIndicator(.visible)
+    #elseif os(macOS)
+    .frame(minWidth: 420, idealWidth: 460, minHeight: 340, idealHeight: 400)
+    #endif
   }
 }
 
@@ -782,7 +772,7 @@ private struct IndexedLibrarySheet: View {
                 if record.isImage,
                   let thumb = viewModel.thumbnail(for: record.recordId, imageData: record.imageData)
                 {
-                  Image(uiImage: thumb)
+                  Image(sampleCGImage: thumb)
                     .resizable()
                     .scaledToFill()
                     .frame(width: 44, height: 44)
@@ -836,7 +826,9 @@ private struct IndexedLibrarySheet: View {
         }
       }
       .navigationTitle("Indexed Library")
+      #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
+      #endif
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
           Button("Done") {
@@ -847,8 +839,12 @@ private struct IndexedLibrarySheet: View {
       }
     }
     .tint(MediaPipePalette.tealPrimary)
+    #if os(iOS)
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
+    #elseif os(macOS)
+    .frame(minWidth: 420, idealWidth: 480, minHeight: 380, idealHeight: 500)
+    #endif
   }
 }
 

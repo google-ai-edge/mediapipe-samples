@@ -14,9 +14,6 @@
 
 import MediaPipeSampleUI
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Sleek SwiftUI screen for the MediaPipe Text Proofreader sample app.
 public struct TextProofreaderView: View {
@@ -59,7 +56,7 @@ public struct TextProofreaderView: View {
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -81,7 +78,7 @@ public struct TextProofreaderView: View {
             isBusy: viewModel.isBusy,
             isEnabled: viewModel.canProofread
           ) {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerProofread()
           }
           .accessibilityIdentifier("proofread_button")
@@ -93,7 +90,7 @@ public struct TextProofreaderView: View {
               displayMode: $viewModel.displayMode,
               modelName: viewModel.selectedModel.displayName,
               onApplyFix: {
-                dismissKeyboard()
+                MediaPipePlatform.dismissKeyboard()
                 viewModel.applyCorrectedToInput()
               }
             )
@@ -111,35 +108,16 @@ public struct TextProofreaderView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Text Proofreader",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Text Proofreader",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         TextProofreaderSettingsSheet(viewModel: viewModel)
       }
     }
-  }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
   }
 }
 
@@ -412,9 +390,7 @@ private struct ProofreadResultCard: View {
   private func copyToClipboard() {
     let text = textToCopy.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { return }
-    #if canImport(UIKit)
-    UIPasteboard.general.string = text
-    #endif
+    MediaPipePlatform.copyToClipboard(text)
     copyTrigger += 1
     withAnimation(.snappy(duration: 0.2)) {
       copiedFeedback = true

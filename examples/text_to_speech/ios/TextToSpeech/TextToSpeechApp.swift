@@ -18,7 +18,8 @@ import SwiftUI
 @main
 struct TextToSpeechApp: App {
   @State private var viewModel = TextToSpeechViewModel(
-    autoSynthesizeOnInitialLoad: true,
+    autoLoad: !MediaPipePlatform.isRunningUnitTests,
+    autoSynthesizeOnInitialLoad: !MediaPipePlatform.isRunningUnitTests,
     playAudioOnInitialAutoSynthesize: false
   )
 
@@ -27,5 +28,6 @@ struct TextToSpeechApp: App {
       TextToSpeechView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

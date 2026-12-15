@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct TextClassifierApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       TextClassifierView(
-        viewModel: TextClassifierViewModel(autoClassifyOnInitialLoad: true)
+        viewModel: TextClassifierViewModel(
+          autoLoad: shouldAutoStart,
+          autoClassifyOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

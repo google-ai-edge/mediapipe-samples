@@ -110,6 +110,20 @@ public final class SampleSession {
     return url
   }
 
+  /// Loads a pinned input image from `validation/inputs/` as an upright `CGImage`.
+  public func inputCGImage(_ asset: String) throws -> CGImage {
+    let url = try inputFile(asset)
+    guard let image = SampleImageIO.decodeUprightCGImage(at: url) else {
+      throw RunnerError("Could not decode the input image '\(asset)'.")
+    }
+    return image
+  }
+
+  /// Returns the exact pixel dimensions of `image`.
+  public func pixelSize(of image: CGImage) -> (width: Int, height: Int) {
+    (image.width, image.height)
+  }
+
   /// Loads a pinned input image from `validation/inputs/`.
   public func inputImage(_ asset: String) throws -> UIImage {
     let url = try inputFile(asset)

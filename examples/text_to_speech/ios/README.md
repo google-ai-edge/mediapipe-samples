@@ -1,8 +1,8 @@
-# MediaPipe Tasks Text-to-Speech iOS Demo
+# MediaPipe Tasks Text-to-Speech iOS & macOS Demo
 
 ### Overview
 
-This iOS app synthesizes natural speech entirely on-device using the MediaPipe
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ Apple Silicon) synthesizes natural speech entirely on-device using the MediaPipe
 `TextToSpeech` task (`MediaPipeTasksAudio`), supporting both **unary** and
 **clause-by-clause streaming** synthesis with live waveform visualization,
 one-tap audio playback, language & voice selection, speaking-rate control, and
@@ -47,15 +47,18 @@ both standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon Mac
+  running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/text_to_speech/ios/TextToSpeech.xcodeproj` in Xcode.
-2. Wait for Swift Package Manager to resolve `MediaPipeTasksAudio` and the local
+2. Select either **My Mac (arm64)** or an iOS device/simulator as the run
+   destination.
+3. Wait for Swift Package Manager to resolve `MediaPipeTasksAudio` and the local
    `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
+4. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
    verifies all four LiteRT-LM model assets on the first build.
 
 ### Building and testing from the command line
@@ -65,6 +68,20 @@ cd examples/text_to_speech/ios
 
 # Download and verify model SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on macOS (Apple Silicon)
+xcodebuild test \
+  -project TextToSpeech.xcodeproj \
+  -scheme TextToSpeech \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+
+# Build for macOS arm64 (CI check)
+xcodebuild build \
+  -project TextToSpeech.xcodeproj \
+  -scheme TextToSpeech \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

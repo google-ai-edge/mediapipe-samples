@@ -73,19 +73,11 @@ public struct InteractiveSegmenterView: View {
       .padding(.bottom, 12)
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .animation(.snappy(duration: 0.24), value: viewModel.errorMessage != nil)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Interactive Segmenter",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Interactive Segmenter",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         InteractiveSegmenterSettingsSheet(viewModel: viewModel)
@@ -258,11 +250,14 @@ private struct InteractiveStageCard: View {
   @ViewBuilder
   private func canvasContent(in containerSize: CGSize) -> some View {
     if let inputImage = viewModel.inputImage {
-      let fittedRect = Self.aspectFitRect(for: inputImage.size, in: containerSize)
+      let fittedRect = Self.aspectFitRect(
+        for: CGSize(width: inputImage.width, height: inputImage.height),
+        in: containerSize
+      )
 
       ZStack {
         if viewModel.maskDisplayStyle == .cutout, let cutoutImage = viewModel.cutoutImage {
-          Image(uiImage: cutoutImage)
+          Image(sampleCGImage: cutoutImage)
             .resizable()
             .interpolation(.high)
             .frame(width: fittedRect.width, height: fittedRect.height)
@@ -270,7 +265,7 @@ private struct InteractiveStageCard: View {
             .position(x: fittedRect.midX, y: fittedRect.midY)
             .transition(.opacity)
         } else {
-          Image(uiImage: inputImage)
+          Image(sampleCGImage: inputImage)
             .resizable()
             .interpolation(.high)
             .frame(width: fittedRect.width, height: fittedRect.height)
@@ -278,7 +273,7 @@ private struct InteractiveStageCard: View {
             .position(x: fittedRect.midX, y: fittedRect.midY)
 
           if let overlayMask = viewModel.overlayMaskImage {
-            Image(uiImage: overlayMask)
+            Image(sampleCGImage: overlayMask)
               .resizable()
               .interpolation(.high)
               .frame(width: fittedRect.width, height: fittedRect.height)
@@ -675,7 +670,7 @@ private struct SamplePhotoStripCard: View {
             VStack(spacing: 4) {
               Group {
                 if let thumb = viewModel.thumbnail(for: photo) {
-                  Image(uiImage: thumb)
+                  Image(sampleCGImage: thumb)
                     .resizable()
                     .scaledToFill()
                 } else {

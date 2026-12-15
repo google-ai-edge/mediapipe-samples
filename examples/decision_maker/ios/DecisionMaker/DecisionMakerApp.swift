@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct DecisionMakerApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       DecisionMakerView(
-        viewModel: DecisionMakerViewModel(autoEvaluateOnInitialLoad: true)
+        viewModel: DecisionMakerViewModel(
+          autoLoad: shouldAutoStart,
+          autoEvaluateOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

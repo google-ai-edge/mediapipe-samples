@@ -697,9 +697,11 @@ public final class AudioClassifierViewModel {
     guard let clip = cachedDecodedClip else { return }
 
     do {
+      #if os(iOS)
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(.playback, mode: .default)
       try session.setActive(true)
+      #endif
 
       let wavData = clip.makeWavData()
       let player = try AVAudioPlayer(data: wavData)
@@ -757,24 +759,14 @@ public final class AudioClassifierViewModel {
   }
 
   private static func currentMicrophonePermission() -> MicrophonePermissionState {
-    switch AVAudioApplication.shared.recordPermission {
+    switch MediaPipePlatform.microphonePermissionStatus() {
     case .granted: return .granted
     case .denied: return .denied
     case .undetermined: return .undetermined
-    @unknown default: return .undetermined
     }
   }
 
   private func requestMicrophonePermissionIfNeeded() async -> Bool {
-    switch AVAudioApplication.shared.recordPermission {
-    case .granted:
-      return true
-    case .denied:
-      return false
-    case .undetermined:
-      return await AVAudioApplication.requestRecordPermission()
-    @unknown default:
-      return false
-    }
+    await MediaPipePlatform.requestMicrophoneAccess()
   }
 }

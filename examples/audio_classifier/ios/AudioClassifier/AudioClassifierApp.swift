@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct AudioClassifierApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       AudioClassifierView(
-        viewModel: AudioClassifierViewModel(autoClassifyOnInitialLoad: true)
+        viewModel: AudioClassifierViewModel(
+          autoLoad: shouldAutoStart,
+          autoClassifyOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }
