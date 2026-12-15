@@ -99,7 +99,7 @@ public struct FaceLandmarkerAdapter: TaskAdapter {
       let output: FaceLandmarkerOutput?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         viewModel.currentImage = image
         output = await viewModel.detect(image: image)
       case .video:

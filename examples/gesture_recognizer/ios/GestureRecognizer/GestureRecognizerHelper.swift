@@ -15,10 +15,13 @@
 import AVFoundation
 import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
 import os
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Supported MediaPipe Gesture Recognizer model assets.
 public enum GestureRecognizerModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -543,6 +546,12 @@ private final class LiveStreamResultBridge: Sendable {
     }
   }
 
+  func removeSubmission(timestampMs: Int) {
+    state.withLock { state in
+      state.pendingFrames.removeValue(forKey: timestampMs)
+    }
+  }
+
   func finish() {
     let continuation = state.withLock { state -> AsyncStream<Result<GestureRecognitionResult, GestureRecognizerError>>.Continuation? in
       let current = state.continuation
@@ -672,15 +681,15 @@ public actor GestureRecognizerHelper {
   }
 
   /// Performs synchronous single-image gesture recognition (`IMAGE` running mode).
-  public func recognize(image: UIImage) throws -> GestureRecognitionResult {
+  public func recognize(image: CGImage) throws -> GestureRecognitionResult {
     let (recognizer, _) = try requireRecognizer(for: .image)
     let normalized = try Self.normalizeImage(image)
-    let imageSize = Self.pixelSize(of: normalized)
+    let imageSize = CGSize(width: normalized.width, height: normalized.height)
 
     let start = ContinuousClock.now
     let rawResult: GestureRecognizerResult
     do {
-      let mpImage = try MPImage(uiImage: normalized)
+      let mpImage = try MPImage(cgImage: normalized)
       rawResult = try recognizer.recognize(image: mpImage)
     } catch {
       throw GestureRecognizerError.inferenceFailed(error.localizedDescription)
@@ -701,7 +710,7 @@ public actor GestureRecognizerHelper {
     guard !imageData.isEmpty else {
       throw GestureRecognizerError.invalidImage("Image data is empty.")
     }
-    guard let image = UIImage(data: imageData) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(from: imageData) else {
       throw GestureRecognizerError.invalidImage("Unable to decode image data.")
     }
     return try recognize(image: image)
@@ -724,17 +733,17 @@ public actor GestureRecognizerHelper {
   ///
   /// `timestampMs` must increase monotonically across calls on the same recognizer instance.
   public func recognizeVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) throws -> GestureRecognitionResult {
     let (recognizer, _) = try requireRecognizer(for: .video)
     let normalized = try Self.normalizeImage(image)
-    let imageSize = Self.pixelSize(of: normalized)
+    let imageSize = CGSize(width: normalized.width, height: normalized.height)
 
     let start = ContinuousClock.now
     let rawResult: GestureRecognizerResult
     do {
-      let mpImage = try MPImage(uiImage: normalized)
+      let mpImage = try MPImage(cgImage: normalized)
       rawResult = try recognizer.recognize(
         videoFrame: mpImage,
         timestampInMilliseconds: timestampMs
@@ -809,9 +818,8 @@ public actor GestureRecognizerHelper {
         break
       }
 
-      let uiImage = UIImage(cgImage: cgImage)
       videoSize = CGSize(width: cgImage.width, height: cgImage.height)
-      let result = try recognizeVideoFrame(image: uiImage, timestampMs: timestampMs)
+      let result = try recognizeVideoFrame(image: cgImage, timestampMs: timestampMs)
       totalInferenceMs += result.inferenceTimeMs
       frames.append(GestureVideoFrameResult(timestampMs: timestampMs, result: result))
       onProgress?(index + 1, frameCount)
@@ -841,7 +849,7 @@ public actor GestureRecognizerHelper {
   /// Submits a live camera `CMSampleBuffer` for asynchronous recognition (`LIVE_STREAM` mode).
   public func recognizeAsync(
     sampleBuffer: SendableSampleBuffer,
-    orientation: UIImage.Orientation = .up,
+    orientation: CGImagePropertyOrientation = .up,
     timestampMs: Int
   ) throws {
     let (recognizer, _) = try requireRecognizer(for: .liveStream)
@@ -870,22 +878,26 @@ public actor GestureRecognizerHelper {
     )
 
     do {
-      let mpImage = try MPImage(sampleBuffer: sampleBuffer.buffer, orientation: orientation)
+      let mpImage = try MPImage(
+        sampleBuffer: sampleBuffer.buffer,
+        orientation: Self.mpImageOrientation(from: orientation)
+      )
       try recognizer.recognizeAsync(image: mpImage, timestampInMilliseconds: timestampMs)
     } catch {
+      bridge.removeSubmission(timestampMs: timestampMs)
       throw GestureRecognizerError.inferenceFailed(error.localizedDescription)
     }
   }
 
-  /// Submits a `UIImage` for asynchronous recognition (`LIVE_STREAM` mode), useful for tests.
-  public func recognizeAsync(image: UIImage, timestampMs: Int) throws {
+  /// Submits a `CGImage` for asynchronous recognition (`LIVE_STREAM` mode), useful for tests.
+  public func recognizeAsync(image: CGImage, timestampMs: Int) throws {
     let (recognizer, _) = try requireRecognizer(for: .liveStream)
     guard let bridge = liveStreamBridge else {
       throw GestureRecognizerError.notInitialized
     }
 
     let normalized = try Self.normalizeImage(image)
-    let imageSize = Self.pixelSize(of: normalized)
+    let imageSize = CGSize(width: normalized.width, height: normalized.height)
 
     bridge.recordSubmission(
       timestampMs: timestampMs,
@@ -894,9 +906,10 @@ public actor GestureRecognizerHelper {
     )
 
     do {
-      let mpImage = try MPImage(uiImage: normalized)
+      let mpImage = try MPImage(cgImage: normalized)
       try recognizer.recognizeAsync(image: mpImage, timestampInMilliseconds: timestampMs)
     } catch {
+      bridge.removeSubmission(timestampMs: timestampMs)
       throw GestureRecognizerError.inferenceFailed(error.localizedDescription)
     }
   }
@@ -918,47 +931,63 @@ public actor GestureRecognizerHelper {
     return (recognizer, activeConfiguration)
   }
 
-  /// Normalizes any `UIImage` into an upright `.up` 8-bit sRGB RGBA image so `MPImage(uiImage:)`
-  /// accepts all Photo Library formats (HEIC, grayscale PNG, EXIF-rotated JPEG) and normalized
-  /// landmarks align 1:1 with the displayed image.
-  public nonisolated static func normalizeImage(_ image: UIImage) throws -> UIImage {
-    let pixelWidth = Int((image.size.width * image.scale).rounded())
-    let pixelHeight = Int((image.size.height * image.scale).rounded())
+  /// Normalizes any `CGImage` into an 8-bit sRGB RGBA image so `MPImage(cgImage:)`
+  /// accepts all Photo Library formats and normalized landmarks align 1:1 with the displayed image.
+  public nonisolated static func normalizeImage(_ image: CGImage) throws -> CGImage {
+    let pixelWidth = image.width
+    let pixelHeight = image.height
     guard pixelWidth > 0, pixelHeight > 0 else {
       throw GestureRecognizerError.invalidImage("Image has zero dimensions.")
     }
 
-    if image.imageOrientation == .up,
-      let cgImage = image.cgImage,
-      cgImage.bitsPerComponent == 8,
-      cgImage.bitsPerPixel == 32,
-      cgImage.colorSpace?.model == .rgb,
-      cgImage.alphaInfo != .none
+    if image.bitsPerComponent == 8,
+      image.bitsPerPixel == 32,
+      image.colorSpace?.model == .rgb,
+      image.alphaInfo != .none
     {
       return image
     }
 
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    format.preferredRange = .standard
-
-    let targetSize = CGSize(width: pixelWidth, height: pixelHeight)
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo =
+      CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: pixelWidth,
+        height: pixelHeight,
+        bitsPerComponent: 8,
+        bytesPerRow: pixelWidth * 4,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
+      throw GestureRecognizerError.invalidImage("Unable to create graphics context for image.")
     }
-    guard rendered.cgImage != nil else {
+    context.draw(image, in: CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
+    guard let rendered = context.makeImage() else {
       throw GestureRecognizerError.invalidImage("Unable to render image into RGBA buffer.")
     }
     return rendered
   }
 
-  private nonisolated static func pixelSize(of image: UIImage) -> CGSize {
-    if let cgImage = image.cgImage, image.imageOrientation == .up {
-      return CGSize(width: cgImage.width, height: cgImage.height)
+  private nonisolated static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
     }
-    return CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+    #else
+    return orientation
+    #endif
   }
 
   fileprivate nonisolated static func convertResult(

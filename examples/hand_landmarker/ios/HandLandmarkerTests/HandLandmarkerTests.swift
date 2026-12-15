@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 
 @testable import HandLandmarker
@@ -22,20 +22,26 @@ import XCTest
 final class HandLandmarkerTests: XCTestCase {
   // MARK: - Helpers
 
-  private func loadBundledPhoto(_ photo: BundledHandPhoto) throws -> UIImage {
+  private func loadBundledPhoto(_ photo: BundledHandPhoto) throws -> CGImage {
     let url = try XCTUnwrap(
       photo.url(in: .main),
       "Missing bundled sample photo \(photo.resourceName).\(photo.fileExtension)"
     )
-    let data = try Data(contentsOf: url)
-    return try XCTUnwrap(UIImage(data: data), "Unable to decode \(url.lastPathComponent)")
+    return try XCTUnwrap(
+      SampleImageIO.decodeUprightCGImage(at: url),
+      "Unable to decode \(url.lastPathComponent)"
+    )
   }
 
-  private func loadTestThumbsUpImage() throws -> UIImage {
+  private func loadTestThumbsUpImage() throws -> CGImage {
     let testBundle = Bundle(for: HandLandmarkerTests.self)
-    return try XCTUnwrap(
-      UIImage(named: "thumbs-up.png", in: testBundle, compatibleWith: nil),
+    let url = try XCTUnwrap(
+      testBundle.url(forResource: "thumbs-up", withExtension: "png"),
       "Missing thumbs-up.png in HandLandmarkerTests bundle"
+    )
+    return try XCTUnwrap(
+      SampleImageIO.decodeUprightCGImage(at: url),
+      "Unable to decode thumbs-up.png in HandLandmarkerTests bundle"
     )
   }
 
@@ -86,9 +92,8 @@ final class HandLandmarkerTests: XCTestCase {
     for photo in BundledHandPhoto.all {
       let image = try loadBundledPhoto(photo)
       let normalized = try HandLandmarkerHelper.normalizedRGBAImage(from: image)
-      XCTAssertEqual(normalized.imageOrientation, .up)
-      XCTAssertGreaterThan(normalized.size.width, 0)
-      XCTAssertGreaterThan(normalized.size.height, 0)
+      XCTAssertGreaterThan(normalized.width, 0)
+      XCTAssertGreaterThan(normalized.height, 0)
     }
   }
 

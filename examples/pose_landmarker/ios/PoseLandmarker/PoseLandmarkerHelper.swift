@@ -12,12 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import Accelerate
 import AVFoundation
 import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 
 // MARK: - Model & Delegate Options
 
@@ -359,29 +363,25 @@ public struct PoseSegmentationMask: Equatable, Sendable {
     self.rgbaData = rgbaData
   }
 
-  /// Creates a `UIImage` from the premultiplied RGBA8 mask buffer.
-  public func makeOverlayImage() -> UIImage? {
+  /// Creates a `CGImage` from the premultiplied RGBA8 mask buffer.
+  public func makeOverlayImage() -> CGImage? {
     guard width > 0, height > 0, rgbaData.count == width * height * 4 else { return nil }
     let colorSpace = CGColorSpaceCreateDeviceRGB()
     let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
-    guard let provider = CGDataProvider(data: rgbaData as CFData),
-      let cgImage = CGImage(
-        width: width,
-        height: height,
-        bitsPerComponent: 8,
-        bitsPerPixel: 32,
-        bytesPerRow: width * 4,
-        space: colorSpace,
-        bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
-        provider: provider,
-        decode: nil,
-        shouldInterpolate: true,
-        intent: .defaultIntent
-      )
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
+    guard let provider = CGDataProvider(data: rgbaData as CFData) else { return nil }
+    return CGImage(
+      width: width,
+      height: height,
+      bitsPerComponent: 8,
+      bitsPerPixel: 32,
+      bytesPerRow: width * 4,
+      space: colorSpace,
+      bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+      provider: provider,
+      decode: nil,
+      shouldInterpolate: true,
+      intent: .defaultIntent
+    )
   }
 }
 
@@ -545,7 +545,7 @@ public enum PoseLandmarkerError: LocalizedError, Equatable, Sendable {
 private final class LiveStreamResultBridge: @unchecked Sendable {
   private let lock = NSLock()
   private let configuration: PoseLandmarkerConfiguration
-  private let handler: @Sendable (Result<PoseLandmarkerDetectionResult, PoseLandmarkerError>) -> Void
+  private var handler: (@Sendable (Result<PoseLandmarkerDetectionResult, PoseLandmarkerError>) -> Void)?
   private var inFlightMetadata: [Int: (startTime: CFAbsoluteTime, imageSize: CGSize)] = [:]
 
   init(
@@ -566,21 +566,37 @@ private final class LiveStreamResultBridge: @unchecked Sendable {
     lock.unlock()
   }
 
+  func removeSubmission(timestampMs: Int) {
+    lock.lock()
+    inFlightMetadata.removeValue(forKey: timestampMs)
+    lock.unlock()
+  }
+
+  func invalidate() {
+    lock.lock()
+    handler = nil
+    inFlightMetadata.removeAll()
+    lock.unlock()
+  }
+
   func didFinishDetection(
     _ outcome: Result<PoseLandmarkerResult, any Error>,
     timestampInMilliseconds: Int
   ) {
     let now = CFAbsoluteTimeGetCurrent()
     lock.lock()
+    let currentHandler = handler
     let metadata = inFlightMetadata.removeValue(forKey: timestampInMilliseconds)
     lock.unlock()
+
+    guard let currentHandler else { return }
 
     let result: PoseLandmarkerResult
     switch outcome {
     case .success(let value):
       result = value
     case .failure(let error):
-      handler(
+      currentHandler(
         .failure(
           .detectionFailed(
             error.localizedDescription,
@@ -600,7 +616,7 @@ private final class LiveStreamResultBridge: @unchecked Sendable {
       timestampMs: timestampInMilliseconds,
       configuration: configuration
     )
-    handler(.success(converted))
+    currentHandler(.success(converted))
   }
 }
 
@@ -609,6 +625,7 @@ private final class LiveStreamSlot: @unchecked Sendable {
   private var landmarker: PoseLandmarker?
   private var bridge: LiveStreamResultBridge?
   private var configuration: PoseLandmarkerConfiguration?
+  private var generation: UInt64 = 0
 
   func set(
     landmarker: PoseLandmarker?,
@@ -616,6 +633,7 @@ private final class LiveStreamSlot: @unchecked Sendable {
     configuration: PoseLandmarkerConfiguration?
   ) {
     lock.lock()
+    generation &+= 1
     self.landmarker = landmarker
     self.bridge = bridge
     self.configuration = configuration
@@ -624,13 +642,14 @@ private final class LiveStreamSlot: @unchecked Sendable {
 
   func submit(
     sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation,
+    orientation: CGImagePropertyOrientation,
     timestampMs: Int
   ) throws {
     lock.lock()
     let activeLandmarker = landmarker
     let activeBridge = bridge
     let activeConfig = configuration
+    let capturedGeneration = generation
     lock.unlock()
 
     guard let activeLandmarker, let activeBridge, let activeConfig else {
@@ -643,31 +662,24 @@ private final class LiveStreamSlot: @unchecked Sendable {
       )
     }
 
-    let mpImage: MPImage
-    do {
-      mpImage = try MPImage(sampleBuffer: sampleBuffer, orientation: orientation)
-    } catch {
-      throw PoseLandmarkerError.invalidImage
-    }
+    let (mpImage, imageSize) = try PoseLandmarkerHelper.makeLiveStreamMPImage(
+      sampleBuffer: sampleBuffer,
+      orientation: orientation,
+      maxDimension: 512
+    )
 
-    let imageSize: CGSize
-    if let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
-      let width = CGFloat(CVPixelBufferGetWidth(pixelBuffer))
-      let height = CGFloat(CVPixelBufferGetHeight(pixelBuffer))
-      switch orientation {
-      case .left, .right, .leftMirrored, .rightMirrored:
-        imageSize = CGSize(width: height, height: width)
-      default:
-        imageSize = CGSize(width: width, height: height)
-      }
-    } else {
-      imageSize = CGSize(width: mpImage.width, height: mpImage.height)
+    lock.lock()
+    let isCurrent = generation == capturedGeneration
+    lock.unlock()
+    guard isCurrent else {
+      throw PoseLandmarkerError.notInitialized
     }
 
     activeBridge.recordSubmission(timestampMs: timestampMs, imageSize: imageSize)
     do {
       try activeLandmarker.detectAsync(image: mpImage, timestampInMilliseconds: timestampMs)
     } catch {
+      activeBridge.removeSubmission(timestampMs: timestampMs)
       throw PoseLandmarkerError.detectionFailed(
         error.localizedDescription,
         isGpuError: activeConfig.delegate == .gpu
@@ -777,13 +789,14 @@ public actor PoseLandmarkerHelper {
   /// Releases the underlying MediaPipe task and clears any live stream state.
   public func close() {
     liveStreamSlot.set(landmarker: nil, bridge: nil, configuration: nil)
+    liveStreamBridge?.invalidate()
     poseLandmarker = nil
     liveStreamBridge = nil
     loadedConfiguration = nil
   }
 
   /// Runs pose landmarking on a single still image (requires `.image` running mode).
-  public func detect(image: UIImage) throws -> PoseLandmarkerDetectionResult {
+  public func detect(image: CGImage) throws -> PoseLandmarkerDetectionResult {
     guard let poseLandmarker, let config = loadedConfiguration else {
       throw PoseLandmarkerError.notInitialized
     }
@@ -794,7 +807,7 @@ public actor PoseLandmarkerHelper {
     let preparedImage = Self.normalizedRGBAImage(from: image) ?? image
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: preparedImage)
+      mpImage = try MPImage(cgImage: preparedImage)
     } catch {
       throw PoseLandmarkerError.invalidImage
     }
@@ -814,7 +827,7 @@ public actor PoseLandmarkerHelper {
     return Self.convertResult(
       result,
       inferenceTimeMs: elapsedMs,
-      imageSize: preparedImage.size,
+      imageSize: CGSize(width: preparedImage.width, height: preparedImage.height),
       timestampMs: 0,
       configuration: config
     )
@@ -823,7 +836,7 @@ public actor PoseLandmarkerHelper {
   /// Runs pose landmarking on a single video frame with a monotonically increasing timestamp
   /// (requires `.video` running mode).
   public func detectVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) throws -> PoseLandmarkerDetectionResult {
     guard let poseLandmarker, let config = loadedConfiguration else {
@@ -836,7 +849,7 @@ public actor PoseLandmarkerHelper {
     let preparedImage = Self.normalizedRGBAImage(from: image) ?? image
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: preparedImage)
+      mpImage = try MPImage(cgImage: preparedImage)
     } catch {
       throw PoseLandmarkerError.invalidImage
     }
@@ -859,7 +872,7 @@ public actor PoseLandmarkerHelper {
     return Self.convertResult(
       result,
       inferenceTimeMs: elapsedMs,
-      imageSize: preparedImage.size,
+      imageSize: CGSize(width: preparedImage.width, height: preparedImage.height),
       timestampMs: timestampMs,
       configuration: config
     )
@@ -924,9 +937,8 @@ public actor PoseLandmarkerHelper {
         break
       }
 
-      let uiImage = UIImage(cgImage: cgImage)
-      videoSize = uiImage.size
-      let frameResult = try detectVideoFrame(image: uiImage, timestampMs: timestampMs)
+      videoSize = CGSize(width: cgImage.width, height: cgImage.height)
+      let frameResult = try detectVideoFrame(image: cgImage, timestampMs: timestampMs)
       results.append(frameResult)
       totalInferenceMs += frameResult.inferenceTimeMs
       onProgress?(frameIndex + 1, frameCount)
@@ -945,9 +957,9 @@ public actor PoseLandmarkerHelper {
     )
   }
 
-  /// Submits a `UIImage` asynchronously in `.liveStream` mode (useful for programmatic and test
+  /// Submits a `CGImage` asynchronously in `.liveStream` mode (useful for programmatic and test
   /// verification of the live stream callback path).
-  public func detectAsync(image: UIImage, timestampMs: Int) throws {
+  public func detectAsync(image: CGImage, timestampMs: Int) throws {
     guard let poseLandmarker, let bridge = liveStreamBridge, let config = loadedConfiguration else {
       throw PoseLandmarkerError.notInitialized
     }
@@ -958,15 +970,19 @@ public actor PoseLandmarkerHelper {
     let preparedImage = Self.normalizedRGBAImage(from: image) ?? image
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: preparedImage)
+      mpImage = try MPImage(cgImage: preparedImage)
     } catch {
       throw PoseLandmarkerError.invalidImage
     }
 
-    bridge.recordSubmission(timestampMs: timestampMs, imageSize: preparedImage.size)
+    bridge.recordSubmission(
+      timestampMs: timestampMs,
+      imageSize: CGSize(width: preparedImage.width, height: preparedImage.height)
+    )
     do {
       try poseLandmarker.detectAsync(image: mpImage, timestampInMilliseconds: timestampMs)
     } catch {
+      bridge.removeSubmission(timestampMs: timestampMs)
       throw PoseLandmarkerError.detectionFailed(
         error.localizedDescription,
         isGpuError: config.delegate == .gpu
@@ -978,7 +994,7 @@ public actor PoseLandmarkerHelper {
   /// buffers never hop asynchronously across actors or stall capture queues.
   public nonisolated func submitLiveStreamFrame(
     sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation = .up,
+    orientation: CGImagePropertyOrientation = .up,
     timestampMs: Int
   ) throws {
     try liveStreamSlot.submit(
@@ -1159,34 +1175,140 @@ public actor PoseLandmarkerHelper {
     )
   }
 
-  /// Normalizes any `UIImage` (including rotated EXIF camera photos or RGB-only JPEGs) into an
-  /// upright sRGB + Alpha `UIImage` so MediaPipe `MPImage(uiImage:)` always succeeds and landmark
-  /// coordinates match display orientation 1:1.
+  /// Normalizes any `CGImage` into an 8-bit sRGB RGBA image so `MPImage(cgImage:)` always
+  /// succeeds and landmark coordinates match display geometry 1:1.
   public static func normalizedRGBAImage(
-    from image: UIImage,
+    from image: CGImage,
     maxDimension: CGFloat? = nil
-  ) -> UIImage? {
-    let originalSize = image.size
-    guard originalSize.width > 0, originalSize.height > 0 else { return nil }
+  ) -> CGImage? {
+    SampleImageIO.normalizeCGImage(image, maxDimension: maxDimension)
+  }
 
-    let scaleRatio: CGFloat
-    if let maxDimension, max(originalSize.width, originalSize.height) > maxDimension {
-      scaleRatio = maxDimension / max(originalSize.width, originalSize.height)
-    } else {
-      scaleRatio = 1.0
+  fileprivate nonisolated static func makeLiveStreamMPImage(
+    sampleBuffer: CMSampleBuffer,
+    orientation: CGImagePropertyOrientation,
+    maxDimension: Int
+  ) throws -> (mpImage: MPImage, imageSize: CGSize) {
+    if let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
+      let srcWidth = CVPixelBufferGetWidth(pixelBuffer)
+      let srcHeight = CVPixelBufferGetHeight(pixelBuffer)
+      let orientedSize: CGSize
+      switch orientation {
+      case .left, .right, .leftMirrored, .rightMirrored:
+        orientedSize = CGSize(width: srcHeight, height: srcWidth)
+      default:
+        orientedSize = CGSize(width: srcWidth, height: srcHeight)
+      }
+
+      if orientation == .up,
+        CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_32BGRA,
+        max(srcWidth, srcHeight) > maxDimension,
+        maxDimension > 0
+      {
+        let scale = Double(maxDimension) / Double(max(srcWidth, srcHeight))
+        let targetWidth = max(1, Int((Double(srcWidth) * scale).rounded()))
+        let targetHeight = max(1, Int((Double(srcHeight) * scale).rounded()))
+        CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+
+        if let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) {
+          let srcStride = CVPixelBufferGetBytesPerRow(pixelBuffer)
+          let dstStride = targetWidth * 4
+          let byteCount = targetHeight * dstStride
+          var scaledBGRA = [UInt8](repeating: 0, count: byteCount)
+          var rgba = [UInt8](repeating: 0, count: byteCount)
+
+          let vImageError: vImage_Error = scaledBGRA.withUnsafeMutableBytes { scaledRaw in
+            rgba.withUnsafeMutableBytes { rgbaRaw in
+              var srcBuf = vImage_Buffer(
+                data: baseAddress,
+                height: vImagePixelCount(srcHeight),
+                width: vImagePixelCount(srcWidth),
+                rowBytes: srcStride
+              )
+              var scaledBuf = vImage_Buffer(
+                data: scaledRaw.baseAddress,
+                height: vImagePixelCount(targetHeight),
+                width: vImagePixelCount(targetWidth),
+                rowBytes: dstStride
+              )
+              let scaleStatus = vImageScale_ARGB8888(
+                &srcBuf,
+                &scaledBuf,
+                nil,
+                vImage_Flags(kvImageNoFlags)
+              )
+              guard scaleStatus == kvImageNoError else { return scaleStatus }
+
+              var rgbaBuf = vImage_Buffer(
+                data: rgbaRaw.baseAddress,
+                height: vImagePixelCount(targetHeight),
+                width: vImagePixelCount(targetWidth),
+                rowBytes: dstStride
+              )
+              let permuteStatus = vImagePermuteChannels_ARGB8888(
+                &scaledBuf,
+                &rgbaBuf,
+                [2, 1, 0, 3],
+                vImage_Flags(kvImageNoFlags)
+              )
+              guard permuteStatus == kvImageNoError else { return permuteStatus }
+              return vImageUnpremultiplyData_RGBA8888(
+                &rgbaBuf,
+                &rgbaBuf,
+                vImage_Flags(kvImageNoFlags)
+              )
+            }
+          }
+          if vImageError == kvImageNoError {
+            do {
+              let mpImage = try MPImage(rgbaData: rgba, width: targetWidth, height: targetHeight)
+              return (mpImage, CGSize(width: targetWidth, height: targetHeight))
+            } catch {
+              throw PoseLandmarkerError.invalidImage
+            }
+          }
+        }
+      }
+
+      do {
+        let mpImage = try MPImage(
+          sampleBuffer: sampleBuffer,
+          orientation: mpImageOrientation(from: orientation)
+        )
+        return (mpImage, orientedSize)
+      } catch {
+        throw PoseLandmarkerError.invalidImage
+      }
     }
 
-    let targetWidth = max(1, Int((originalSize.width * scaleRatio).rounded()))
-    let targetHeight = max(1, Int((originalSize.height * scaleRatio).rounded()))
-    let targetSize = CGSize(width: targetWidth, height: targetHeight)
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    format.preferredRange = .standard
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    return renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
+    do {
+      let mpImage = try MPImage(
+        sampleBuffer: sampleBuffer,
+        orientation: mpImageOrientation(from: orientation)
+      )
+      return (mpImage, CGSize(width: mpImage.width, height: mpImage.height))
+    } catch {
+      throw PoseLandmarkerError.invalidImage
     }
+  }
+
+  private nonisolated static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 }

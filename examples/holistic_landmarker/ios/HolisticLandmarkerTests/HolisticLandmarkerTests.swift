@@ -12,9 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
+import ImageIO
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
+import UniformTypeIdentifiers
 import XCTest
 
 @testable import HolisticLandmarker
@@ -25,12 +27,12 @@ final class HolisticLandmarkerTests: XCTestCase {
     Bundle(for: HolisticLandmarkerTests.self)
   }
 
-  private static func loadSpecImage() throws -> UIImage {
+  private static func loadSpecImage() throws -> CGImage {
     let url = try XCTUnwrap(
       testBundle.url(forResource: "business-person", withExtension: "png"),
       "Missing business-person.png in HolisticLandmarkerTests bundle"
     )
-    return try XCTUnwrap(UIImage(contentsOfFile: url.path))
+    return try XCTUnwrap(SampleImageIO.decodeUprightCGImage(at: url))
   }
 
   private func assertSpecExpectations(
@@ -254,15 +256,29 @@ final class HolisticLandmarkerTests: XCTestCase {
   // MARK: - Oriented Image Normalization
 
   func testOrientedImagesNormalizeAndDetectCleanly() async throws {
-    let baseImage = try Self.loadSpecImage()
-    let cgImage = try XCTUnwrap(baseImage.cgImage)
+    let cgImage = try Self.loadSpecImage()
 
     let helper = HolisticLandmarkerHelper()
     _ = try await helper.load(configuration: .defaultValue)
 
-    for orientation in [UIImage.Orientation.up, .right, .left, .down] {
-      let oriented = UIImage(cgImage: cgImage, scale: 1.0, orientation: orientation)
-      let output = try await helper.detect(image: oriented)
+    for orientation in [CGImagePropertyOrientation.up, .right, .left, .down] {
+      let data = NSMutableData()
+      let destination = try XCTUnwrap(
+        CGImageDestinationCreateWithData(
+          data,
+          UTType.jpeg.identifier as CFString,
+          1,
+          nil
+        )
+      )
+      CGImageDestinationAddImage(
+        destination,
+        cgImage,
+        [kCGImagePropertyOrientation: orientation.rawValue] as CFDictionary
+      )
+      XCTAssertTrue(CGImageDestinationFinalize(destination))
+      let decoded = try XCTUnwrap(SampleImageIO.decodeUprightCGImage(from: data as Data))
+      let output = try await helper.detect(image: decoded)
       XCTAssertGreaterThan(output.imageSize.width, 0)
       XCTAssertGreaterThan(output.imageSize.height, 0)
       if orientation == .up {
@@ -386,14 +402,14 @@ final class HolisticLandmarkerTests: XCTestCase {
     viewModel.toggleHandsLayer()
     XCTAssertFalse(viewModel.showHands)
 
-    viewModel.selectWorkspace(.camera)
     #if targetEnvironment(simulator)
+    viewModel.selectWorkspace(.camera)
     XCTAssertFalse(viewModel.isCameraHardwareAvailable)
     XCTAssertEqual(viewModel.cameraStatus, .unavailable)
-    #endif
 
     viewModel.selectWorkspace(.gallery)
     XCTAssertEqual(viewModel.selectedWorkspace, .gallery)
+    #endif
   }
 
   // MARK: - Pure Unit Tests (Geometry, Topology, Error Handling)

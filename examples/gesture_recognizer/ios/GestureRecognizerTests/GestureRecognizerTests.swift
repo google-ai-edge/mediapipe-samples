@@ -13,9 +13,9 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 @testable import GestureRecognizer
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 
 final class GestureRecognizerTests: XCTestCase {
@@ -29,15 +29,14 @@ final class GestureRecognizerTests: XCTestCase {
     )
   }
 
-  private func sampleImage(for sample: BundledGestureSample) throws -> UIImage {
+  private func sampleImage(for sample: BundledGestureSample) throws -> CGImage {
     let url = try sampleURL(for: sample)
-    return try XCTUnwrap(UIImage(contentsOfFile: url.path))
+    return try XCTUnwrap(SampleImageIO.decodeUprightCGImage(at: url))
   }
 
   /// Writes a short synthetic `.mov` video containing multiple frames of `image` for `VIDEO` tests.
-  private func makeSyntheticVideo(from image: UIImage, frameCount: Int = 6) async throws -> URL {
-    let normalized = try GestureRecognizerHelper.normalizeImage(image)
-    let cgImage = try XCTUnwrap(normalized.cgImage)
+  private func makeSyntheticVideo(from image: CGImage, frameCount: Int = 6) async throws -> URL {
+    let cgImage = try GestureRecognizerHelper.normalizeImage(image)
     let width = cgImage.width - (cgImage.width % 2)
     let height = cgImage.height - (cgImage.height % 2)
 
@@ -397,17 +396,17 @@ final class GestureRecognizerTests: XCTestCase {
     XCTAssertEqual(viewModel.numHands, 4)
     XCTAssertNotNil(viewModel.galleryResult?.hands.first)
 
+    #if targetEnvironment(simulator)
     // Switching to Live Camera on Simulator must fall back gracefully without crashing.
     await viewModel.selectTab(.camera)
     XCTAssertEqual(viewModel.activeTab, .camera)
-    #if targetEnvironment(simulator)
     XCTAssertEqual(viewModel.cameraState, .unavailableOnSimulator)
-    #endif
 
     // Switching back to Gallery cleanly restores image mode.
     await viewModel.selectTab(.gallery)
     XCTAssertEqual(viewModel.activeTab, .gallery)
     XCTAssertNil(viewModel.errorMessage)
+    #endif
   }
 
   // MARK: - Error Handling & Invariants

@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import MediaPipeSampleUI
 import PhotosUI
 import SwiftUI
@@ -20,6 +21,7 @@ import UniformTypeIdentifiers
 
 /// Sleek SwiftUI screen for the MediaPipe Gesture Recognizer sample app.
 public struct GestureRecognizerView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var viewModel: GestureRecognizerViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -39,19 +41,11 @@ public struct GestureRecognizerView: View {
         }
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Gesture Recognizer",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Gesture Recognizer",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         GestureRecognizerSettingsSheet(viewModel: viewModel)
@@ -62,6 +56,21 @@ public struct GestureRecognizerView: View {
       .onDisappear {
         Task {
           await viewModel.handleDisappear()
+        }
+      }
+      .onChange(of: scenePhase) { _, newPhase in
+        switch newPhase {
+        case .active:
+          Task { await viewModel.handleSceneActive() }
+        #if os(iOS)
+        case .inactive, .background:
+          Task { await viewModel.handleDisappear() }
+        #else
+        case .background:
+          Task { await viewModel.handleDisappear() }
+        #endif
+        @unknown default:
+          break
         }
       }
       .onChange(of: pickedMediaItem) { _, newItem in
@@ -166,9 +175,14 @@ public struct GestureRecognizerView: View {
         RoundedRectangle(cornerRadius: 16, style: .continuous)
           .fill(MediaPipePalette.recessedSurface)
 
-        if viewModel.galleryMediaKind == .video, let player = viewModel.videoPlayer {
-          VideoPlayerLayerView(player: player)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        if viewModel.galleryMediaKind == .video, let videoURL = viewModel.activeVideoURL {
+          MediaPipeVideoPlayerView(
+            url: videoURL,
+            videoGravity: .resizeAspect
+          ) { milliseconds in
+            viewModel.updateVideoPlaybackTime(milliseconds: milliseconds)
+          }
+          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
           if let result = viewModel.galleryResult, !result.hands.isEmpty {
             let contentSize =
@@ -184,7 +198,7 @@ public struct GestureRecognizerView: View {
             .allowsHitTesting(false)
           }
         } else if let image = viewModel.activeImage {
-          Image(uiImage: image)
+          Image(sampleCGImage: image)
             .resizable()
             .scaledToFit()
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -194,7 +208,7 @@ public struct GestureRecognizerView: View {
             let contentSize =
               result.imageSize.width > 0
               ? result.imageSize
-              : CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+              : CGSize(width: image.width, height: image.height)
             HandSkeletonOverlayCanvas(
               hands: result.hands,
               contentSize: contentSize,
@@ -241,10 +255,6 @@ public struct GestureRecognizerView: View {
         }
       }
       .accessibilityIdentifier("gallery_stage")
-
-      if viewModel.galleryMediaKind == .video && viewModel.videoPlayer != nil {
-        videoPlaybackControls
-      }
     }
     .padding(10)
     .mediaPipeCard(cornerRadius: 22)
@@ -293,38 +303,6 @@ public struct GestureRecognizerView: View {
     }
   }
 
-  private var videoPlaybackControls: some View {
-    HStack(spacing: 10) {
-      Button {
-        viewModel.toggleVideoPlayback()
-      } label: {
-        Image(systemName: viewModel.isVideoPlaying ? "pause.fill" : "play.fill")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.white)
-          .frame(width: 32, height: 32)
-          .background(MediaPipePalette.brandGradient, in: Circle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(viewModel.isVideoPlaying ? "Pause video" : "Play video")
-      .accessibilityIdentifier("video_play_pause_button")
-
-      Slider(
-        value: Binding(
-          get: { Double(viewModel.videoCurrentTimeMs) },
-          set: { viewModel.seekVideo(toMs: Int($0.rounded())) }
-        ),
-        in: 0...max(viewModel.videoDurationMs, 1)
-      )
-      .tint(MediaPipePalette.tealPrimary)
-
-      Text(formatMilliseconds(viewModel.videoCurrentTimeMs))
-        .font(.caption2.weight(.medium).monospacedDigit())
-        .foregroundStyle(.secondary)
-        .frame(minWidth: 36, alignment: .trailing)
-    }
-    .padding(.horizontal, 4)
-  }
-
   private var sampleGallerySection: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .center) {
@@ -367,7 +345,7 @@ public struct GestureRecognizerView: View {
             VStack(spacing: 5) {
               Group {
                 if let thumb = viewModel.image(for: sample) {
-                  Image(uiImage: thumb)
+                  Image(sampleCGImage: thumb)
                     .resizable()
                     .scaledToFill()
                 } else {
@@ -430,8 +408,12 @@ public struct GestureRecognizerView: View {
     switch viewModel.cameraState {
     case .running, .requestingPermission, .idle:
       ZStack {
-        CameraPreviewLayerView(session: viewModel.captureSession)
-          .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        MediaPipeCameraPreviewView(
+          session: viewModel.captureSession,
+          videoGravity: .resizeAspectFill,
+          isMirrored: viewModel.isVideoMirrored
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 
         if let liveResult = viewModel.liveResult, !liveResult.hands.isEmpty {
           HandSkeletonOverlayCanvas(
@@ -455,24 +437,26 @@ public struct GestureRecognizerView: View {
           .strokeBorder(MediaPipePalette.cardStroke, lineWidth: 1)
       )
       .overlay(alignment: .topTrailing) {
-        Button {
-          viewModel.triggerToggleCameraPosition()
-        } label: {
-          HStack(spacing: 5) {
-            Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
-              .font(.caption.weight(.semibold))
-            Text(viewModel.cameraPosition.displayName)
-              .font(.caption.weight(.semibold))
+        if viewModel.canSwitchCamera {
+          Button {
+            viewModel.triggerToggleCameraPosition()
+          } label: {
+            HStack(spacing: 5) {
+              Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+                .font(.caption.weight(.semibold))
+              Text(viewModel.cameraPosition.displayName)
+                .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
           }
-          .foregroundStyle(.primary)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 7)
-          .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
+          .buttonStyle(.plain)
+          .padding(12)
+          .accessibilityLabel("Switch front or back camera")
+          .accessibilityIdentifier("flip_camera_button")
         }
-        .buttonStyle(.plain)
-        .padding(12)
-        .accessibilityLabel("Switch front or back camera")
-        .accessibilityIdentifier("flip_camera_button")
       }
       .overlay(alignment: .bottom) {
         liveCameraGesturePill
@@ -485,7 +469,7 @@ public struct GestureRecognizerView: View {
         Label("Live Camera Unavailable", systemImage: "camera.badge.ellipsis")
       } description: {
         Text(
-          "The iOS Simulator does not provide a live camera feed. Switch to Gallery to test bundled gesture photos or media from your Photos library."
+          "No camera hardware is available on this device. Switch to Gallery to test bundled gesture photos or media from your Photos library."
         )
       } actions: {
         Button {
@@ -509,13 +493,11 @@ public struct GestureRecognizerView: View {
         Label("Camera Access Required", systemImage: "camera.fill")
       } description: {
         Text(
-          "Grant camera permission in iOS Settings to recognize hand gestures in real time."
+          "Grant camera permission in Settings to recognize hand gestures in real time."
         )
       } actions: {
         Button {
-          if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-          }
+          MediaPipePlatform.openPrivacySettings(pane: .camera)
         } label: {
           Text("Open Settings")
             .font(.subheadline.weight(.semibold))
@@ -602,13 +584,6 @@ public struct GestureRecognizerView: View {
       }
       pickedMediaItem = nil
     }
-  }
-
-  private func formatMilliseconds(_ ms: Int) -> String {
-    let totalSeconds = max(0, ms / 1_000)
-    let minutes = totalSeconds / 60
-    let seconds = totalSeconds % 60
-    return String(format: "%d:%02d", minutes, seconds)
   }
 }
 
@@ -1068,65 +1043,8 @@ private struct GestureRecognizerSettingsSheet: View {
   }
 }
 
-// MARK: - AVFoundation Layer Wrappers
 
-private struct CameraPreviewLayerView: UIViewRepresentable {
-  let session: AVCaptureSession
 
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass {
-      AVCaptureVideoPreviewLayer.self
-    }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      // Safe because `layerClass` is overridden above.
-      layer as! AVCaptureVideoPreviewLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.backgroundColor = .black
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-}
-
-private struct VideoPlayerLayerView: UIViewRepresentable {
-  let player: AVPlayer
-
-  final class PlayerContainerView: UIView {
-    override class var layerClass: AnyClass {
-      AVPlayerLayer.self
-    }
-
-    var playerLayer: AVPlayerLayer {
-      // Safe because `layerClass` is overridden above.
-      layer as! AVPlayerLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PlayerContainerView {
-    let view = PlayerContainerView()
-    view.backgroundColor = .clear
-    view.playerLayer.player = player
-    view.playerLayer.videoGravity = .resizeAspect
-    return view
-  }
-
-  func updateUIView(_ uiView: PlayerContainerView, context: Context) {
-    if uiView.playerLayer.player !== player {
-      uiView.playerLayer.player = player
-    }
-  }
-}
 
 #Preview {
   GestureRecognizerView()

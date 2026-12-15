@@ -20,7 +20,6 @@ import CryptoKit
 import Foundation
 import MediaPipeSampleUI
 import SwiftUI
-import UIKit
 
 /// The running sample of a case: its real SwiftUI View mounted in the validation app window and
 /// driven through its ViewModel, as a user of the sample drives it.
@@ -124,31 +123,6 @@ public final class SampleSession {
     (image.width, image.height)
   }
 
-  /// Loads a pinned input image from `validation/inputs/`.
-  public func inputImage(_ asset: String) throws -> UIImage {
-    let url = try inputFile(asset)
-    guard let image = UIImage(contentsOfFile: url.path) else {
-      throw RunnerError("Could not decode the input image '\(asset)'.")
-    }
-    return image
-  }
-
-  /// Returns the exact pixel dimensions of `image`.
-  public func pixelSize(of image: UIImage) -> (width: Int, height: Int) {
-    if let cg = image.cgImage {
-      switch image.imageOrientation {
-      case .left, .leftMirrored, .right, .rightMirrored:
-        return (cg.height, cg.width)
-      default:
-        return (cg.width, cg.height)
-      }
-    }
-    return (
-      Int((image.size.width * image.scale).rounded()),
-      Int((image.size.height * image.scale).rounded())
-    )
-  }
-
   /// Resolves a pinned auxiliary model asset from `cases.json` (for example `listenWith` for TTS
   /// speech round-trip verification) and verifies its SHA-256 against the spec.
   public func assetFile(_ assetName: String) throws -> URL {
@@ -181,7 +155,7 @@ public final class SampleSession {
   /// Generates (and caches) a short 3-frame `.mp4` (H.264) video whose frames are the pinned photo
   /// `imageAsset`, so vision samples execute their real `VIDEO` mode decoding & inference path.
   public func inputVideoURL(_ imageAsset: String) async throws -> URL {
-    let image = try inputImage(imageAsset)
+    let image = try inputCGImage(imageAsset)
     let cacheDir = FileManager.default.temporaryDirectory
       .appendingPathComponent("validation/inputs", isDirectory: true)
     try FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
@@ -210,10 +184,7 @@ public final class SampleSession {
     return digest.map { String(format: "%02x", $0) }.joined()
   }
 
-  private static func encodeStillVideo(image: UIImage, destinationURL: URL) async throws {
-    guard let cgImage = renderUprightCGImage(from: image) else {
-      throw RunnerError("Could not rasterize image for still-video encoding.")
-    }
+  private static func encodeStillVideo(image cgImage: CGImage, destinationURL: URL) async throws {
     let width = max(2, cgImage.width - (cgImage.width % 2))
     let height = max(2, cgImage.height - (cgImage.height % 2))
 
@@ -278,23 +249,6 @@ public final class SampleSession {
 
     try? fm.removeItem(at: destinationURL)
     try fm.moveItem(at: tmpURL, to: destinationURL)
-  }
-
-  private static func renderUprightCGImage(from image: UIImage) -> CGImage? {
-    if image.imageOrientation == .up, let cg = image.cgImage {
-      return cg
-    }
-    let width = Int((image.size.width * image.scale).rounded())
-    let height = Int((image.size.height * image.scale).rounded())
-    guard width > 0, height > 0 else { return nil }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format)
-    let normalized = renderer.image { _ in
-      image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
-    }
-    return normalized.cgImage
   }
 
   private static func makePixelBuffer(

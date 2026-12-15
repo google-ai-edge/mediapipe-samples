@@ -13,10 +13,11 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
 import os
 
 /// Curated bundled sample photos demonstrating face, pose, and hand landmarks together.
@@ -47,18 +48,18 @@ public enum BundledHolisticSample: String, CaseIterable, Identifiable, Sendable 
 
   public var fileExtension: String { "jpg" }
 
-  public func loadImage(bundle: Bundle = .main) -> UIImage? {
+  public func loadImage(bundle: Bundle = .main) -> CGImage? {
     if let url = bundle.url(
       forResource: resourceName,
       withExtension: fileExtension,
       subdirectory: "images"
     ),
-      let image = UIImage(contentsOfFile: url.path)
+      let image = SampleImageIO.decodeUprightCGImage(at: url)
     {
       return image
     }
     if let url = bundle.url(forResource: resourceName, withExtension: fileExtension),
-      let image = UIImage(contentsOfFile: url.path)
+      let image = SampleImageIO.decodeUprightCGImage(at: url)
     {
       return image
     }
@@ -102,6 +103,12 @@ public enum HolisticCameraStatus: Equatable, Sendable {
 
 /// Lightweight `AVCaptureSession` controller delivering `32BGRA` frames for `LIVE_STREAM` mode.
 final class HolisticCameraSessionController: NSObject, @unchecked Sendable {
+  struct CameraOutcome: Sendable {
+    let status: HolisticCameraStatus
+    let position: AVCaptureDevice.Position
+    let isMirrored: Bool
+  }
+
   let session = AVCaptureSession()
 
   private let sessionQueue = DispatchQueue(
@@ -118,78 +125,136 @@ final class HolisticCameraSessionController: NSObject, @unchecked Sendable {
     var onFrame: (@Sendable (HolisticPixelBufferBox, Int) -> Void)?
     var lastTimestampMs: Int = 0
     var activePosition: AVCaptureDevice.Position = .front
+    var currentDeviceUniqueID: String?
     var isConfigured: Bool = false
+    var isProcessingFrame: Bool = false
   }
 
   private let state = OSAllocatedUnfairLock(initialState: CallbackState())
 
   nonisolated static var isCameraHardwareAvailable: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil
-      || AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
-    #endif
+    MediaPipeCameraSupport.isCameraHardwareAvailable
   }
 
   func setFrameHandler(_ handler: (@Sendable (HolisticPixelBufferBox, Int) -> Void)?) {
-    state.withLock { $0.onFrame = handler }
+    state.withLock {
+      $0.onFrame = handler
+      $0.isProcessingFrame = false
+    }
+  }
+
+  func markFrameComplete() {
+    state.withLock { $0.isProcessingFrame = false }
   }
 
   func start(
     position: AVCaptureDevice.Position,
-    onStatus: @escaping @Sendable (HolisticCameraStatus) -> Void
+    onOutcome: @escaping @Sendable (CameraOutcome) -> Void
   ) {
     guard Self.isCameraHardwareAvailable else {
-      onStatus(.unavailable)
+      onOutcome(
+        CameraOutcome(
+          status: .unavailable,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+        )
+      )
       return
     }
 
-    onStatus(.starting)
+    onOutcome(
+      CameraOutcome(
+        status: .starting,
+        position: position,
+        isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+      )
+    )
     let authStatus = AVCaptureDevice.authorizationStatus(for: .video)
     switch authStatus {
     case .authorized:
-      configureAndStart(position: position, onStatus: onStatus)
+      configureAndStart(position: position, onOutcome: onOutcome)
     case .notDetermined:
       AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
         guard let self else { return }
         if granted {
-          self.configureAndStart(position: position, onStatus: onStatus)
+          self.configureAndStart(position: position, onOutcome: onOutcome)
         } else {
-          onStatus(.permissionDenied)
+          onOutcome(
+            CameraOutcome(
+              status: .permissionDenied,
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+            )
+          )
         }
       }
     case .denied, .restricted:
-      onStatus(.permissionDenied)
+      onOutcome(
+        CameraOutcome(
+          status: .permissionDenied,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+        )
+      )
     @unknown default:
-      onStatus(.unavailable)
+      onOutcome(
+        CameraOutcome(
+          status: .unavailable,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+        )
+      )
     }
   }
 
   func switchPosition(
     to position: AVCaptureDevice.Position,
-    onStatus: @escaping @Sendable (HolisticCameraStatus) -> Void
+    onOutcome: @escaping @Sendable (CameraOutcome) -> Void
   ) {
     guard Self.isCameraHardwareAvailable else {
-      onStatus(.unavailable)
+      onOutcome(
+        CameraOutcome(
+          status: .unavailable,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+        )
+      )
       return
     }
     sessionQueue.async { [weak self] in
       guard let self else { return }
-      self.state.withLock { $0.activePosition = position }
-      let ok = self.reconfigureInput(position: position)
+      let ok = self.reconfigureInput(position: position, isSwitch: true)
+      let resolvedPos = self.state.withLock { $0.activePosition }
       if ok {
         if !self.session.isRunning {
           self.session.startRunning()
         }
-        onStatus(.running)
+        MediaPipeCameraSupport.configureVideoConnection(
+          self.videoDataOutput.connection(with: .video),
+          position: resolvedPos
+        )
+        self.state.withLock { $0.isProcessingFrame = false }
+        onOutcome(
+          CameraOutcome(
+            status: .running,
+            position: resolvedPos,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: resolvedPos)
+          )
+        )
       } else {
-        onStatus(.failed("Unable to switch camera."))
+        onOutcome(
+          CameraOutcome(
+            status: .failed("Unable to switch camera."),
+            position: resolvedPos,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: resolvedPos)
+          )
+        )
       }
     }
   }
 
   func stop() {
+    state.withLock { $0.isProcessingFrame = false }
     sessionQueue.async { [weak self] in
       guard let self else { return }
       if self.session.isRunning {
@@ -200,22 +265,27 @@ final class HolisticCameraSessionController: NSObject, @unchecked Sendable {
 
   private func configureAndStart(
     position: AVCaptureDevice.Position,
-    onStatus: @escaping @Sendable (HolisticCameraStatus) -> Void
+    onOutcome: @escaping @Sendable (CameraOutcome) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
-      let alreadyConfigured = self.state.withLock { state -> Bool in
-        state.activePosition = position
-        return state.isConfigured
+      let (alreadyConfigured, activePos) = self.state.withLock { state in
+        (state.isConfigured, state.activePosition)
       }
 
       if !alreadyConfigured {
         self.session.beginConfiguration()
         self.session.sessionPreset = .high
 
-        guard self.attachInput(for: position) else {
+        guard self.attachInput(for: position, isSwitch: false) else {
           self.session.commitConfiguration()
-          onStatus(.unavailable)
+          onOutcome(
+            CameraOutcome(
+              status: .unavailable,
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+            )
+          )
           return
         }
 
@@ -227,59 +297,96 @@ final class HolisticCameraSessionController: NSObject, @unchecked Sendable {
 
         guard self.session.canAddOutput(self.videoDataOutput) else {
           self.session.commitConfiguration()
-          onStatus(.failed("Unable to attach video output."))
+          onOutcome(
+            CameraOutcome(
+              status: .failed("Unable to attach video output."),
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position)
+            )
+          )
           return
         }
         self.session.addOutput(self.videoDataOutput)
-        self.applyOutputConnectionTransform(position: position)
+        let resolvedPos = self.state.withLock { $0.activePosition }
+        MediaPipeCameraSupport.configureVideoConnection(
+          self.videoDataOutput.connection(with: .video),
+          position: resolvedPos
+        )
         self.session.commitConfiguration()
         self.state.withLock { $0.isConfigured = true }
       } else {
-        _ = self.reconfigureInput(position: position)
+        #if os(macOS)
+        _ = activePos
+        #else
+        if activePos != position || self.session.inputs.isEmpty {
+          _ = self.reconfigureInput(position: position, isSwitch: false)
+        }
+        #endif
       }
 
       if !self.session.isRunning {
         self.session.startRunning()
       }
-      onStatus(.running)
+      let resolvedPos = self.state.withLock {
+        $0.isProcessingFrame = false
+        return $0.activePosition
+      }
+      MediaPipeCameraSupport.configureVideoConnection(
+        self.videoDataOutput.connection(with: .video),
+        position: resolvedPos
+      )
+      onOutcome(
+        CameraOutcome(
+          status: .running,
+          position: resolvedPos,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: resolvedPos)
+        )
+      )
     }
   }
 
-  private func reconfigureInput(position: AVCaptureDevice.Position) -> Bool {
+  private func reconfigureInput(position: AVCaptureDevice.Position, isSwitch: Bool) -> Bool {
     session.beginConfiguration()
     for input in session.inputs {
       session.removeInput(input)
     }
-    let added = attachInput(for: position)
+    let added = attachInput(for: position, isSwitch: isSwitch)
     if added {
-      applyOutputConnectionTransform(position: position)
+      let resolvedPos = state.withLock { $0.activePosition }
+      MediaPipeCameraSupport.configureVideoConnection(
+        videoDataOutput.connection(with: .video),
+        position: resolvedPos
+      )
     }
     session.commitConfiguration()
     return added
   }
 
-  private func attachInput(for position: AVCaptureDevice.Position) -> Bool {
-    let device =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
-      ?? AVCaptureDevice.default(for: .video)
+  private func attachInput(for position: AVCaptureDevice.Position, isSwitch: Bool) -> Bool {
+    let currentUniqueID = state.withLock { $0.currentDeviceUniqueID }
+    let device: AVCaptureDevice?
+    if isSwitch {
+      device = MediaPipeCameraSupport.nextCameraDevice(
+        after: currentUniqueID,
+        preferredPosition: position
+      )
+    } else {
+      device = MediaPipeCameraSupport.cameraDevice(for: position)
+    }
     guard let device else { return false }
     do {
       let input = try AVCaptureDeviceInput(device: device)
       guard session.canAddInput(input) else { return false }
       session.addInput(input)
+      let uniqueID = device.uniqueID
+      let resolvedPosition = device.position
+      state.withLock {
+        $0.currentDeviceUniqueID = uniqueID
+        $0.activePosition = resolvedPosition
+      }
       return true
     } catch {
       return false
-    }
-  }
-
-  private func applyOutputConnectionTransform(position: AVCaptureDevice.Position) {
-    guard let connection = videoDataOutput.connection(with: .video) else { return }
-    if connection.isVideoRotationAngleSupported(90) {
-      connection.videoRotationAngle = 90
-    }
-    if connection.isVideoMirroringSupported {
-      connection.isVideoMirrored = (position == .front)
     }
   }
 }
@@ -295,11 +402,12 @@ extension HolisticCameraSessionController: AVCaptureVideoDataOutputSampleBufferD
 
     let (handler, timestampMs) = state.withLock {
       state -> ((@Sendable (HolisticPixelBufferBox, Int) -> Void)?, Int?) in
-      guard let handler = state.onFrame else { return (nil, nil) }
+      guard !state.isProcessingFrame, let handler = state.onFrame else { return (nil, nil) }
       // Enforce strictly monotonic timestamps and cap dispatch at ~30 FPS.
       if nowMs - state.lastTimestampMs < 30 {
         return (nil, nil)
       }
+      state.isProcessingFrame = true
       let nextTimestamp = max(nowMs, state.lastTimestampMs + 1)
       state.lastTimestampMs = nextTimestamp
       return (handler, nextTimestamp)
@@ -327,11 +435,9 @@ public final class HolisticLandmarkerViewModel {
 
   public private(set) var selectedWorkspace: HolisticWorkspaceTab = .gallery
   public private(set) var selectedSample: BundledHolisticSample = .fullPose
-  public private(set) var customImage: UIImage?
+  public private(set) var customImage: CGImage?
   public private(set) var customMediaLabel: String?
   public private(set) var videoURL: URL?
-  public private(set) var videoPlayer: AVPlayer?
-  public private(set) var isVideoPlaying: Bool = false
   public private(set) var videoResult: HolisticVideoDetectionResult?
   public private(set) var activeVideoFrameIndex: Int = 0
   public private(set) var videoProgressCompleted: Int = 0
@@ -374,6 +480,9 @@ public final class HolisticLandmarkerViewModel {
 
   public private(set) var cameraStatus: HolisticCameraStatus = .idle
   public private(set) var cameraPosition: AVCaptureDevice.Position = .front
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .front
+  )
 
   // MARK: - Private Storage
 
@@ -381,14 +490,11 @@ public final class HolisticLandmarkerViewModel {
   private let cameraController = HolisticCameraSessionController()
   private let sampleBundle: Bundle
   private let autoDetectOnInitialLoad: Bool
-  private var sampleImageCache: [BundledHolisticSample: UIImage] = [:]
+  private var sampleImageCache: [BundledHolisticSample: CGImage] = [:]
   private var activeTask: Task<Void, Never>?
   private var debouncedConfigTask: Task<Void, Never>?
-  private var videoTimeObserver: Any?
-  private var videoEndObserver: NSObjectProtocol?
   private var generation: UInt64 = 0
   private var hasCompletedInitialDetection: Bool = false
-  private var isLiveInferenceInFlight: Bool = false
 
   // MARK: - Derived Properties
 
@@ -400,6 +506,10 @@ public final class HolisticLandmarkerViewModel {
     HolisticCameraSessionController.isCameraHardwareAvailable
   }
 
+  public var canSwitchCamera: Bool {
+    MediaPipeCameraSupport.canSwitchCamera
+  }
+
   public var isShowingVideo: Bool {
     videoURL != nil
   }
@@ -408,7 +518,7 @@ public final class HolisticLandmarkerViewModel {
     isModelLoading || isDetecting
   }
 
-  public var activeImage: UIImage? {
+  public var activeImage: CGImage? {
     if let customImage {
       return customImage
     }
@@ -536,7 +646,7 @@ public final class HolisticLandmarkerViewModel {
 
   // MARK: - Bundled Sample Access
 
-  public func sampleImage(for sample: BundledHolisticSample) -> UIImage? {
+  public func sampleImage(for sample: BundledHolisticSample) -> CGImage? {
     if let cached = sampleImageCache[sample] {
       return cached
     }
@@ -564,7 +674,6 @@ public final class HolisticLandmarkerViewModel {
         triggerDetectCurrentImage()
       }
     case .camera:
-      pauseVideo()
       if !isCameraHardwareAvailable {
         cameraStatus = .unavailable
         return
@@ -586,7 +695,7 @@ public final class HolisticLandmarkerViewModel {
   }
 
   public func selectSample(_ sample: BundledHolisticSample) {
-    teardownVideoPlayer()
+    teardownVideoState()
     selectedSample = sample
     customImage = nil
     customMediaLabel = nil
@@ -609,11 +718,11 @@ public final class HolisticLandmarkerViewModel {
 
   @discardableResult
   public func loadCustomImageData(_ data: Data, label: String = "Photo Library") -> Bool {
-    guard let image = UIImage(data: data) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(from: data) else {
       errorMessage = "Could not decode the selected image."
       return false
     }
-    teardownVideoPlayer()
+    teardownVideoState()
     customImage = image
     customMediaLabel = label
     errorMessage = nil
@@ -660,23 +769,26 @@ public final class HolisticLandmarkerViewModel {
     setOutputPoseSegmentationMask(!outputPoseSegmentationMask)
   }
 
-  public func toggleVideoPlayback() {
-    guard let player = videoPlayer else { return }
-    if isVideoPlaying {
-      player.pause()
-      isVideoPlaying = false
-    } else {
-      player.play()
-      isVideoPlaying = true
+  public func updateVideoPlaybackTime(milliseconds: Int) {
+    guard let videoResult, !videoResult.frames.isEmpty else { return }
+    let idx = min(
+      max(0, Int((Double(max(0, milliseconds)) / videoResult.frameIntervalMs).rounded(.down))),
+      videoResult.frames.count - 1
+    )
+    if activeVideoFrameIndex != idx {
+      activeVideoFrameIndex = idx
+      updateMaskOverlay(from: videoResult.frames[idx])
     }
   }
 
   public func flipCamera() {
-    guard isCameraHardwareAvailable else { return }
+    guard isCameraHardwareAvailable, canSwitchCamera else { return }
     cameraPosition = cameraPosition == .front ? .back : .front
-    cameraController.switchPosition(to: cameraPosition) { [weak self] status in
+    cameraController.switchPosition(to: cameraPosition) { [weak self] outcome in
       Task { @MainActor [weak self] in
-        self?.cameraStatus = status
+        self?.cameraStatus = outcome.status
+        self?.cameraPosition = outcome.position
+        self?.isVideoMirrored = outcome.isMirrored
       }
     }
   }
@@ -785,7 +897,23 @@ public final class HolisticLandmarkerViewModel {
 
   public func onDisappear() {
     stopCameraSession()
-    pauseVideo()
+  }
+
+  public func resumeCameraIfNeeded() {
+    guard selectedWorkspace == .camera else { return }
+    guard isCameraHardwareAvailable else {
+      cameraStatus = .unavailable
+      return
+    }
+    guard cameraStatus != .running else { return }
+    if runningMode != .liveStream {
+      runningMode = .liveStream
+      scheduleReload(triggerDetectionAfterLoad: false)
+    } else if isReady {
+      startCameraSession()
+    } else {
+      scheduleReload(triggerDetectionAfterLoad: false)
+    }
   }
 
   // MARK: - Awaitable Operations (Tests & Validation Hosts)
@@ -804,9 +932,16 @@ public final class HolisticLandmarkerViewModel {
     isGpuError = false
 
     if config.runningMode == .liveStream {
+      let renderMaskOverlay = config.outputPoseSegmentationMask
       await helper.setLiveStreamHandler { [weak self] liveResult in
+        let overlay: CGImage?
+        if renderMaskOverlay, case .success(let output) = liveResult {
+          overlay = output.segmentationMask?.makeTintedCGImage()
+        } else {
+          overlay = nil
+        }
         Task { @MainActor [weak self] in
-          self?.handleLiveStreamCallback(liveResult)
+          self?.handleLiveStreamCallback(liveResult, precomputedMaskOverlay: overlay)
         }
       }
     } else {
@@ -819,6 +954,7 @@ public final class HolisticLandmarkerViewModel {
       modelLoadTimeMs = loadMs
       isModelLoading = false
       isReady = true
+      cameraController.markFrameComplete()
       return true
     } catch let error as HolisticLandmarkerError {
       guard generation == currentGen else { return false }
@@ -900,7 +1036,7 @@ public final class HolisticLandmarkerViewModel {
 
   /// Runs single-image holistic landmark detection (`IMAGE` running mode) on `image`.
   @discardableResult
-  public func detect(image: UIImage) async -> HolisticLandmarkerOutput? {
+  public func detect(image: CGImage) async -> HolisticLandmarkerOutput? {
     customImage = image
     videoURL = nil
     if !isReady || runningMode != .image {
@@ -919,7 +1055,7 @@ public final class HolisticLandmarkerViewModel {
       guard generation == currentGen else { return nil }
       isDetecting = false
       result = output
-      updateMaskOverlay(from: output)
+      await updateMaskOverlayAsync(from: output)
       return output
     } catch let error as HolisticLandmarkerError {
       guard generation == currentGen else { return nil }
@@ -939,7 +1075,7 @@ public final class HolisticLandmarkerViewModel {
   /// Runs holistic landmark detection on a single video frame (`VIDEO` running mode).
   @discardableResult
   public func detect(
-    videoFrame image: UIImage,
+    videoFrame image: CGImage,
     timestampInMilliseconds: Int
   ) async -> HolisticLandmarkerOutput? {
     guard isReady, runningMode == .video else {
@@ -954,7 +1090,7 @@ public final class HolisticLandmarkerViewModel {
         timestampInMilliseconds: timestampInMilliseconds
       )
       result = output
-      updateMaskOverlay(from: output)
+      await updateMaskOverlayAsync(from: output)
       return output
     } catch let error as HolisticLandmarkerError {
       errorMessage = error.localizedDescription
@@ -973,7 +1109,7 @@ public final class HolisticLandmarkerViewModel {
     label: String = "Picked Video",
     inferenceIntervalMs: Double = 200
   ) async -> HolisticVideoDetectionResult? {
-    teardownVideoPlayer()
+    teardownVideoState()
     stopCameraSession()
     selectedWorkspace = .gallery
     customImage = nil
@@ -1014,9 +1150,8 @@ public final class HolisticLandmarkerViewModel {
       videoResult = analyzed
       activeVideoFrameIndex = 0
       if let first = analyzed.frames.first {
-        updateMaskOverlay(from: first)
+        await updateMaskOverlayAsync(from: first)
       }
-      configureVideoPlayer(url: url, intervalMs: analyzed.frameIntervalMs)
       return analyzed
     } catch let error as HolisticLandmarkerError {
       guard generation == currentGen else { return nil }
@@ -1038,7 +1173,7 @@ public final class HolisticLandmarkerViewModel {
 
   /// Submits `image` in `LIVE_STREAM` mode and awaits the asynchronous live-stream result.
   public func detectLiveStream(
-    image: UIImage,
+    image: CGImage,
     timestampInMilliseconds: Int
   ) async throws -> HolisticLandmarkerOutput {
     if !isReady || runningMode != .liveStream {
@@ -1158,9 +1293,11 @@ public final class HolisticLandmarkerViewModel {
         self?.dispatchLiveCameraFrame(bufferBox: bufferBox, timestampMs: timestampMs)
       }
     }
-    cameraController.start(position: cameraPosition) { [weak self] status in
+    cameraController.start(position: cameraPosition) { [weak self] outcome in
       Task { @MainActor [weak self] in
-        self?.cameraStatus = status
+        self?.cameraStatus = outcome.status
+        self?.cameraPosition = outcome.position
+        self?.isVideoMirrored = outcome.isMirrored
       }
     }
   }
@@ -1168,19 +1305,17 @@ public final class HolisticLandmarkerViewModel {
   private func stopCameraSession() {
     cameraController.setFrameHandler(nil)
     cameraController.stop()
-    isLiveInferenceInFlight = false
     if cameraStatus == .running || cameraStatus == .starting {
       cameraStatus = .idle
     }
   }
 
   private func dispatchLiveCameraFrame(bufferBox: HolisticPixelBufferBox, timestampMs: Int) {
-    guard selectedWorkspace == .camera, isReady, runningMode == .liveStream,
-      !isLiveInferenceInFlight
-    else {
+    guard selectedWorkspace == .camera, isReady, runningMode == .liveStream else {
+      cameraController.markFrameComplete()
       return
     }
-    isLiveInferenceInFlight = true
+    let controllerRef = cameraController
     Task { [helper] in
       do {
         try await helper.detectAsync(
@@ -1189,85 +1324,28 @@ public final class HolisticLandmarkerViewModel {
           timestampInMilliseconds: timestampMs
         )
       } catch {
-        await MainActor.run { [weak self] in
-          self?.isLiveInferenceInFlight = false
-        }
+        controllerRef.markFrameComplete()
       }
     }
   }
 
   private func handleLiveStreamCallback(
-    _ callbackResult: Result<HolisticLandmarkerOutput, HolisticLandmarkerError>
+    _ callbackResult: Result<HolisticLandmarkerOutput, HolisticLandmarkerError>,
+    precomputedMaskOverlay: CGImage? = nil
   ) {
-    isLiveInferenceInFlight = false
+    defer { cameraController.markFrameComplete() }
     guard selectedWorkspace == .camera else { return }
     switch callbackResult {
     case .success(let output):
       liveResult = output
-      updateMaskOverlay(from: output)
+      maskOverlayImage = outputPoseSegmentationMask ? precomputedMaskOverlay : nil
       errorMessage = nil
     case .failure(let error):
       errorMessage = error.localizedDescription
     }
   }
 
-  private func configureVideoPlayer(url: URL, intervalMs: Double) {
-    let player = AVPlayer(url: url)
-    videoPlayer = player
-
-    let interval = CMTime(seconds: max(0.05, intervalMs / 1_000.0 / 2.0), preferredTimescale: 600)
-    videoTimeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) {
-      [weak self] time in
-      let currentMs = CMTimeGetSeconds(time) * 1_000.0
-      Task { @MainActor [weak self] in
-        guard let self, let videoResult = self.videoResult, !videoResult.frames.isEmpty else {
-          return
-        }
-        let idx = min(
-          max(0, Int((currentMs / videoResult.frameIntervalMs).rounded(.down))),
-          videoResult.frames.count - 1
-        )
-        if self.activeVideoFrameIndex != idx {
-          self.activeVideoFrameIndex = idx
-          self.updateMaskOverlay(from: videoResult.frames[idx])
-        }
-      }
-    }
-
-    videoEndObserver = NotificationCenter.default.addObserver(
-      forName: .AVPlayerItemDidPlayToEndTime,
-      object: player.currentItem,
-      queue: .main
-    ) { [weak self] _ in
-      Task { @MainActor [weak self] in
-        guard let self, let player = self.videoPlayer else { return }
-        await player.seek(to: .zero)
-        player.play()
-        self.isVideoPlaying = true
-      }
-    }
-
-    player.play()
-    isVideoPlaying = true
-  }
-
-  private func pauseVideo() {
-    videoPlayer?.pause()
-    isVideoPlaying = false
-  }
-
-  private func teardownVideoPlayer() {
-    if let observer = videoTimeObserver, let player = videoPlayer {
-      player.removeTimeObserver(observer)
-    }
-    videoTimeObserver = nil
-    if let endObserver = videoEndObserver {
-      NotificationCenter.default.removeObserver(endObserver)
-    }
-    videoEndObserver = nil
-    videoPlayer?.pause()
-    videoPlayer = nil
-    isVideoPlaying = false
+  private func teardownVideoState() {
     videoURL = nil
     videoResult = nil
     activeVideoFrameIndex = 0
@@ -1278,6 +1356,17 @@ public final class HolisticLandmarkerViewModel {
   private func updateMaskOverlay(from output: HolisticLandmarkerOutput) {
     if outputPoseSegmentationMask, let mask = output.segmentationMask {
       maskOverlayImage = mask.makeTintedCGImage()
+    } else {
+      maskOverlayImage = nil
+    }
+  }
+
+  private func updateMaskOverlayAsync(from output: HolisticLandmarkerOutput) async {
+    if outputPoseSegmentationMask, let mask = output.segmentationMask {
+      let rendered = await Task.detached(priority: .userInitiated) {
+        mask.makeTintedCGImage()
+      }.value
+      maskOverlayImage = rendered
     } else {
       maskOverlayImage = nil
     }

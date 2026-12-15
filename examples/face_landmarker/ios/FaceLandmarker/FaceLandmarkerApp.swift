@@ -17,12 +17,15 @@ import SwiftUI
 
 @main
 struct FaceLandmarkerApp: App {
-  @State private var viewModel = FaceLandmarkerViewModel(autoDetectOnInitialLoad: true)
+  @State private var viewModel = FaceLandmarkerViewModel(
+    autoDetectOnInitialLoad: !MediaPipePlatform.isRunningUnitTests
+  )
 
   var body: some Scene {
     WindowGroup {
       FaceLandmarkerView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow(width: 540, height: 820)
   }
 }
