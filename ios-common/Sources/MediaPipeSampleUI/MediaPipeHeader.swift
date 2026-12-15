@@ -50,6 +50,10 @@ public struct MediaPipeNavigationTitle: View {
         }
       }
     }
+    #if os(macOS)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 5)
+    #endif
   }
 }
 

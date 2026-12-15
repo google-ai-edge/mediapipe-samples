@@ -1,10 +1,11 @@
-# MediaPipe Tasks Object Detector iOS Demo
+# MediaPipe Tasks Object Detector iOS & macOS Demo
 
 ### Overview
 
-This iOS app detects and localizes common objects on-device across photos,
-videos, and a live camera feed using the MediaPipe `ObjectDetector` vision task,
-with a choice of five bundled models:
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ on Apple Silicon)
+detects and localizes common objects on-device across photos, videos, and a
+live camera feed using the MediaPipe `ObjectDetector` vision task, with a
+choice of five bundled models:
 
 - [EfficientDet-Lite0 (FP32)](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0/resolve/main/efficientdet_lite0_float32.tflite)
   (default, CPU & Metal GPU)
@@ -30,9 +31,10 @@ components and test helpers live in [`ios-common/`](../../../ios-common).
   `Pets Studio`) or any photo/video chosen via `PhotosPicker`, drawing
   color-coded SwiftUI `Canvas` bounding boxes and floating confidence pills.
 - **Live Camera Mode**: Native `AVCaptureSession` feed running
-  `VisionRunningMode.liveStream` with real-time bounding box overlays and front/back
-  lens switching on iPhone/iPad (and a clean `ContentUnavailableView` fallback
-  on iOS Simulator).
+  `VisionRunningMode.liveStream` with real-time bounding box overlays and
+  camera switching on iPhone/iPad (front/back) and macOS (built-in, external,
+  or Continuity Camera), with a clean `ContentUnavailableView` fallback on
+  iOS Simulator.
 - **Model & Hardware Settings**: Switch between all five models, toggle CPU /
   Metal GPU acceleration for every model, quantized `int8` included, and
   tune confidence threshold and max results with immediate re-detection.
@@ -58,16 +60,18 @@ both standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon
+  Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/object_detection/ios/ObjectDetector.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the
    local `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
-   verifies all five model assets on the first build.
+3. Choose an iOS destination or **My Mac** (Apple Silicon) and press **Run**
+   (`⌘R`). The **Download Models** build phase fetches and verifies all five
+   model assets on the first build.
 
 ### Building and testing from the command line
 
@@ -76,6 +80,13 @@ cd examples/object_detection/ios
 
 # Download and verify model SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests natively on Apple Silicon macOS
+xcodebuild test \
+  -project ObjectDetector.xcodeproj \
+  -scheme ObjectDetector \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

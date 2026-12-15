@@ -96,7 +96,7 @@ public struct ObjectDetectorAdapter: TaskAdapter {
       let frame: ObjectDetectionFrame?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         frame = await viewModel.detect(image: image, label: step.key)
       case .video:
         let videoURL = try await session.inputVideoURL(imageName)

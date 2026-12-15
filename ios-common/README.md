@@ -23,6 +23,11 @@ MediaPipe Apple sample apps (iOS 18.0+ and macOS 14.0+ Apple Silicon, Swift 6).
   - `SampleImageIO.swift` — Cross-platform CoreGraphics/ImageIO EXIF-upright
     decoding, downsampling, JPEG normalization, RGBA `CGImage` construction,
     and `Image(sampleCGImage:)`.
+  - `MediaPipeCameraSupport.swift`, `MediaPipeCameraPreviewView.swift`,
+    `MediaPipeVideoPlayerView.swift` — Cross-platform `AVCaptureSession`
+    discovery (including external & Continuity Camera on macOS), rotation
+    (`0°` macOS vs `90°` iOS), mirroring, `AVCaptureVideoPreviewLayer`, and
+    looping `AVPlayerLayer` SwiftUI views.
   - `SampleModelLocator.swift` — Consistent model path resolver across
     standalone app bundles, developer Documents sideloading, unit tests, and
     multi-sample validation hosts (with 0-byte stub detection).
