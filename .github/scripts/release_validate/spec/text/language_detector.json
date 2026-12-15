@@ -35,6 +35,16 @@
       "reason": "The macOS GPU delegate rejects string input tensors and cannot compile this model on Metal."
     },
     {
+      "platform": "python",
+      "system": "Windows",
+      "delegate": "GPU",
+      "error": [
+        "Failed to modify graph with delegate",
+        "Model contains operations or configurations not supported by the GPU delegate"
+      ],
+      "reason": "The Windows GPU delegate rejects the dynamic-sized string input tensors of the language detector."
+    },
+    {
       "platform": "android",
       "delegate": "GPU",
       "error": [

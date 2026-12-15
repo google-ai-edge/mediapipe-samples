@@ -84,7 +84,7 @@ def parse_options(argv):
       help='Comma-separated delegates to validate. Default: cpu,gpu (or cpu when --cpu-only is given).')
   parser.add_argument(
       '--cpu-only', action='store_true',
-      help='Run only the CPU delegate cases (equivalent to --delegates cpu; useful on Windows or headless CI).')
+      help='Run only the CPU delegate cases (equivalent to --delegates cpu; useful on headless CI or machines without a GPU).')
   parser.add_argument(
       '--small-models-only', action='store_true',
       help='Leave out the cases of the large models (speech recognition and synthesis), which are several hundred '
@@ -206,6 +206,27 @@ def describe_machine():
   """What this machine is, for the report."""
   info = {'system': f'{platform.system()} {platform.release()} ({platform.machine()})', 'processor': platform.processor(),
           'gpu': 'unknown'}
+  if platform.system() == 'Windows':
+    gpu = ''
+    try:
+      ps = run(['powershell', '-NoProfile', '-Command',
+                '(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join ", "'],
+               timeout=15)
+      if ps.returncode == 0:
+        gpu = ps.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+      pass
+    if not gpu:
+      try:
+        wmic = run(['wmic', 'path', 'win32_VideoController', 'get', 'name'], timeout=15)
+        if wmic.returncode == 0:
+          names = [line.strip() for line in wmic.stdout.splitlines()[1:] if line.strip()]
+          gpu = ', '.join(names)
+      except (OSError, subprocess.SubprocessError):
+        pass
+    if gpu:
+      info['gpu'] = gpu
+    return info
   if platform.system() != 'Darwin':
     return info
   version = run(['sw_vers', '-productVersion'])

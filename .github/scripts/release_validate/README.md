@@ -1,7 +1,7 @@
 # Release validation of the Python samples
 
 One command that answers: do the MediaPipe Tasks Python samples of this repo
-work with a given MediaPipe release, on the CPU and on the GPU of this Mac?
+work with a given MediaPipe release, on the CPU and on the GPU of this machine?
 
 ```sh
 python3 .github/scripts/release_validate/run_local.py --mediapipe mediapipe==1.2.3
@@ -27,8 +27,9 @@ See [One spec for every platform](#one-spec-for-every-platform).
 
 ## Requirements
 
-- macOS on Apple silicon (CPU + Metal GPU), or Windows / Linux with `--cpu-only`.
-  The GPU cases are confirmed through the log of the Metal delegate, see
+- macOS on Apple silicon (CPU + Metal GPU), Windows with a supported GPU (CPU +
+  OpenCL/WebGPU/Direct3D/Vulkan), or Linux / headless CI with `--cpu-only`.
+  The GPU cases are confirmed through the native delegate log, see
   [GPU cases](#gpu-cases).
 - Python 3.12, the version the dependency pins were resolved for. With another
   version the run stops before it installs anything; see `--python`.
@@ -50,7 +51,7 @@ python3 .github/scripts/release_validate/run_local.py --mediapipe mediapipe==1.2
 python3 .github/scripts/release_validate/run_local.py --mediapipe mediapipe==1.3.0rc1 --pip-arg=--pre
 python3 .github/scripts/release_validate/run_local.py --mediapipe ~/Downloads/mediapipe-1.3.0-py3-none-macosx_11_0_arm64.whl
 
-# CPU-only validation (for example on Windows or headless CI)
+# CPU-only validation (for example on headless CI or machines without a GPU)
 python .github/scripts/release_validate/run_local.py --cpu-only
 
 # Part of the matrix
@@ -64,7 +65,7 @@ python3 .github/scripts/release_validate/run_local.py --list
 | `--pip-arg ARG` | Extra argument for that `pip install`, repeatable (`--pip-arg=--pre`, `--pip-arg=--extra-index-url=...`). |
 | `--tasks LIST` | Comma-separated domains (`vision`), tasks (`face_detector`) or both (`text/text_embedder`). Default: all. |
 | `--delegates LIST` | `cpu`, `gpu` or `cpu,gpu` (default). |
-| `--cpu-only` | Run only the CPU delegate cases (equivalent to `--delegates cpu`; used on Windows). |
+| `--cpu-only` | Run only the CPU delegate cases (equivalent to `--delegates cpu`; useful on headless CI or machines without a GPU). |
 | `--small-models-only` | Leave out the cases of the large models: speech recognition, speech synthesis, and the embedding models of the retrieval and decision tasks. |
 | `--report-dir DIR` | Default: `release-validation-report` in the repo. It is deleted and written anew by every run. |
 | `--work-dir DIR` | Python environment and downloaded files. Default: `.release_validation` in the repo. |
@@ -155,15 +156,16 @@ long it has been there.
 
 MediaPipe has no API that tells which delegate ran a model, and a GPU request
 that quietly runs on the CPU would return a correct result. So for every GPU
-case the native log of the process is searched for the lines the Metal delegate
-writes when it is created (`GPU_EVIDENCE` in `policy.py`). Without such a line
-the case is `GPU_UNCONFIRMED`, not `PASS`. Conversely, a CPU case whose log
-shows a GPU delegate fails.
+case the native log of the process is searched for the lines the GPU delegate
+writes when it is created (`GPU_EVIDENCE` in `policy.py` — covering Metal on
+macOS as well as OpenCL, OpenGL, WebGPU, Vulkan, Direct3D/D3D12, and LiteRT
+`GpuEnvironment` on Windows/Linux). Without such a line the case is
+`GPU_UNCONFIRMED`, not `PASS`. Conversely, a CPU case whose log shows a GPU
+delegate fails.
 
 If a release words those log lines differently, the GPU cases turn
 `GPU_UNCONFIRMED` (never silently green): look at the `native.log` of a case and
-update `GPU_EVIDENCE`. On other systems than macOS the lines are different, and
-are not listed yet.
+update `GPU_EVIDENCE`.
 
 ## Ground truths
 
