@@ -21,7 +21,7 @@ This guide helps coding agents build, modify, and maintain sample apps, Colab no
 
 ### Task Inventory (`examples/`)
 
-There are **22 modernized cross-platform MediaPipe Tasks** (Jetpack Compose Android + SwiftUI/Swift 6 iOS + CLI/notebook Python) plus 1 legacy web-only directory (`llm_inference/`):
+There are **22 cross-platform MediaPipe Tasks** (Jetpack Compose Android + SwiftUI/Swift 6 iOS + CLI/notebook Python) plus 1 legacy web-only directory (`llm_inference/`):
 
 | Domain | Tasks | Notes |
 |---|---|---|
@@ -32,7 +32,7 @@ There are **22 modernized cross-platform MediaPipe Tasks** (Jetpack Compose Andr
 | **Decision (1)** | `decision_maker` | Uses `com.google.mediapipe:tasks-decision`. |
 | **Legacy / Web-only** | `llm_inference` | Contains JS/TS/NodeJS apps only; not part of `release_validate/`. |
 
-- **Web (`examples/*/js/`)**: For modernized tasks, `js/` contains only a `README.md` linking to [`google-ai-edge/mediapipe-samples-web`](https://github.com/google-ai-edge/mediapipe-samples-web/) and the hosted demo. Web sample code lives in that separate repo.
+- **Web (`examples/*/js/`)**: For MediaPipe Tasks, `js/` contains only a `README.md` linking to [`google-ai-edge/mediapipe-samples-web`](https://github.com/google-ai-edge/mediapipe-samples-web/) and the hosted demo. Web sample code lives in that separate repo.
 - **Raspberry Pi (`examples/*/raspberry_pi/`)**: Present on 9 tasks (`audio_classifier`, `face_detector`, `face_landmarker`, `gesture_recognizer`, `hand_landmarker`, `image_classification`, `object_detection`, `pose_landmarker`, `text_classification`). Standalone legacy Python/OpenCV scripts; not part of `release_validate/`.
 
 ---
@@ -257,7 +257,7 @@ python3 .github/scripts/release_validate/run_ios.py --build --simulator --tasks 
 
 ## 5. Python CLI Samples & Colab Notebooks (`examples/*/python/`)
 
-Every modernized task provides a **CLI script** (`examples/<task>/python/<task>.py`) and a **companion Colab notebook** (`examples/<task>/python/<task>.ipynb`). There are no per-sample `requirements.txt` files in modernized `examples/*/python/` directories; install commands are documented in the script docstring / notebook setup cell, and validation pins dependencies in `.github/scripts/release_validate/constraints.txt`.
+Every MediaPipe Task provides a **CLI script** (`examples/<task>/python/<task>.py`) and a **companion Colab notebook** (`examples/<task>/python/<task>.ipynb`). There are no per-sample `requirements.txt` files in `examples/*/python/` directories; install commands are documented in the script docstring / notebook setup cell, and validation pins dependencies in `.github/scripts/release_validate/constraints.txt`.
 
 ### Python CLI Script Conventions (Enforced by `python_adapter.py` & `self_test.py`)
 1. **Required top-level imports & constants**:
@@ -399,7 +399,7 @@ python3 .github/scripts/bump_mediapipe_version.py <version> --all --verify-gmave
 
 ### Playbook A: Adding a New Sample / Task
 1. **Android (`examples/<task>/android/`)**:
-   - Mirror an existing modernized sample in the same domain (4-file Kotlin architecture + `:android-common:ui` + `:android-common:testing`).
+   - Mirror an existing sample in the same domain (4-file Kotlin architecture + `:android-common:ui` + `:android-common:testing`).
    - Copy `gradle/libs.versions.toml` versions verbatim from existing samples (satisfies `android-validation` catalog merge).
    - Add SHA-256-verified `app/download_model.gradle.kts` (`preBuild` + `:app:verifyModels`), `app/src/androidTest/*{Helper,Ui}Test.kt`, `app/src/test/*Test.kt` (if applicable), and `README.md`.
    - Follow all `android-validation` constraints (only `<string>`/`<style>` in `res/values*/`, no custom `Application`, `libs.*`-only deps, optional initial model/delegate ViewModel params for eager-init tasks).
