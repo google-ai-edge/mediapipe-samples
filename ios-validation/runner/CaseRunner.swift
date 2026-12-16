@@ -15,7 +15,9 @@
 import CryptoKit
 import Darwin
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Artifacts written for a single executed case.
 public struct CaseArtifact: Sendable {
@@ -60,23 +62,75 @@ public final class CaseRunner {
     self.host = host
   }
 
-  /// App Documents/validation/out directory where results are written for `devicectl`/`simctl` pull.
-  public static func outputDirectoryURL() throws -> URL {
-    guard
-      let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-    else {
-      throw RunnerError("Could not locate the app Documents directory.")
+  /// Parses an explicit `--output-dir` CLI flag or `VALIDATION_OUTPUT_DIR` environment override.
+  public static func configuredOutputDirectoryOverride(
+    arguments: [String] = ProcessInfo.processInfo.arguments,
+    environment: [String: String] = ProcessInfo.processInfo.environment
+  ) -> URL? {
+    var rawPath: String?
+    if let idx = arguments.firstIndex(of: "--output-dir"), idx + 1 < arguments.count {
+      let candidate = arguments[idx + 1]
+      if !candidate.isEmpty {
+        rawPath = candidate
+      }
     }
-    let out = docs.appendingPathComponent("validation/out", isDirectory: true)
+    if rawPath == nil {
+      let prefix = "--output-dir="
+      if let arg = arguments.first(where: { $0.hasPrefix(prefix) }) {
+        let candidate = String(arg.dropFirst(prefix.count))
+        if !candidate.isEmpty {
+          rawPath = candidate
+        }
+      }
+    }
+    if rawPath == nil, let envDir = environment["VALIDATION_OUTPUT_DIR"], !envDir.isEmpty {
+      rawPath = envDir
+    }
+    guard let rawPath else { return nil }
+    let expanded = (rawPath as NSString).expandingTildeInPath
+    return URL(fileURLWithPath: expanded, isDirectory: true)
+  }
+
+  /// Directory where validation results are written (`--output-dir` / `VALIDATION_OUTPUT_DIR`,
+  /// a temporary directory on macOS, or `Documents/validation/out` on iOS).
+  public static func outputDirectoryURL() throws -> URL {
+    let out: URL
+    if let override = configuredOutputDirectoryOverride() {
+      out = override
+    } else {
+      #if os(macOS)
+      out = FileManager.default.temporaryDirectory
+        .appendingPathComponent("mediapipe-validation/out", isDirectory: true)
+      #else
+      guard
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+      else {
+        throw RunnerError("Could not locate the app Documents directory.")
+      }
+      out = docs.appendingPathComponent("validation/out", isDirectory: true)
+      #endif
+    }
     try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
     return out
+  }
+
+  private static func displayOutputPath(for outDir: URL) -> String {
+    if configuredOutputDirectoryOverride() != nil {
+      return outDir.path
+    }
+    #if os(macOS)
+    return outDir.path
+    #else
+    return Self.relativeOutputPath
+    #endif
   }
 
   /// Reads the bundled `validation/samples.json` metadata (built samples and MediaPipe version info).
   public static func readSamplesMetadata(
     bundle: Bundle = .main
   ) -> (samples: [SampleInfo], versions: [String: String]) {
-    let url = bundle.bundleURL.appendingPathComponent("validation/samples.json")
+    let url = (bundle.resourceURL ?? bundle.bundleURL)
+      .appendingPathComponent("validation/samples.json")
     guard
       let data = try? Data(contentsOf: url),
       let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -113,9 +167,10 @@ public final class CaseRunner {
     try casesData.write(to: casesOutURL, options: .atomic)
 
     let envOutURL = try writeEnvironmentFile(outDir: outDir, casesData: casesData)
-    let text = "Results in \(Self.relativeOutputPath)\n\(rawCases.count) cases exported"
+    let displayPath = Self.displayOutputPath(for: outDir)
+    let text = "Results in \(displayPath)\n\(rawCases.count) cases exported"
     return CaseRunSummary(
-      resultsDirectoryRelativePath: Self.relativeOutputPath,
+      resultsDirectoryRelativePath: displayPath,
       resultsDirectoryURL: outDir,
       casesJSONURL: casesOutURL,
       environmentJSONURL: envOutURL,
@@ -165,7 +220,8 @@ public final class CaseRunner {
 
     host.isAutomatedRun = true
     var artifacts: [CaseArtifact] = []
-    var lines: [String] = ["Results in \(Self.relativeOutputPath)"]
+    let displayPath = Self.displayOutputPath(for: outDir)
+    var lines: [String] = ["Results in \(displayPath)"]
 
     for validationCase in selected {
       let artifact = await runSingleCase(
@@ -180,7 +236,7 @@ public final class CaseRunner {
     host.activeCaseId = nil
     host.statusText = "Finished \(artifacts.count) case(s)"
     return CaseRunSummary(
-      resultsDirectoryRelativePath: Self.relativeOutputPath,
+      resultsDirectoryRelativePath: displayPath,
       resultsDirectoryURL: outDir,
       casesJSONURL: casesOutURL,
       environmentJSONURL: envOutURL,
@@ -292,7 +348,8 @@ public final class CaseRunner {
   }
 
   private func loadCasesData() throws -> Data {
-    let url = bundle.bundleURL.appendingPathComponent("validation/cases.json")
+    let url = (bundle.resourceURL ?? bundle.bundleURL)
+      .appendingPathComponent("validation/cases.json")
     guard FileManager.default.fileExists(atPath: url.path) else {
       throw RunnerError("Missing validation/cases.json in app bundle.")
     }
@@ -309,6 +366,7 @@ public final class CaseRunner {
   private func writeEnvironmentFile(outDir: URL, casesData: Data) throws -> URL {
     let (_, versions) = Self.readSamplesMetadata(bundle: bundle)
     let casesSha = SHA256.hash(data: casesData).map { String(format: "%02x", $0) }.joined()
+    #if canImport(UIKit)
     let device = UIDevice.current
     #if targetEnvironment(simulator)
     let isSimulator = true
@@ -317,11 +375,22 @@ public final class CaseRunner {
     let isSimulator = false
     let machine = Self.hardwareMachine()
     #endif
+    let deviceDesc = "\(device.model) (\(machine))"
+    let systemDesc = "\(device.systemName) \(device.systemVersion)"
+    #else
+    let isSimulator = false
+    let arch = Self.hardwareMachine()
+    let modelId = Self.sysctlString("hw.model") ?? arch
+    let osVer = ProcessInfo.processInfo.operatingSystemVersion
+    let machine = "\(modelId) (\(arch))"
+    let deviceDesc = "Mac (\(modelId), \(arch))"
+    let systemDesc = "macOS \(osVer.majorVersion).\(osVer.minorVersion).\(osVer.patchVersion)"
+    #endif
     let env: [String: Any] = [
-      "device": "\(device.model) (\(machine))",
+      "device": deviceDesc,
       "machine": machine,
       "simulator": isSimulator,
-      "system": "\(device.systemName) \(device.systemVersion)",
+      "system": systemDesc,
       "osVersion": ProcessInfo.processInfo.operatingSystemVersionString,
       "bundleId": bundle.bundleIdentifier ?? "com.google.mediapipe.examples.validation",
       "versions": versions,
@@ -334,6 +403,14 @@ public final class CaseRunner {
     )
     try data.write(to: url, options: .atomic)
     return url
+  }
+
+  private static func sysctlString(_ name: String) -> String? {
+    var size: size_t = 0
+    guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return nil }
+    var buffer = [CChar](repeating: 0, count: Int(size))
+    guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else { return nil }
+    return String(cString: buffer)
   }
 
   private static func hardwareMachine() -> String {
