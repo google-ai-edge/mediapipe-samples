@@ -73,7 +73,7 @@ public struct InteractiveSegmenterAdapter: TaskAdapter {
     var runs: [ValidationRun] = []
     for step in validationCase.steps {
       let imageName = try step.string("image")
-      let image = try session.inputImage(imageName)
+      let image = try session.inputCGImage(imageName)
       let imageSet = await viewModel.setImage(image, label: step.key)
       if let error = viewModel.errorMessage {
         throw SampleError(error)

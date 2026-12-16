@@ -1,8 +1,8 @@
-# MediaPipe Tasks Decision Maker iOS Demo
+# MediaPipe Tasks Decision Maker iOS & macOS Demo
 
 ### Overview
 
-This iOS app performs fast, structured, zero-shot on-device decision making using the
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ Apple Silicon) performs fast, structured, zero-shot on-device decision making using the
 MediaPipe `DecisionMaker` task (`MediaPipeTasksDecision`) and
 [EmbeddingGemma-2 270M](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/main/embeddinggemma-2-text-270m.litertlm)
 (`.litertlm`).
@@ -45,15 +45,17 @@ standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon Mac
+  running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/decision_maker/ios/DecisionMaker.xcodeproj` in Xcode.
-2. Wait for Swift Package Manager to resolve `MediaPipeTasksDecision` and the local
+2. Select either **My Mac (arm64)** or an iOS device/simulator as the run destination.
+3. Wait for Swift Package Manager to resolve `MediaPipeTasksDecision` and the local
    `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
+4. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
    `embeddinggemma-2-text-270m.litertlm` on the first build.
 
 ### Building and testing from the command line
@@ -63,6 +65,20 @@ cd examples/decision_maker/ios
 
 # Download and verify model SHA-256 checksum
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on macOS (Apple Silicon)
+xcodebuild test \
+  -project DecisionMaker.xcodeproj \
+  -scheme DecisionMaker \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+
+# Build for macOS arm64 (CI check)
+xcodebuild build \
+  -project DecisionMaker.xcodeproj \
+  -scheme DecisionMaker \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

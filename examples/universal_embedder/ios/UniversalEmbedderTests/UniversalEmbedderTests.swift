@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 @testable import UniversalEmbedder
 
@@ -142,12 +142,12 @@ final class UniversalEmbedderTests: XCTestCase {
       "Expected identical photo (\(samePhoto.similarity)) to beat different (\(differentPhotos.similarity)) by >= 0.10"
     )
 
-    // Verify UIImage -> MPImage path works as well.
-    let catUIImage = try XCTUnwrap(UIImage(contentsOfFile: catURL.path))
-    let uiImageEmbedding = try await helper.embed(image: catUIImage)
-    XCTAssertEqual(uiImageEmbedding.dimensions, 768)
-    XCTAssertTrue(EmbeddingMetrics.allFinite(uiImageEmbedding.floatEmbedding))
-    XCTAssertEqual(uiImageEmbedding.l2Norm, 1.0, accuracy: 1e-3)
+    // Verify CGImage -> MPImage path works as well.
+    let catCGImage = try XCTUnwrap(SampleImageIO.decodeUprightCGImage(at: catURL))
+    let cgImageEmbedding = try await helper.embed(image: catCGImage)
+    XCTAssertEqual(cgImageEmbedding.dimensions, 768)
+    XCTAssertTrue(EmbeddingMetrics.allFinite(cgImageEmbedding.floatEmbedding))
+    XCTAssertEqual(cgImageEmbedding.l2Norm, 1.0, accuracy: 1e-3)
 
     await helper.close()
   }

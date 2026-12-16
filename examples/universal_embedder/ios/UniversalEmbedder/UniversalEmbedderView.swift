@@ -58,7 +58,7 @@ public struct UniversalEmbedderView: View {
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -72,7 +72,7 @@ public struct UniversalEmbedderView: View {
             isBusy: viewModel.isBusy,
             isEnabled: viewModel.canCompare
           ) {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerCompare()
           }
           .accessibilityIdentifier("compare_button")
@@ -93,19 +93,11 @@ public struct UniversalEmbedderView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Universal Embedder",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Universal Embedder",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         UniversalEmbedderSettingsSheet(viewModel: viewModel)
@@ -148,7 +140,7 @@ public struct UniversalEmbedderView: View {
         .frame(height: 1)
 
       Button {
-        dismissKeyboard()
+        MediaPipePlatform.dismissKeyboard()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
           swapCount += 1
           viewModel.swapInputs()
@@ -172,17 +164,6 @@ public struct UniversalEmbedderView: View {
     }
     .padding(.horizontal, 6)
   }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
-  }
 }
 
 // MARK: - Multimodal Input Slot Card
@@ -191,8 +172,8 @@ private struct MultimodalSlotCard: View {
   let label: String
   let accessibilityPrefix: String
   @Binding var slot: EmbedderSlotState
-  let thumbnailProvider: (BundledSamplePhoto) -> UIImage?
-  let displayImage: UIImage?
+  let thumbnailProvider: (BundledSamplePhoto) -> CGImage?
+  let displayImage: CGImage?
   let onSelectModality: (UniversalEmbedderModality) -> Void
   let onSelectSample: (BundledSamplePhoto) -> Void
   let onPickedImageData: (Data) -> Void
@@ -313,7 +294,7 @@ private struct MultimodalSlotCard: View {
       HStack(spacing: 12) {
         Group {
           if let displayImage {
-            Image(uiImage: displayImage)
+            Image(sampleCGImage: displayImage)
               .resizable()
               .scaledToFill()
           } else {
@@ -376,7 +357,7 @@ private struct MultimodalSlotCard: View {
             } label: {
               Group {
                 if let thumb = thumbnailProvider(photo) {
-                  Image(uiImage: thumb)
+                  Image(sampleCGImage: thumb)
                     .resizable()
                     .scaledToFill()
                 } else {

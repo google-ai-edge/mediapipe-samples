@@ -56,7 +56,7 @@ public struct TextToSpeechView: View {
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -94,19 +94,11 @@ public struct TextToSpeechView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Text to Speech",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Text to Speech",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         TextToSpeechSettingsSheet(viewModel: viewModel)
@@ -247,13 +239,13 @@ public struct TextToSpeechView: View {
           isBusy: viewModel.isModelLoading,
           isEnabled: viewModel.canSynthesize
         ) {
-          dismissKeyboard()
+          MediaPipePlatform.dismissKeyboard()
           viewModel.triggerSpeak()
         }
         .accessibilityIdentifier("tts_speak_button")
 
         Button {
-          dismissKeyboard()
+          MediaPipePlatform.dismissKeyboard()
           viewModel.triggerStream()
         } label: {
           HStack(spacing: 7) {
@@ -290,17 +282,6 @@ public struct TextToSpeechView: View {
         .accessibilityIdentifier("tts_stream_button")
       }
     }
-  }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
   }
 }
 

@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct LanguageDetectorApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       LanguageDetectorView(
-        viewModel: LanguageDetectorViewModel(autoDetectOnInitialLoad: true)
+        viewModel: LanguageDetectorViewModel(
+          autoLoad: shouldAutoStart,
+          autoDetectOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

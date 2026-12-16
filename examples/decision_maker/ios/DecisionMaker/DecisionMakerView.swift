@@ -60,7 +60,7 @@ public struct DecisionMakerView: View {
             label: \.label,
             accessibilityID: { "scenario_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -72,7 +72,7 @@ public struct DecisionMakerView: View {
             label: \.label,
             accessibilityID: { "sample_\($0.id)" },
             onSelect: { sample in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.selectSamplePrompt(sample)
             }
           )
@@ -85,7 +85,7 @@ public struct DecisionMakerView: View {
             clearAccessibilityID: "clear_input_text"
           )
           .onSubmit {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerEvaluate()
           }
 
@@ -98,7 +98,7 @@ public struct DecisionMakerView: View {
             isBusy: viewModel.isBusy,
             isEnabled: viewModel.canEvaluate
           ) {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerEvaluate()
           }
           .accessibilityIdentifier("evaluate_button")
@@ -121,19 +121,11 @@ public struct DecisionMakerView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Decision Maker",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Decision Maker",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         DecisionMakerSettingsSheet(viewModel: viewModel)
@@ -147,7 +139,7 @@ public struct DecisionMakerView: View {
       selection: Binding(
         get: { viewModel.selectedMode },
         set: { mode in
-          dismissKeyboard()
+          MediaPipePlatform.dismissKeyboard()
           viewModel.selectMode(mode)
         }
       )
@@ -176,7 +168,7 @@ public struct DecisionMakerView: View {
           clearAccessibilityID: "clear_boolean_condition"
         )
         .onSubmit {
-          dismissKeyboard()
+          MediaPipePlatform.dismissKeyboard()
           viewModel.triggerEvaluate()
         }
 
@@ -330,17 +322,6 @@ public struct DecisionMakerView: View {
       .padding(12)
       .mediaPipeCard(cornerRadius: 18)
     }
-  }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
   }
 }
 

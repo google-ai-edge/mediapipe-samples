@@ -1,10 +1,10 @@
-# MediaPipe Tasks Semantic Retriever iOS Demo
+# MediaPipe Tasks Semantic Retriever Apple Demo (iOS & macOS)
 
 ### Overview
 
-This iOS app demonstrates on-device **multimodal semantic retrieval** using the MediaPipe
-`MediaPipeTasksRetrieval` framework (`SemanticRetriever`, `UniversalEmbedder`, and
-`SqliteVectorStore`) with
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ Apple Silicon) demonstrates on-device
+**multimodal semantic retrieval** using the MediaPipe `MediaPipeTasksRetrieval` framework
+(`SemanticRetriever`, `UniversalEmbedder`, and `SqliteVectorStore`) with
 [EmbeddingGemma 2 (Text + Vision, 440M)](https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm):
 
 - Indexes bundled sample photos (`images/*.jpg`), custom photos from **PhotosPicker**, and custom
@@ -42,15 +42,15 @@ execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ or an iOS 18+ Simulator.
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/semantic_retriever/ios/SemanticRetriever.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksRetrieval` and the local `ios-common`
    package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
+3. Select either an iOS device/simulator or **My Mac** and press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
    `embeddinggemma-2-text-vision-440m.litertlm` on the first build.
 
 ### Building and testing from the command line
@@ -60,6 +60,13 @@ cd examples/semantic_retriever/ios
 
 # Download and verify model SHA-256 checksum
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests natively on Apple Silicon macOS
+xcodebuild test \
+  -project SemanticRetriever.xcodeproj \
+  -scheme SemanticRetriever \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

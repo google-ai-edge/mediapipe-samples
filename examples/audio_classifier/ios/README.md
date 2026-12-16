@@ -1,8 +1,8 @@
-# MediaPipe Tasks Audio Classifier iOS Demo
+# MediaPipe Tasks Audio Classifier iOS & macOS Demo
 
 ### Overview
 
-This iOS app classifies audio clips and live microphone audio into 521 AudioSet
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ Apple Silicon) classifies audio clips and live microphone audio into 521 AudioSet
 sound categories on-device using the MediaPipe `AudioClassifier` task and the
 [YAMNet](https://huggingface.co/litert-community/MediaPipe-AudioClassifier-YAMNet/resolve/main/yamnet.tflite)
 model (`0.975 s` windows at `16 kHz`).
@@ -47,16 +47,19 @@ both standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ (required for live microphone streaming) or
-  an iOS 18+ Simulator (for Audio Clip mode and tests).
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+ (required for live microphone streaming),
+  an iOS 18+ Simulator (for Audio Clip mode and tests), or an Apple Silicon Mac
+  running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/audio_classifier/ios/AudioClassifier.xcodeproj` in Xcode.
-2. Wait for Swift Package Manager to resolve `MediaPipeTasksAudio` and the local
+2. Select either **My Mac (arm64)** or an iOS device/simulator as the run
+   destination.
+3. Wait for Swift Package Manager to resolve `MediaPipeTasksAudio` and the local
    `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
+4. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
    verifies `yamnet.tflite` and `speech_16000_hz_mono.wav` on the first build.
 
 ### Building and testing from the command line
@@ -66,6 +69,20 @@ cd examples/audio_classifier/ios
 
 # Download and verify model and sample audio SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on macOS (Apple Silicon)
+xcodebuild test \
+  -project AudioClassifier.xcodeproj \
+  -scheme AudioClassifier \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+
+# Build for macOS arm64 (CI check)
+xcodebuild build \
+  -project AudioClassifier.xcodeproj \
+  -scheme AudioClassifier \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

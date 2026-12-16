@@ -18,7 +18,6 @@ import CoreVideo
 import Foundation
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
-import UIKit
 
 /// Bundled MediaPipe Interactive Segmenter models.
 public enum InteractiveSegmenterModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -391,15 +390,15 @@ public actor InteractiveSegmenterHelper {
   ///
   /// Subsequent ``segment(strokes:threshold:)`` calls reuse the cached embeddings until a new
   /// image is set. Returns the encoder duration in milliseconds.
-  public func setImage(_ image: UIImage) throws -> Double {
+  public func setImage(_ image: CGImage) throws -> Double {
     guard let segmenter else { throw InteractiveSegmenterError.notInitialized }
-    guard image.cgImage != nil else {
-      throw InteractiveSegmenterError.invalidImage("Input UIImage has no backing CGImage.")
+    guard image.width > 0, image.height > 0 else {
+      throw InteractiveSegmenterError.invalidImage("Input CGImage has invalid dimensions.")
     }
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: image)
+      mpImage = try MPImage(cgImage: image)
     } catch {
       throw InteractiveSegmenterError.invalidImage(error.localizedDescription)
     }
@@ -462,7 +461,7 @@ public actor InteractiveSegmenterHelper {
 
   /// Convenience helper that encodes `image` and immediately segments `strokes`.
   public func segment(
-    image: UIImage,
+    image: CGImage,
     strokes: [InteractiveStroke],
     threshold: Float = InteractiveSegmentationResult.defaultThreshold
   ) throws -> InteractiveSegmentationResult {
@@ -483,7 +482,7 @@ public actor InteractiveSegmenterHelper {
       return try extractMask(from: pixelBuffer)
 
     case .image:
-      guard let uiImage = mpImage.image, let cgImage = uiImage.cgImage else {
+      guard let cgImage = mpImage.cgImage else {
         throw InteractiveSegmenterError.segmentationFailed("Mask MPImage had nil CGImage.")
       }
       return try extractMask(from: cgImage)
@@ -732,7 +731,7 @@ public enum InteractiveMaskRenderer {
   public static func renderOverlayImage(
     from result: InteractiveSegmentationResult,
     showContour: Bool = true
-  ) -> UIImage? {
+  ) -> CGImage? {
     let width = result.maskWidth
     let height = result.maskHeight
     let count = width * height
@@ -808,36 +807,14 @@ public enum InteractiveMaskRenderer {
       }
     }
 
-    let data = Data(rgba)
-    guard let provider = CGDataProvider(data: data as CFData) else { return nil }
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
-    guard
-      let cgImage = CGImage(
-        width: width,
-        height: height,
-        bitsPerComponent: 8,
-        bitsPerPixel: 32,
-        bytesPerRow: width * 4,
-        space: colorSpace,
-        bitmapInfo: bitmapInfo,
-        provider: provider,
-        decode: nil,
-        shouldInterpolate: true,
-        intent: .defaultIntent
-      )
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
+    return SampleImageIO.makeRGBAImage(bytes: rgba, width: width, height: height)
   }
 
   /// Renders the isolated foreground subject from `sourceImage` with smooth anti-aliased edges.
   public static func renderCutoutImage(
-    sourceImage: UIImage,
+    sourceImage: CGImage,
     result: InteractiveSegmentationResult
-  ) -> UIImage? {
-    guard let sourceCGImage = sourceImage.cgImage else { return nil }
+  ) -> CGImage? {
     let maskW = result.maskWidth
     let maskH = result.maskHeight
     let count = maskW * maskH
@@ -867,29 +844,19 @@ public enum InteractiveMaskRenderer {
       maskRGBA[i * 4 + 3] = alpha
     }
 
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    let maskData = Data(maskRGBA)
-    guard let maskProvider = CGDataProvider(data: maskData as CFData) else { return nil }
     guard
-      let alphaMask = CGImage(
+      let alphaMask = SampleImageIO.makeRGBAImage(
+        bytes: maskRGBA,
         width: maskW,
-        height: maskH,
-        bitsPerComponent: 8,
-        bitsPerPixel: 32,
-        bytesPerRow: maskW * 4,
-        space: colorSpace,
-        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-        provider: maskProvider,
-        decode: nil,
-        shouldInterpolate: true,
-        intent: .defaultIntent
+        height: maskH
       )
     else {
       return nil
     }
 
-    let outW = sourceCGImage.width
-    let outH = sourceCGImage.height
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let outW = sourceImage.width
+    let outH = sourceImage.height
     guard
       let context = CGContext(
         data: nil,
@@ -908,9 +875,8 @@ public enum InteractiveMaskRenderer {
     context.clear(rect)
     context.interpolationQuality = .high
     context.clip(to: rect, mask: alphaMask)
-    context.draw(sourceCGImage, in: rect)
+    context.draw(sourceImage, in: rect)
 
-    guard let outputCGImage = context.makeImage() else { return nil }
-    return UIImage(cgImage: outputCGImage)
+    return context.makeImage()
   }
 }

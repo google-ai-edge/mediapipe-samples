@@ -623,7 +623,7 @@ public final class AudioTranscriberViewModel {
     }
   }
 
-  /// Requests microphone permission (on iOS) and begins live streaming transcription.
+  /// Requests microphone permission (on iOS and macOS) and begins live streaming transcription.
   public func startRecording() async {
     guard !isRecording, !isTranscribing else { return }
     if !isReady {
@@ -634,13 +634,11 @@ public final class AudioTranscriberViewModel {
     errorMessage = nil
     isGpuError = false
 
-    #if os(iOS)
-    let granted = await requestMicrophonePermission()
+    let granted = await MediaPipePlatform.requestMicrophoneAccess()
     guard granted else {
       errorMessage = AudioCaptureError.permissionDenied.localizedDescription
       return
     }
-    #endif
 
     finalizedSegments = []
     interimTranscript = ""
@@ -781,21 +779,6 @@ public final class AudioTranscriberViewModel {
     audioLevel = 0.0
     levelHistory = Array(repeating: 0.0, count: Self.levelBarCount)
   }
-
-  #if os(iOS)
-  private func requestMicrophonePermission() async -> Bool {
-    switch AVAudioApplication.shared.recordPermission {
-    case .granted:
-      return true
-    case .denied:
-      return false
-    case .undetermined:
-      return await AVAudioApplication.requestRecordPermission()
-    @unknown default:
-      return false
-    }
-  }
-  #endif
 
   private static func stageImportedAudioFile(from sourceURL: URL) throws -> URL {
     let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(
