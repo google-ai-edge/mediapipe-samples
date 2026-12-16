@@ -712,6 +712,7 @@ def generate_xcodeproj(samples: list[dict], mp_spm: dict, options) -> str:
       'CLANG_ENABLE_MODULES': 'YES',
       'CLANG_ENABLE_OBJC_ARC': 'YES',
       'ENABLE_STRICT_OBJC_MSGSEND': 'YES',
+      '"EXCLUDED_ARCHS[sdk=iphonesimulator*]"': 'x86_64',
       'IPHONEOS_DEPLOYMENT_TARGET': '18.0',
       'SDKROOT': 'iphoneos',
       'SUPPORTED_PLATFORMS': 'iphoneos iphonesimulator',
