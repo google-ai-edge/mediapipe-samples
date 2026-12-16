@@ -12,7 +12,11 @@
     {
       "id": "efficientdet_lite0_int8",
       "asset": "efficientdet_lite0_int8.tflite",
-      "platforms": ["python", "android", "ios"]
+      "platforms": ["python", "android", "ios"],
+      "delegates": {
+        "android": ["CPU"]
+      },
+      "note": "MediaPipe Android 1.4.1 dynamically links com.google.ai.edge.litert:litert-gpu:2.4.2, whose OpenCL delegate predates the quantized tensor conversion fix (google-ai-edge/LiteRT#10800) and silently returns 0 detections on GPU without throwing an error. Re-enable once MediaPipe bumps litert-gpu to 2.4.3/2.5.0+ (object detection GPU coverage remains validated by the 4 float models)."
     },
     {
       "id": "efficientdet_lite0_float32",
@@ -55,13 +59,6 @@
       "delegate": "GPU",
       "error": "Quantized tensors are not supported by the macOS/iOS GPU delegate.",
       "reason": "The macOS GPU delegate rejects quantized (int8) models. Object detection on the GPU is validated with the float models."
-    },
-    {
-      "platform": "android",
-      "model": "efficientdet_lite0_int8",
-      "delegate": "GPU",
-      "error": "glMapBufferRange in third_party/tensorflow/lite/delegates/gpu/cl/gl_interop.cc",
-      "reason": "The Android GPU delegate fails GL/CL buffer interop on quantized (int8) input tensors. Object detection on the GPU is validated with the float models."
     }
   ],
   "tests": [
