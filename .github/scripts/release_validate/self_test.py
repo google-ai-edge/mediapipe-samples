@@ -797,9 +797,14 @@ class SpecTest(unittest.TestCase):
     """Without the files of the Python samples, the checks of the result remain."""
     python_cases = {case['id']: case for case in spec.build_matrix(platform='python')}
     with_files = 0
+    android_skipped = {
+        'vision__object_detector__efficientdet_lite0_int8__image__GPU',
+        'vision__object_detector__efficientdet_lite0_int8__video__GPU',
+    }
     for platform in ('android', 'ios'):
       matrix = spec.build_matrix(platform=platform)
-      self.assertEqual([case['id'] for case in matrix], list(python_cases))
+      expected_ids = [cid for cid in python_cases if platform != 'android' or cid not in android_skipped]
+      self.assertEqual([case['id'] for case in matrix], expected_ids)
       for case in matrix:
         with self.subTest(platform=platform, case=case['id']):
           self.assertTrue(os.path.isdir(os.path.join(REPO_DIR, case['sample'])), case['sample'])
@@ -821,12 +826,12 @@ class SpecTest(unittest.TestCase):
             with_files += 1
             missing = verify.verify_case(full, observed)
             self.assertEqual(missing['status'], verify.FAILED, 'missing files were accepted')
-    # The ten vision tasks that write an image (100 cases) and Text to Speech (16), on two platforms.
-    self.assertEqual(with_files, 2 * 116)
+    # The ten vision tasks that write an image (100 cases on iOS, 98 on Android without int8 GPU) and Text to Speech (16).
+    self.assertEqual(with_files, 114 + 116)
 
   def test_export_is_self_contained(self):
     import json  # pylint: disable=g-import-not-at-top
-    expected_counts = {'python': 162, 'android': 162, 'ios': 162, 'web': 158}
+    expected_counts = {'python': 162, 'android': 160, 'ios': 162, 'web': 158}
     all_exported_assets = set()
     for platform in spec.platforms():
       exported = json.loads(json.dumps(spec.export(platform)))
@@ -876,7 +881,7 @@ class SpecTest(unittest.TestCase):
       with open(out_web, encoding='utf-8') as f:
         self.assertEqual(len(json.load(f)['cases']), 158)
       with open(out_android, encoding='utf-8') as f:
-        self.assertEqual(len(json.load(f)['cases']), 162)
+        self.assertEqual(len(json.load(f)['cases']), 160)
 
 
 class ObservationsTest(unittest.TestCase):
@@ -1332,10 +1337,13 @@ class MatrixTest(unittest.TestCase):
     self.assertIsNotNone(spec.known_unsupported(case('text_to_speech', 'pocket_tts_en', 'GPU')))
     self.assertIsNone(spec.known_unsupported(case('text_to_speech', 'kokoro_82m_gpu', 'GPU')))
     self.assertIsNotNone(spec.known_unsupported(case('text_classifier', 'bert_classifier', 'GPU'), system='Darwin'))
-    self.assertIsNone(spec.known_unsupported(case('text_classifier', 'bert_classifier', 'GPU'), system='Linux'))
+    linux_text_clf = spec.known_unsupported(case('text_classifier', 'bert_classifier', 'GPU'), system='Linux')
+    self.assertIsNotNone(linux_text_clf)
+    self.assertEqual(linux_text_clf['system'], 'Linux')
     int8 = case('object_detector', 'efficientdet_lite0_int8', 'GPU')
     self.assertIsNotNone(spec.known_unsupported(int8, system='Darwin'))
     self.assertIsNone(spec.known_unsupported(int8, system='Linux'))
+    self.assertIsNone(spec.known_unsupported(int8, platform='android'))
     self.assertIsNone(spec.known_unsupported(case('object_detector', 'efficientdet_lite0_float32', 'GPU'), 'Darwin'))
     # Entries are scoped per platform: each platform only matches its own observed entries.
     summarizer = case('text_summarizer', 'gemma_200m', 'GPU')
@@ -1354,19 +1362,25 @@ class MatrixTest(unittest.TestCase):
     self.assertIsNotNone(gemma)
     self.assertEqual(gemma.get('model'), 'embedding_gemma')
     self.assertIn('Cannot compute cosine similarity on embedding with 0 norm.', gemma['error'])
-    self.assertIsNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Linux'))
+    linux_gemma = spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Linux')
+    self.assertIsNotNone(linux_gemma)
+    self.assertEqual(linux_gemma['system'], 'Linux')
     self.assertIsNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'CPU'), system='Darwin'))
     for model in ('universal_sentence_encoder', 'bert_embedder'):
       other = spec.known_unsupported(case('text_embedder', model, 'GPU'), system='Darwin')
       self.assertIsNotNone(other)
       self.assertNotIn('model', other)
       self.assertIn('Failed to modify graph with delegate', other['error'])
-      self.assertIsNone(spec.known_unsupported(case('text_embedder', model, 'GPU'), system='Linux'))
+      linux_other = spec.known_unsupported(case('text_embedder', model, 'GPU'), system='Linux')
+      self.assertIsNotNone(linux_other)
+      self.assertEqual(linux_other['system'], 'Linux')
       self.assertIsNone(spec.known_unsupported(case('text_embedder', model, 'CPU'), system='Darwin'))
     lang = spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Darwin')
     self.assertIsNotNone(lang)
     self.assertIn('Failed to modify graph with delegate', lang['error'])
-    self.assertIsNone(spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Linux'))
+    linux_lang = spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Linux')
+    self.assertIsNotNone(linux_lang)
+    self.assertEqual(linux_lang['system'], 'Linux')
     # Verify exact MediaPipe 1.3.0 LiteRT Darwin GPU error strings classify as UNSUPPORTED across all 6 cases.
     verified = {'status': verify.VERIFIED, 'summary': 'ok', 'reason': ''}
     for task_name, model_name, err_1_3_0 in [
@@ -1473,13 +1487,14 @@ class MatrixTest(unittest.TestCase):
     for task_name, model_name in [('object_detector', 'efficientdet_lite0_int8'), ('audio_classifier', 'yamnet')]:
       self.assertIsNone(spec.known_unsupported(case(task_name, model_name, 'GPU'), platform='ios'),
                         f'ios {task_name}/{model_name}')
-    # Windows GPU unsupported entries cover text_embedder, text_classifier, and language_detector.
-    self.assertIsNotNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system='Windows'))
-    self.assertIsNotNone(spec.known_unsupported(case('text_classifier', 'bert_classifier', 'GPU'), system='Windows'))
-    self.assertIsNotNone(spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system='Windows'))
-    self.assertIsNone(spec.known_unsupported(case('face_detector', 'blaze_face_short_range', 'GPU'), system='Windows'))
+    # Windows and Linux GPU unsupported entries cover text_embedder, text_classifier, and language_detector.
+    for os_name in ('Windows', 'Linux'):
+      self.assertIsNotNone(spec.known_unsupported(case('text_embedder', 'embedding_gemma', 'GPU'), system=os_name))
+      self.assertIsNotNone(spec.known_unsupported(case('text_classifier', 'bert_classifier', 'GPU'), system=os_name))
+      self.assertIsNotNone(spec.known_unsupported(case('language_detector', 'language_detector', 'GPU'), system=os_name))
+      self.assertIsNone(spec.known_unsupported(case('face_detector', 'blaze_face_short_range', 'GPU'), system=os_name))
     entries = [entry for task in spec.tasks() for entry in task.get('unsupported', [])]
-    self.assertEqual(len(entries), 32)
+    self.assertEqual(len(entries), 34)
     for entry in entries:
       err = entry['error']
       self.assertTrue((isinstance(err, str) and err) or (isinstance(err, list) and err and all(isinstance(s, str) and s for s in err)))

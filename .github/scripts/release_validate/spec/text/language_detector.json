@@ -45,6 +45,16 @@
       "reason": "The Windows GPU delegate rejects the dynamic-sized string input tensors of the language detector."
     },
     {
+      "platform": "python",
+      "system": "Linux",
+      "delegate": "GPU",
+      "error": [
+        "Failed to modify graph with delegate",
+        "Model contains operations or configurations not supported by the GPU delegate"
+      ],
+      "reason": "The Linux GPU delegate rejects the dynamic-sized string input tensors of the language detector."
+    },
+    {
       "platform": "android",
       "delegate": "GPU",
       "error": [
