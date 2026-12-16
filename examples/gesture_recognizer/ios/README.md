@@ -1,9 +1,8 @@
-# MediaPipe Tasks Gesture Recognizer iOS Demo
+# MediaPipe Tasks Gesture Recognizer Apple (iOS & macOS) Demo
 
 ### Overview
 
-This iOS app demonstrates on-device hand gesture recognition and 21-point hand landmark
-tracking using the MediaPipe `GestureRecognizer` task (`MediaPipeTasksVision`) powered by
+This multiplatform SwiftUI app (iOS 18+ and macOS 14+ Apple Silicon) demonstrates on-device hand gesture recognition and 21-point hand landmark tracking using the MediaPipe `GestureRecognizer` task (`MediaPipeTasksVision`) powered by
 [gesture_recognizer.task](https://huggingface.co/litert-community/MediaPipe-GestureRecognizer/resolve/cdc67a52ca3c423d75bb32c5e636a94a2163cf73/gesture_recognizer.task).
 
 The app supports all three MediaPipe Vision running modes (**Image**, **Video**, and
@@ -14,8 +13,8 @@ The app supports all three MediaPipe Vision running modes (**Image**, **Video**,
   immediately rendering the 21-keypoint hand skeleton overlay, gesture badge, handedness,
   and confidence bars.
 - **Live Camera** — real-time `AVCaptureSession` feed (`LIVE_STREAM` mode) with front/back
-  camera switching, live hand skeleton overlay, and floating recognized gesture badge on
-  device (with a graceful `ContentUnavailableView` fallback on the iOS Simulator).
+  camera switching where supported, live hand skeleton overlay, and floating recognized gesture badge
+  when a camera is available (with a graceful `ContentUnavailableView` fallback when unavailable).
 - **Settings** — live adjustment of `Max Hands` (`1...4`), detection/presence/tracking
   confidence thresholds, and hardware accelerator (`CPU` XNNPACK or `GPU` Metal).
 
@@ -47,17 +46,15 @@ standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ (for Live Camera and Gallery) or an iOS 18+ Simulator
-  (Gallery mode).
+  built with; iOS 18.0+ / macOS 14.0+ `arm64` deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator (Gallery mode), or an Apple Silicon Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/gesture_recognizer/ios/GestureRecognizer.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the local
    `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies
-   `gesture_recognizer.task` on the first build.
+3. Choose either an iOS destination or **My Mac** (`arm64`) and press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies `gesture_recognizer.task` on the first build.
 
 ### Building and testing from the command line
 
@@ -66,6 +63,13 @@ cd examples/gesture_recognizer/ios
 
 # Download and verify model SHA-256 checksum
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on macOS (Apple Silicon)
+xcodebuild test \
+  -project GestureRecognizer.xcodeproj \
+  -scheme GestureRecognizer \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

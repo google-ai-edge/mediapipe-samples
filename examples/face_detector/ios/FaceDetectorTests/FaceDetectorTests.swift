@@ -13,10 +13,12 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import CoreVideo
+import ImageIO
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
+import UniformTypeIdentifiers
 import XCTest
 import os
 @testable import FaceDetector
@@ -25,13 +27,13 @@ final class FaceDetectorTests: XCTestCase {
 
   // MARK: - Helpers
 
-  private func loadSampleImage(_ photo: FaceDetectorSamplePhoto) throws -> UIImage {
+  private func loadSampleImage(_ photo: FaceDetectorSamplePhoto) throws -> CGImage {
     let url = try XCTUnwrap(
       photo.url(in: .main),
       "Missing bundled sample image \(photo.resourceName).\(photo.fileExtension)"
     )
     return try XCTUnwrap(
-      UIImage(contentsOfFile: url.path),
+      SampleImageIO.decodeUprightCGImage(at: url),
       "Could not decode sample image at \(url.path)"
     )
   }
@@ -109,10 +111,9 @@ final class FaceDetectorTests: XCTestCase {
   }
 
   /// Synthesizes a short H.264 `.mp4` clip containing `image` frames for end-to-end VIDEO tests.
-  private static func writeSyntheticVideo(from image: UIImage, frameCount: Int = 6, fps: Int32 = 10)
+  private static func writeSyntheticVideo(from cgImage: CGImage, frameCount: Int = 6, fps: Int32 = 10)
     async throws -> URL
   {
-    let cgImage = try XCTUnwrap(image.cgImage)
     let width = cgImage.width & ~1
     let height = cgImage.height & ~1
 
@@ -486,19 +487,34 @@ final class FaceDetectorTests: XCTestCase {
     XCTAssertTrue(reloaded)
 
     // Verify custom image JPEG roundtrip
-    let jpegData = try XCTUnwrap(portrait.jpegData(compressionQuality: 0.9))
+    let jpegData = try XCTUnwrap(SampleImageIO.encodeJPEG(portrait, quality: 0.9))
     XCTAssertTrue(viewModel.setCustomImageData(jpegData, label: "Test Pick"))
     XCTAssertEqual(viewModel.gallerySource, .customImage(label: "Test Pick"))
     let customOptional = await viewModel.detectCurrentMedia()
     let customResult = try XCTUnwrap(customOptional)
     try assertPortraitSpec(customResult, context: "Custom JPEG roundtrip")
 
-    // Verify rotated UIImage orientation normalization to upright .up
-    let cgPortrait = try XCTUnwrap(portrait.cgImage)
-    let rotated = UIImage(cgImage: cgPortrait, scale: 1.0, orientation: .right)
-    let (normalized, normalizedSize) = try FaceDetectorHelper.prepareUprightImage(rotated)
-    XCTAssertEqual(normalized.imageOrientation, .up)
-    XCTAssertEqual(normalizedSize, CGSize(width: CGFloat(cgPortrait.height), height: CGFloat(cgPortrait.width)))
+    // Verify EXIF-rotated JPEG normalization to upright CGImage
+    let rotatedData = CFDataCreateMutable(kCFAllocatorDefault, 0)!
+    let destination = try XCTUnwrap(
+      CGImageDestinationCreateWithData(
+        rotatedData,
+        UTType.jpeg.identifier as CFString,
+        1,
+        nil
+      )
+    )
+    let props: [CFString: Any] = [
+      kCGImagePropertyOrientation: CGImagePropertyOrientation.right.rawValue,
+      kCGImageDestinationLossyCompressionQuality: 0.9,
+    ]
+    CGImageDestinationAddImage(destination, portrait, props as CFDictionary)
+    XCTAssertTrue(CGImageDestinationFinalize(destination))
+    let normalized = try XCTUnwrap(
+      FaceDetectorViewModel.decodeNormalizedCGImage(from: rotatedData as Data)
+    )
+    XCTAssertEqual(normalized.width, portrait.height)
+    XCTAssertEqual(normalized.height, portrait.width)
 
     // Invalid image data surfaces clean error
     XCTAssertFalse(viewModel.setCustomImageData(Data([0x00, 0x01, 0x02])))

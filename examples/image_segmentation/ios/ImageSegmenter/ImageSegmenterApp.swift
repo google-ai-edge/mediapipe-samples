@@ -17,12 +17,20 @@ import SwiftUI
 
 @main
 struct ImageSegmenterApp: App {
-  @State private var viewModel = ImageSegmenterViewModel(autoSegmentOnInitialLoad: true)
+  @State private var viewModel: ImageSegmenterViewModel
+
+  init() {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    _viewModel = State(
+      initialValue: ImageSegmenterViewModel(autoSegmentOnInitialLoad: shouldAutoStart)
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       ImageSegmenterView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

@@ -43,6 +43,7 @@ private struct PickedMovieFile: Transferable {
 
 /// Sleek SwiftUI screen for the MediaPipe Image Segmenter sample app.
 public struct ImageSegmenterView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var viewModel: ImageSegmenterViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -104,19 +105,11 @@ public struct ImageSegmenterView: View {
         .animation(.snappy(duration: 0.24), value: viewModel.displayStyle)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Image Segmenter",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Image Segmenter",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         ImageSegmenterSettingsSheet(viewModel: viewModel)
@@ -126,6 +119,23 @@ public struct ImageSegmenterView: View {
         Task {
           await handlePickedMedia(newItem)
           pickedMediaItem = nil
+        }
+      }
+      .onChange(of: scenePhase) { _, phase in
+        switch phase {
+        case .active:
+          viewModel.handleSceneActive()
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.handleSceneDisappear()
+        #else
+        case .background:
+          viewModel.handleSceneDisappear()
+        case .inactive:
+          break
+        #endif
+        @unknown default:
+          break
         }
       }
       .onDisappear {
@@ -168,12 +178,12 @@ public struct ImageSegmenterView: View {
           .fill(MediaPipePalette.recessedSurface)
 
         if let photo = viewModel.currentPhoto {
-          Image(uiImage: photo)
+          Image(sampleCGImage: photo)
             .resizable()
             .aspectRatio(contentMode: .fit)
             .overlay {
               if let mask = viewModel.renderedMaskImage {
-                Image(uiImage: mask)
+                Image(sampleCGImage: mask)
                   .resizable()
                   .interpolation(.medium)
               }
@@ -374,7 +384,7 @@ public struct ImageSegmenterView: View {
                 .frame(height: 54)
                 .overlay(alignment: .top) {
                   if let thumb = viewModel.thumbnail(for: photo) {
-                    Image(uiImage: thumb)
+                    Image(sampleCGImage: thumb)
                       .resizable()
                       .scaledToFill()
                   } else {
@@ -425,13 +435,23 @@ public struct ImageSegmenterView: View {
       switch viewModel.cameraStatus {
       case .running, .starting, .idle:
         ZStack {
-          CameraPreviewLayerView(session: viewModel.captureSession)
-
-          if let liveMask = viewModel.liveMaskImage {
-            Image(uiImage: liveMask)
-              .resizable()
-              .aspectRatio(contentMode: .fill)
+          MediaPipeCameraPreviewView(
+            session: viewModel.captureSession,
+            videoGravity: .resizeAspectFill,
+            isMirrored: viewModel.isVideoMirrored
+          )
+          .overlay {
+            if let liveMask = viewModel.liveMaskImage {
+              GeometryReader { geo in
+                Image(sampleCGImage: liveMask)
+                  .resizable()
+                  .interpolation(.medium)
+                  .aspectRatio(contentMode: .fill)
+                  .frame(width: geo.size.width, height: geo.size.height)
+                  .clipped()
+              }
               .allowsHitTesting(false)
+            }
           }
 
           if viewModel.cameraStatus == .starting {
@@ -444,19 +464,21 @@ public struct ImageSegmenterView: View {
         .frame(height: 360)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(alignment: .topTrailing) {
-          Button {
-            viewModel.toggleCameraPosition()
-          } label: {
-            Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(.primary)
-              .frame(width: 38, height: 38)
-              .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
+          if viewModel.canSwitchCamera {
+            Button {
+              viewModel.toggleCameraPosition()
+            } label: {
+              Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 38, height: 38)
+                .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
+            }
+            .buttonStyle(.plain)
+            .padding(12)
+            .accessibilityLabel("Switch camera")
+            .accessibilityIdentifier("switch_camera_button")
           }
-          .buttonStyle(.plain)
-          .padding(12)
-          .accessibilityLabel("Switch front or back camera")
-          .accessibilityIdentifier("switch_camera_button")
         }
 
         displayStyleBar
@@ -466,7 +488,7 @@ public struct ImageSegmenterView: View {
           Label("Camera Unavailable", systemImage: "camera.fill")
         } description: {
           Text(
-            "Live camera segmentation requires a physical iPhone or iPad. Use Gallery mode to segment bundled photos or items from your library."
+            "Live camera segmentation requires a device with a camera. Use Gallery mode to segment bundled photos or items from your library."
           )
         } actions: {
           Button("Open Gallery") {
@@ -485,11 +507,18 @@ public struct ImageSegmenterView: View {
         } description: {
           Text("Enable Camera access in Settings to run real-time segmentation on the live video feed.")
         } actions: {
-          Button("Switch to Gallery") {
-            viewModel.selectTab(.gallery)
+          HStack(spacing: 10) {
+            Button("Open Settings") {
+              MediaPipePlatform.openPrivacySettings(pane: .camera)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(MediaPipePalette.tealPrimary)
+
+            Button("Switch to Gallery") {
+              viewModel.selectTab(.gallery)
+            }
+            .buttonStyle(.bordered)
           }
-          .buttonStyle(.borderedProminent)
-          .tint(MediaPipePalette.tealPrimary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
@@ -720,7 +749,6 @@ private struct ImageSegmenterSettingsSheet: View {
             Text(model.displayName).tag(model)
           }
         }
-        .pickerStyle(.navigationLink)
         .disabled(viewModel.isBusy)
         .accessibilityIdentifier("picker_model")
       } header: {
@@ -788,34 +816,6 @@ private struct ImageSegmenterSettingsSheet: View {
           LabeledContent("Model Load", value: String(format: "%.1f ms", loadMs))
         }
       }
-    }
-  }
-}
-
-// MARK: - Camera Preview Layer Representable
-
-private struct CameraPreviewLayerView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      // swiftlint:disable:next force_cast
-      layer as! AVCaptureVideoPreviewLayer
     }
   }
 }

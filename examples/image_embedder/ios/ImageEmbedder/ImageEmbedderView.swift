@@ -20,6 +20,7 @@ import UniformTypeIdentifiers
 
 /// Sleek SwiftUI screen for the MediaPipe Image Embedder sample app.
 public struct ImageEmbedderView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var viewModel: ImageEmbedderViewModel
   @State private var showSettings = false
   @State private var swapCount = 0
@@ -70,19 +71,11 @@ public struct ImageEmbedderView: View {
         .animation(.spring(response: 0.36, dampingFraction: 0.84), value: viewModel.activeResult)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Image Embedder",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Image Embedder",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         ImageEmbedderSettingsSheet(viewModel: viewModel)
@@ -92,6 +85,23 @@ public struct ImageEmbedderView: View {
       }
       .onDisappear {
         viewModel.onDisappear()
+      }
+      .onChange(of: scenePhase) { _, phase in
+        switch phase {
+        case .active:
+          viewModel.onAppear()
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.onDisappear()
+        #else
+        case .background:
+          viewModel.onDisappear()
+        case .inactive:
+          break
+        #endif
+        @unknown default:
+          break
+        }
       }
     }
   }
@@ -205,7 +215,7 @@ public struct ImageEmbedderView: View {
           "Camera Unavailable",
           systemImage: "video.slash",
           description: Text(
-            "Live stream visual matching requires an iPhone or iPad camera. Use Compare mode on Simulator to embed and compare photos or videos."
+            "Live stream visual matching requires a device with a camera. Use Compare mode to embed and compare photos or videos."
           )
         )
         MediaPipePrimaryButton(
@@ -251,9 +261,7 @@ public struct ImageEmbedderView: View {
           title: "Open Settings",
           systemImage: "gear"
         ) {
-          if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-          }
+          MediaPipePlatform.openPrivacySettings(pane: .camera)
         }
       }
       .padding(16)
@@ -262,7 +270,10 @@ public struct ImageEmbedderView: View {
     case .authorized:
       VStack(spacing: 12) {
         ZStack(alignment: .topTrailing) {
-          CameraPreviewLayerView(session: viewModel.captureSession)
+          MediaPipeCameraPreviewView(
+            session: viewModel.captureSession,
+            isMirrored: viewModel.isVideoMirrored
+          )
             .frame(height: 300)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
@@ -323,9 +334,9 @@ public struct ImageEmbedderView: View {
 private struct ComparisonStageCard: View {
   let slotA: ImageSlotState
   let slotB: ImageSlotState
-  let imageA: UIImage?
-  let imageB: UIImage?
-  let thumbnailProvider: (BundledSamplePhoto) -> UIImage?
+  let imageA: CGImage?
+  let imageB: CGImage?
+  let thumbnailProvider: (BundledSamplePhoto) -> CGImage?
   @Binding var swapCount: Int
   let onSwap: () -> Void
   let onSelectSampleA: (BundledSamplePhoto) -> Void
@@ -408,7 +419,7 @@ private struct SlotPreviewTile: View {
   let title: String
   let accessibilityPrefix: String
   let slot: ImageSlotState
-  let displayImage: UIImage?
+  let displayImage: CGImage?
   let onPickedImageData: (Data) -> Void
   let onPickedVideo: (URL) -> Void
 
@@ -419,7 +430,7 @@ private struct SlotPreviewTile: View {
       ZStack(alignment: .topLeading) {
         GeometryReader { proxy in
           if let displayImage {
-            Image(uiImage: displayImage)
+            Image(sampleCGImage: displayImage)
               .resizable()
               .scaledToFill()
               .frame(width: proxy.size.width, height: proxy.size.height)
@@ -510,7 +521,7 @@ private struct SampleStripRow: View {
   let badge: String
   let accessibilityPrefix: String
   let slot: ImageSlotState
-  let thumbnailProvider: (BundledSamplePhoto) -> UIImage?
+  let thumbnailProvider: (BundledSamplePhoto) -> CGImage?
   let onSelect: (BundledSamplePhoto) -> Void
 
   var body: some View {
@@ -530,7 +541,7 @@ private struct SampleStripRow: View {
             } label: {
               Group {
                 if let thumb = thumbnailProvider(photo) {
-                  Image(uiImage: thumb)
+                  Image(sampleCGImage: thumb)
                     .resizable()
                     .scaledToFill()
                 } else {
@@ -573,8 +584,8 @@ private struct SampleStripRow: View {
 
 private struct LiveReferenceStripCard: View {
   let slot: ImageSlotState
-  let displayImage: UIImage?
-  let thumbnailProvider: (BundledSamplePhoto) -> UIImage?
+  let displayImage: CGImage?
+  let thumbnailProvider: (BundledSamplePhoto) -> CGImage?
   let onSelectSample: (BundledSamplePhoto) -> Void
   let onPickedImageData: (Data) -> Void
 
@@ -585,7 +596,7 @@ private struct LiveReferenceStripCard: View {
       HStack(spacing: 10) {
         Group {
           if let displayImage {
-            Image(uiImage: displayImage)
+            Image(sampleCGImage: displayImage)
               .resizable()
               .scaledToFill()
           } else {
@@ -916,35 +927,7 @@ private struct ImageEmbedderSettingsSheet: View {
   }
 }
 
-// MARK: - Camera Preview Layer & Picked Video Transferable
-
-private struct CameraPreviewLayerView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass {
-      AVCaptureVideoPreviewLayer.self
-    }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      // Safe because `layerClass` is `AVCaptureVideoPreviewLayer.self`.
-      layer as! AVCaptureVideoPreviewLayer
-    }
-  }
-}
+// MARK: - Picked Video Transferable
 
 private struct PickedVideoFile: Transferable {
   let url: URL

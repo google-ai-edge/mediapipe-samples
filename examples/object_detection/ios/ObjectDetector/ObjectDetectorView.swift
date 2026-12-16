@@ -71,19 +71,11 @@ public struct ObjectDetectorView: View {
         .animation(.spring(response: 0.34, dampingFraction: 0.86), value: viewModel.galleryResult)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Object Detector",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Object Detector",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         ObjectDetectorSettingsSheet(viewModel: viewModel)
@@ -97,8 +89,15 @@ public struct ObjectDetectorView: View {
       }
       .onChange(of: scenePhase) { _, phase in
         switch phase {
+        #if os(iOS)
         case .background, .inactive:
           viewModel.handleSceneBackgrounded()
+        #else
+        case .background:
+          viewModel.handleSceneBackgrounded()
+        case .inactive:
+          break
+        #endif
         case .active:
           viewModel.handleSceneForegrounded()
         @unknown default:
@@ -160,7 +159,7 @@ public struct ObjectDetectorView: View {
       MediaPipePalette.recessedSurface
 
       if let videoURL = viewModel.galleryVideoURL {
-        LoopingVideoPlayerView(
+        MediaPipeVideoPlayerView(
           url: videoURL,
           onPlaybackTimeMs: { ms in
             viewModel.updateVideoPlaybackTime(milliseconds: ms)
@@ -170,7 +169,7 @@ public struct ObjectDetectorView: View {
           ObjectDetectionOverlayCanvas(frame: frame, contentMode: .fit)
         }
       } else if let image = viewModel.galleryImage {
-        Image(uiImage: image)
+        Image(sampleCGImage: image)
           .resizable()
           .scaledToFit()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -242,7 +241,7 @@ public struct ObjectDetectorView: View {
               VStack(spacing: 4) {
                 Group {
                   if let thumb = viewModel.thumbnail(for: photo) {
-                    Image(uiImage: thumb)
+                    Image(sampleCGImage: thumb)
                       .resizable()
                       .scaledToFill()
                   } else {
@@ -326,7 +325,7 @@ public struct ObjectDetectorView: View {
             "Camera Unavailable",
             systemImage: "camera.fill",
             description: Text(
-              "Live object detection requires an iPhone or iPad with a camera. Use Gallery to explore bundled sample photos or pick from your library."
+              "Live object detection requires a device with a camera. Use Gallery to explore bundled sample photos or pick from your library."
             )
           )
 
@@ -371,17 +370,15 @@ public struct ObjectDetectorView: View {
             "Camera Permission Denied",
             systemImage: "lock.shield",
             description: Text(
-              "Camera access is turned off for Object Detector. Enable it in iOS Settings to use live detection."
+              "Camera access is turned off for Object Detector. Enable it in Settings to use live detection."
             )
           )
 
           MediaPipePrimaryButton(
-            title: "Open iOS Settings",
+            title: "Open Settings",
             systemImage: "gearshape.fill"
           ) {
-            if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
-              UIApplication.shared.open(settingsURL)
-            }
+            MediaPipePlatform.openPrivacySettings(pane: .camera)
           }
         }
         .padding(20)
@@ -410,7 +407,10 @@ public struct ObjectDetectorView: View {
       case .starting, .running:
         ZStack {
           Color.black
-          CameraPreviewLayerView(session: viewModel.captureSession)
+          MediaPipeCameraPreviewView(
+            session: viewModel.captureSession,
+            isMirrored: viewModel.isVideoMirrored
+          )
           if let frame = viewModel.liveResult {
             ObjectDetectionOverlayCanvas(frame: frame, contentMode: .fill)
           }
@@ -453,7 +453,7 @@ public struct ObjectDetectorView: View {
                 HStack(spacing: 5) {
                   Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
                     .font(.caption.weight(.semibold))
-                  Text(viewModel.isFrontCamera ? "Front" : "Back")
+                  Text(cameraSwitchLabel)
                     .font(.caption.weight(.semibold))
                 }
                 .foregroundStyle(.primary)
@@ -472,6 +472,14 @@ public struct ObjectDetectorView: View {
         detectedObjectsCard(frame: viewModel.liveResult)
       }
     }
+  }
+
+  private var cameraSwitchLabel: String {
+    #if os(macOS)
+    return "Switch"
+    #else
+    return viewModel.isFrontCamera ? "Front" : "Back"
+    #endif
   }
 
   // MARK: - Telemetry & Detected Objects List
@@ -754,134 +762,6 @@ private struct ObjectDetectionOverlayCanvas: View {
   }
 }
 
-// MARK: - Camera Preview Layer View
-
-private struct CameraPreviewLayerView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      layer as! AVCaptureVideoPreviewLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.backgroundColor = .black
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    if let connection = view.previewLayer.connection,
-      connection.isVideoRotationAngleSupported(90)
-    {
-      connection.videoRotationAngle = 90
-    }
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-}
-
-// MARK: - Looping Muted Video Player View
-
-private struct LoopingVideoPlayerView: UIViewRepresentable {
-  let url: URL
-  let onPlaybackTimeMs: @MainActor (Int) -> Void
-
-  final class PlayerContainerView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-
-    var playerLayer: AVPlayerLayer {
-      layer as! AVPlayerLayer
-    }
-
-    var currentURL: URL?
-    var player: AVPlayer?
-    var timeObserver: Any?
-    nonisolated(unsafe) var endObserver: NSObjectProtocol?
-    var playbackCallback: (@MainActor (Int) -> Void)?
-
-    func configure(url: URL, onPlaybackTimeMs: @escaping @MainActor (Int) -> Void) {
-      playbackCallback = onPlaybackTimeMs
-      guard currentURL != url else { return }
-      tearDown()
-      currentURL = url
-
-      let item = AVPlayerItem(url: url)
-      let avPlayer = AVPlayer(playerItem: item)
-      avPlayer.isMuted = true
-      playerLayer.player = avPlayer
-      playerLayer.videoGravity = .resizeAspect
-      player = avPlayer
-
-      let interval = CMTime(value: 100, timescale: 1000)
-      timeObserver = avPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) {
-        [weak self] time in
-        let seconds = CMTimeGetSeconds(time)
-        guard seconds.isFinite && seconds >= 0 else { return }
-        let ms = Int((seconds * 1_000.0).rounded())
-        Task { @MainActor [weak self] in
-          self?.playbackCallback?(ms)
-        }
-      }
-
-      endObserver = NotificationCenter.default.addObserver(
-        forName: .AVPlayerItemDidPlayToEndTime,
-        object: item,
-        queue: .main
-      ) { [weak self] _ in
-        Task { @MainActor [weak self] in
-          self?.player?.seek(to: .zero)
-          self?.player?.play()
-        }
-      }
-
-      avPlayer.play()
-    }
-
-    func tearDown() {
-      if let timeObserver, let player {
-        player.removeTimeObserver(timeObserver)
-      }
-      timeObserver = nil
-      if let endObserver {
-        NotificationCenter.default.removeObserver(endObserver)
-      }
-      endObserver = nil
-      player?.pause()
-      player = nil
-      playerLayer.player = nil
-      currentURL = nil
-    }
-
-    deinit {
-      if let endObserver {
-        NotificationCenter.default.removeObserver(endObserver)
-      }
-    }
-  }
-
-  func makeUIView(context: Context) -> PlayerContainerView {
-    let view = PlayerContainerView()
-    view.backgroundColor = .clear
-    view.configure(url: url, onPlaybackTimeMs: onPlaybackTimeMs)
-    return view
-  }
-
-  func updateUIView(_ uiView: PlayerContainerView, context: Context) {
-    uiView.configure(url: url, onPlaybackTimeMs: onPlaybackTimeMs)
-  }
-
-  static func dismantleUIView(_ uiView: PlayerContainerView, coordinator: ()) {
-    uiView.tearDown()
-  }
-}
-
 // MARK: - Settings Sheet
 
 private struct ObjectDetectorSettingsSheet: View {
@@ -929,7 +809,7 @@ private struct ObjectDetectorSettingsSheet: View {
         Text("Hardware")
       } footer: {
         Text(
-          "All models, floating-point and quantized, support both CPU and Apple Metal GPU execution on iOS."
+          "All models, floating-point and quantized, support both CPU and Apple Metal GPU execution."
         )
       }
 

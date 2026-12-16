@@ -86,7 +86,7 @@ public struct GestureRecognizerAdapter: TaskAdapter {
       let frame: GestureRecognitionResult?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         frame = await viewModel.recognizeImage(image, label: step.key)
       case .video:
         let videoURL = try await session.inputVideoURL(imageName)

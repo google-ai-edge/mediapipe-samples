@@ -13,11 +13,15 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import CoreMedia
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 import os
 
 /// Supported MediaPipe Object Detector models bundled with this sample.
@@ -278,7 +282,7 @@ public enum ObjectDetectorError: LocalizedError, Equatable, Sendable {
 
 private struct PendingLiveFrameMetadata: Sendable {
   let imageSize: CGSize
-  let orientation: UIImage.Orientation
+  let orientation: CGImagePropertyOrientation
   let startedAt: ContinuousClock.Instant
 }
 
@@ -299,7 +303,7 @@ private final class LiveStreamResultBridge: Sendable {
   func recordPendingFrame(
     timestampMs: Int,
     imageSize: CGSize,
-    orientation: UIImage.Orientation,
+    orientation: CGImagePropertyOrientation,
     startedAt: ContinuousClock.Instant
   ) {
     lock.withLock { state in
@@ -460,7 +464,7 @@ public actor ObjectDetectorHelper {
   }
 
   /// Runs object detection on a single still image in `.image` running mode.
-  public func detect(image: UIImage) throws -> ObjectDetectionFrame {
+  public func detect(image: CGImage) throws -> ObjectDetectionFrame {
     guard let detector, let currentRunningMode else {
       throw ObjectDetectorError.notInitialized
     }
@@ -468,12 +472,14 @@ public actor ObjectDetectorHelper {
       throw ObjectDetectorError.wrongRunningMode(expected: .image, actual: currentRunningMode)
     }
 
-    let upright = try Self.prepareUprightRGBAImage(image)
-    let imageSize = Self.pixelSize(of: upright)
+    guard image.width > 0, image.height > 0 else {
+      throw ObjectDetectorError.invalidImage("Input image has zero dimensions.")
+    }
+    let imageSize = CGSize(width: image.width, height: image.height)
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: upright)
+      mpImage = try MPImage(cgImage: image)
     } catch {
       throw ObjectDetectorError.invalidImage(error.localizedDescription)
     }
@@ -497,7 +503,7 @@ public actor ObjectDetectorHelper {
   }
 
   /// Runs object detection on a single video frame in `.video` running mode.
-  public func detect(videoFrame image: UIImage, timestampMs: Int) throws -> ObjectDetectionFrame {
+  public func detect(videoFrame image: CGImage, timestampMs: Int) throws -> ObjectDetectionFrame {
     guard let detector, let currentRunningMode else {
       throw ObjectDetectorError.notInitialized
     }
@@ -505,14 +511,16 @@ public actor ObjectDetectorHelper {
       throw ObjectDetectorError.wrongRunningMode(expected: .video, actual: currentRunningMode)
     }
 
-    let upright = try Self.prepareUprightRGBAImage(image)
-    let imageSize = Self.pixelSize(of: upright)
+    guard image.width > 0, image.height > 0 else {
+      throw ObjectDetectorError.invalidImage("Input image has zero dimensions.")
+    }
+    let imageSize = CGSize(width: image.width, height: image.height)
     let monotonicTimestamp = max(timestampMs, lastVideoTimestampMs + 1)
     lastVideoTimestampMs = monotonicTimestamp
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: upright)
+      mpImage = try MPImage(cgImage: image)
     } catch {
       throw ObjectDetectorError.invalidImage(error.localizedDescription)
     }
@@ -604,8 +612,7 @@ public actor ObjectDetectorHelper {
         continue
       }
 
-      let uiImage = UIImage(cgImage: cgImage)
-      let frame = try detect(videoFrame: uiImage, timestampMs: requestedMs)
+      let frame = try detect(videoFrame: cgImage, timestampMs: requestedMs)
       frames.append(frame)
       totalInferenceMs += frame.inferenceTimeMs
       if videoWidth == 0 {
@@ -632,7 +639,7 @@ public actor ObjectDetectorHelper {
   /// Submits a live camera `CMSampleBuffer` asynchronously in `.liveStream` running mode.
   public func detectAsync(
     sampleBufferBox: SendableSampleBuffer,
-    orientation: UIImage.Orientation = .up,
+    orientation: CGImagePropertyOrientation = .up,
     timestampMs: Int
   ) throws {
     guard let detector, let currentRunningMode, let bridge = liveStreamBridge else {
@@ -656,7 +663,10 @@ public actor ObjectDetectorHelper {
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(sampleBuffer: sampleBuffer, orientation: orientation)
+      mpImage = try MPImage(
+        sampleBuffer: sampleBuffer,
+        orientation: Self.mpImageOrientation(from: orientation)
+      )
     } catch {
       throw ObjectDetectorError.invalidImage(error.localizedDescription)
     }
@@ -675,8 +685,8 @@ public actor ObjectDetectorHelper {
     }
   }
 
-  /// Submits a `UIImage` asynchronously in `.liveStream` running mode (ideal for tests and harnesses).
-  public func detectAsync(image: UIImage, timestampMs: Int) throws {
+  /// Submits a `CGImage` asynchronously in `.liveStream` running mode (ideal for tests and harnesses).
+  public func detectAsync(image: CGImage, timestampMs: Int) throws {
     guard let detector, let currentRunningMode, let bridge = liveStreamBridge else {
       throw ObjectDetectorError.notInitialized
     }
@@ -684,14 +694,16 @@ public actor ObjectDetectorHelper {
       throw ObjectDetectorError.wrongRunningMode(expected: .liveStream, actual: currentRunningMode)
     }
 
-    let upright = try Self.prepareUprightRGBAImage(image)
-    let imageSize = Self.pixelSize(of: upright)
+    guard image.width > 0, image.height > 0 else {
+      throw ObjectDetectorError.invalidImage("Input image has zero dimensions.")
+    }
+    let imageSize = CGSize(width: image.width, height: image.height)
     let monotonicTimestamp = max(timestampMs, lastLiveStreamTimestampMs + 1)
     lastLiveStreamTimestampMs = monotonicTimestamp
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: upright)
+      mpImage = try MPImage(cgImage: image)
     } catch {
       throw ObjectDetectorError.invalidImage(error.localizedDescription)
     }
@@ -733,7 +745,7 @@ public actor ObjectDetectorHelper {
   fileprivate static func makeFrame(
     from result: ObjectDetectorResult,
     rawImageSize: CGSize,
-    orientation: UIImage.Orientation,
+    orientation: CGImagePropertyOrientation,
     inferenceTimeMs: Double,
     timestampMs: Int?
   ) -> ObjectDetectionFrame {
@@ -788,49 +800,28 @@ public actor ObjectDetectorHelper {
     )
   }
 
-  /// Ensures `image` has upright `.up` orientation and a 32-bit RGB+alpha `CGImage` accepted by `MPImage`.
-  private static func prepareUprightRGBAImage(_ image: UIImage) throws -> UIImage {
-    if image.imageOrientation == .up,
-      let cgImage = image.cgImage,
-      cgImage.width > 0,
-      cgImage.height > 0,
-      cgImage.bitsPerComponent == 8,
-      cgImage.colorSpace?.model == .rgb,
-      cgImage.alphaInfo != .none
-    {
-      return image
+  private static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
     }
-
-    let pixelWidth = max(1, Int((image.size.width * image.scale).rounded()))
-    let pixelHeight = max(1, Int((image.size.height * image.scale).rounded()))
-    let targetSize = CGSize(width: pixelWidth, height: pixelHeight)
-    guard targetSize.width > 0, targetSize.height > 0 else {
-      throw ObjectDetectorError.invalidImage("Input image has zero dimensions.")
-    }
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
-    }
-    guard rendered.cgImage != nil else {
-      throw ObjectDetectorError.invalidImage("Unable to render image into RGBA pixel buffer.")
-    }
-    return rendered
-  }
-
-  private static func pixelSize(of image: UIImage) -> CGSize {
-    if let cgImage = image.cgImage {
-      return CGSize(width: cgImage.width, height: cgImage.height)
-    }
-    return CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+    #else
+    return orientation
+    #endif
   }
 
   private static func orientedImageSize(
     for rawSize: CGSize,
-    orientation: UIImage.Orientation
+    orientation: CGImagePropertyOrientation
   ) -> CGSize {
     switch orientation {
     case .left, .right, .leftMirrored, .rightMirrored:
@@ -843,7 +834,7 @@ public actor ObjectDetectorHelper {
   private static func rotateBoundingBox(
     _ box: CGRect,
     rawImageSize: CGSize,
-    orientation: UIImage.Orientation
+    orientation: CGImagePropertyOrientation
   ) -> CGRect {
     switch orientation {
     case .left:

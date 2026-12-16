@@ -13,10 +13,14 @@
 // limitations under the License.
 
 @preconcurrency import AVFoundation
+import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Supported MediaPipe image classification models bundled with this sample.
 public enum ImageClassifierModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -368,8 +372,8 @@ public actor ImageClassifierHelper {
 
   // MARK: - IMAGE Mode
 
-  /// Classifies a single `UIImage` in `IMAGE` mode.
-  public func classify(image: UIImage) throws -> ImageClassificationResult {
+  /// Classifies a single `CGImage` in `IMAGE` mode.
+  public func classify(image: CGImage) throws -> ImageClassificationResult {
     guard let config = activeConfig else {
       throw ImageClassifierError.notInitialized
     }
@@ -409,7 +413,7 @@ public actor ImageClassifierHelper {
 
   /// Decodes raw image bytes and classifies them in `IMAGE` mode.
   public func classify(imageData: Data) throws -> ImageClassificationResult {
-    guard let image = UIImage(data: imageData) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(from: imageData) else {
       throw ImageClassifierError.invalidImage("Could not decode image data.")
     }
     return try classify(image: image)
@@ -417,17 +421,17 @@ public actor ImageClassifierHelper {
 
   /// Loads an image from disk and classifies it in `IMAGE` mode.
   public func classify(imageAt url: URL) throws -> ImageClassificationResult {
-    guard let data = try? Data(contentsOf: url) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(at: url) else {
       throw ImageClassifierError.invalidImage("Could not read image at '\(url.lastPathComponent)'.")
     }
-    return try classify(imageData: data)
+    return try classify(image: image)
   }
 
   // MARK: - VIDEO Mode
 
   /// Classifies a single video frame at a monotonically increasing timestamp in `VIDEO` mode.
   public func classifyVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) throws -> ImageClassificationResult {
     guard let config = activeConfig else {
@@ -544,8 +548,7 @@ public actor ImageClassifierHelper {
         )
       }
 
-      let uiImage = UIImage(cgImage: cgImage)
-      let mpImage = try Self.makeMPImage(from: uiImage)
+      let mpImage = try Self.makeMPImage(from: cgImage)
       // Ensure strictly monotonic timestamps even near the end of very short clips.
       let monotonicTs = max(index == 0 ? tsMs : (frames.last!.timestampMs + 1), tsMs)
 
@@ -596,7 +599,7 @@ public actor ImageClassifierHelper {
     from url: URL,
     timestampsMs: [Int],
     maxDimension: CGFloat = 720
-  ) async -> [Int: UIImage] {
+  ) async -> [Int: CGImage] {
     let asset = AVURLAsset(url: url)
     let generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
@@ -604,12 +607,12 @@ public actor ImageClassifierHelper {
     generator.requestedTimeToleranceBefore = CMTime(value: 50, timescale: 1000)
     generator.requestedTimeToleranceAfter = CMTime(value: 50, timescale: 1000)
 
-    var thumbnails: [Int: UIImage] = [:]
+    var thumbnails: [Int: CGImage] = [:]
     for (index, tsMs) in timestampsMs.enumerated() {
       if Task.isCancelled { break }
       let time = CMTime(value: Int64(tsMs), timescale: 1000)
       if let cgImage = try? await generator.image(at: time).image {
-        thumbnails[index] = UIImage(cgImage: cgImage)
+        thumbnails[index] = cgImage
       }
     }
     return thumbnails
@@ -666,14 +669,14 @@ public actor ImageClassifierHelper {
   /// Drops the incoming frame if an earlier live frame is still being classified.
   public nonisolated func submitLiveSampleBuffer(
     _ sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation
+    orientation: CGImagePropertyOrientation = .up
   ) {
     liveStreamBox.submit(sampleBuffer: sampleBuffer, orientation: orientation)
   }
 
-  /// Submits a `UIImage` frame to an active `LIVE_STREAM` classifier (for tests and validation).
+  /// Submits a `CGImage` frame to an active `LIVE_STREAM` classifier (for tests and validation).
   public func classifyLiveStreamFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) throws {
     let mpImage = try Self.makeMPImage(from: image)
@@ -708,10 +711,13 @@ public actor ImageClassifierHelper {
     }
   }
 
-  fileprivate static func makeMPImage(from image: UIImage) throws -> MPImage {
-    // Ensure a valid RGB+Alpha CGImage if the source image lacks CGImage or uses a non-RGB space.
-    if let cgImage = image.cgImage, cgImage.colorSpace?.model == .rgb {
-      if let mpImage = try? MPImage(uiImage: image) {
+  fileprivate static func makeMPImage(from image: CGImage) throws -> MPImage {
+    guard image.width > 0, image.height > 0 else {
+      throw ImageClassifierError.invalidImage("Input image has zero dimensions.")
+    }
+    // Ensure a valid RGB+Alpha CGImage if the source uses a non-RGB color space.
+    if image.colorSpace?.model == .rgb {
+      if let mpImage = try? MPImage(cgImage: image) {
         return mpImage
       }
     }
@@ -721,22 +727,53 @@ public actor ImageClassifierHelper {
       )
     }
     do {
-      return try MPImage(uiImage: normalized)
+      return try MPImage(cgImage: normalized)
     } catch {
       throw ImageClassifierError.invalidImage(error.localizedDescription)
     }
   }
 
-  private static func normalizeToRGBA(_ image: UIImage) -> UIImage? {
-    let size = image.size
-    guard size.width > 0, size.height > 0 else { return nil }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    let renderer = UIGraphicsImageRenderer(size: size, format: format)
-    return renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: size))
+  private static func normalizeToRGBA(_ image: CGImage) -> CGImage? {
+    let width = image.width
+    let height = image.height
+    guard width > 0, height > 0 else { return nil }
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo =
+      CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
+      return nil
     }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return context.makeImage()
+  }
+
+  fileprivate static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 
   fileprivate static func mapResult(
@@ -820,7 +857,7 @@ private final class LiveStreamBox: @unchecked Sendable {
     lock.unlock()
   }
 
-  func submit(sampleBuffer: CMSampleBuffer, orientation: UIImage.Orientation) {
+  func submit(sampleBuffer: CMSampleBuffer, orientation: CGImagePropertyOrientation) {
     lock.lock()
     guard let activeClassifier = classifier, !isFrameInFlight else {
       lock.unlock()
@@ -835,7 +872,10 @@ private final class LiveStreamBox: @unchecked Sendable {
     lock.unlock()
 
     do {
-      let mpImage = try MPImage(sampleBuffer: sampleBuffer, orientation: orientation)
+      let mpImage = try MPImage(
+        sampleBuffer: sampleBuffer,
+        orientation: ImageClassifierHelper.mpImageOrientation(from: orientation)
+      )
       try activeClassifier.classifyAsync(image: mpImage, timestampInMilliseconds: timestampMs)
     } catch {
       lock.lock()

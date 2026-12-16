@@ -17,12 +17,21 @@ import SwiftUI
 
 @main
 struct PoseLandmarkerApp: App {
-  @State private var viewModel = PoseLandmarkerViewModel(autoDetectOnInitialLoad: true)
+  @State private var viewModel = PoseLandmarkerApp.makeViewModel()
+
+  private static func makeViewModel() -> PoseLandmarkerViewModel {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    return PoseLandmarkerViewModel(
+      autoLoad: shouldAutoStart,
+      autoDetectOnInitialLoad: shouldAutoStart
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       PoseLandmarkerView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow(width: 540, height: 820)
   }
 }

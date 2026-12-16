@@ -13,11 +13,10 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import Foundation
-import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
 import os
 
 /// Top-level workspace tab in the Object Detector sample.
@@ -126,6 +125,11 @@ public enum CameraSessionStatus: Equatable, Sendable {
 
 // MARK: - Live Camera Capture Coordinator
 
+private struct ActiveCameraInfo: Sendable {
+  let position: AVCaptureDevice.Position
+  let isMirrored: Bool
+}
+
 private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   @unchecked Sendable
 {
@@ -148,30 +152,14 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
   private var currentInput: AVCaptureDeviceInput?
   private var videoOutput: AVCaptureVideoDataOutput?
   private var currentPosition: AVCaptureDevice.Position = .back
+  private var currentDeviceUniqueID: String?
 
   static var isCameraHardwareAvailable: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    let discovery = AVCaptureDevice.DiscoverySession(
-      deviceTypes: [.builtInWideAngleCamera, .builtInDualCamera, .builtInTripleCamera],
-      mediaType: .video,
-      position: .unspecified
-    )
-    return !discovery.devices.isEmpty
-    #endif
+    MediaPipeCameraSupport.isCameraHardwareAvailable
   }
 
-  static var hasBothFrontAndBackCameras: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    let hasBack =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
-    let hasFront =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil
-    return hasBack && hasFront
-    #endif
+  static var canSwitchCamera: Bool {
+    MediaPipeCameraSupport.canSwitchCamera
   }
 
   func setFrameHandler(_ handler: (@Sendable (SendableSampleBuffer, Int) -> Void)?) {
@@ -189,7 +177,7 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
 
   func start(
     position: AVCaptureDevice.Position,
-    completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    completion: @escaping @Sendable (Result<ActiveCameraInfo, Error>) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
@@ -198,7 +186,11 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
         if !self.session.isRunning {
           self.session.startRunning()
         }
-        completion(.success(()))
+        let info = ActiveCameraInfo(
+          position: self.currentPosition,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.currentPosition)
+        )
+        completion(.success(info))
       } catch {
         completion(.failure(error))
       }
@@ -207,13 +199,29 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
 
   func switchPosition(
     to position: AVCaptureDevice.Position,
-    completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    completion: @escaping @Sendable (Result<ActiveCameraInfo, Error>) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
       do {
-        try self.reconfigureInput(position: position)
-        completion(.success(()))
+        guard
+          let camera = MediaPipeCameraSupport.nextCameraDevice(
+            after: self.currentDeviceUniqueID,
+            preferredPosition: position
+          )
+        else {
+          throw NSError(
+            domain: "ObjectDetectorCamera",
+            code: -4,
+            userInfo: [NSLocalizedDescriptionKey: "Requested camera lens is unavailable."]
+          )
+        }
+        try self.reconfigureInput(device: camera)
+        let info = ActiveCameraInfo(
+          position: self.currentPosition,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.currentPosition)
+        )
+        completion(.success(info))
       } catch {
         completion(.failure(error))
       }
@@ -233,18 +241,24 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
   private func configureIfNeeded(position: AVCaptureDevice.Position) throws {
     let alreadyConfigured = frameGate.withLock { $0.isConfigured }
     if alreadyConfigured {
-      if currentPosition != position {
-        try reconfigureInput(position: position)
+      #if !os(macOS)
+      if currentPosition != position,
+        let camera = MediaPipeCameraSupport.cameraDevice(for: position)
+      {
+        try reconfigureInput(device: camera)
       }
+      #endif
       return
     }
 
     session.beginConfiguration()
     defer { session.commitConfiguration() }
 
-    session.sessionPreset = .hd1280x720
+    if session.canSetSessionPreset(.hd1280x720) {
+      session.sessionPreset = .hd1280x720
+    }
 
-    guard let camera = Self.cameraDevice(for: position) else {
+    guard let camera = MediaPipeCameraSupport.cameraDevice(for: position) else {
       throw NSError(
         domain: "ObjectDetectorCamera",
         code: -1,
@@ -263,6 +277,7 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
     session.addInput(input)
     currentInput = input
     currentPosition = camera.position
+    currentDeviceUniqueID = camera.uniqueID
 
     let output = AVCaptureVideoDataOutput()
     output.alwaysDiscardsLateVideoFrames = true
@@ -280,20 +295,15 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
     }
     session.addOutput(output)
     videoOutput = output
-    Self.configureVideoConnection(output.connection(with: .video), position: camera.position)
+    MediaPipeCameraSupport.configureVideoConnection(
+      output.connection(with: .video),
+      position: camera.position
+    )
 
     frameGate.withLock { $0.isConfigured = true }
   }
 
-  private func reconfigureInput(position: AVCaptureDevice.Position) throws {
-    guard let camera = Self.cameraDevice(for: position) else {
-      throw NSError(
-        domain: "ObjectDetectorCamera",
-        code: -4,
-        userInfo: [NSLocalizedDescriptionKey: "Requested camera lens is unavailable."]
-      )
-    }
-
+  private func reconfigureInput(device camera: AVCaptureDevice) throws {
     let newInput = try AVCaptureDeviceInput(device: camera)
 
     session.beginConfiguration()
@@ -306,6 +316,7 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
       session.addInput(newInput)
       currentInput = newInput
       currentPosition = camera.position
+      currentDeviceUniqueID = camera.uniqueID
     } else if let existing = currentInput, session.canAddInput(existing) {
       session.addInput(existing)
       throw NSError(
@@ -315,36 +326,10 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
       )
     }
 
-    Self.configureVideoConnection(videoOutput?.connection(with: .video), position: camera.position)
-  }
-
-  private static func cameraDevice(for preferredPosition: AVCaptureDevice.Position)
-    -> AVCaptureDevice?
-  {
-    if let preferred = AVCaptureDevice.default(
-      .builtInWideAngleCamera,
-      for: .video,
-      position: preferredPosition
-    ) {
-      return preferred
-    }
-    let fallbackPosition: AVCaptureDevice.Position = preferredPosition == .back ? .front : .back
-    return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: fallbackPosition)
-      ?? AVCaptureDevice.default(for: .video)
-  }
-
-  private static func configureVideoConnection(
-    _ connection: AVCaptureConnection?,
-    position: AVCaptureDevice.Position
-  ) {
-    guard let connection else { return }
-    if connection.isVideoRotationAngleSupported(90) {
-      connection.videoRotationAngle = 90
-    }
-    if connection.isVideoMirroringSupported {
-      connection.automaticallyAdjustsVideoMirroring = false
-      connection.isVideoMirrored = (position == .front)
-    }
+    MediaPipeCameraSupport.configureVideoConnection(
+      videoOutput?.connection(with: .video),
+      position: camera.position
+    )
   }
 
   func captureOutput(
@@ -395,7 +380,7 @@ public final class ObjectDetectorViewModel {
   public private(set) var selectedSamplePhoto: BundledObjectSamplePhoto = .coupleAndDog
   public private(set) var isUsingCustomMedia: Bool = false
   public private(set) var galleryMediaLabel: String = BundledObjectSamplePhoto.coupleAndDog.label
-  public private(set) var galleryImage: UIImage?
+  public private(set) var galleryImage: CGImage?
   public private(set) var galleryVideoURL: URL?
   public private(set) var galleryVideoResult: ObjectDetectionVideoResult?
   public private(set) var galleryResult: ObjectDetectionFrame?
@@ -404,6 +389,9 @@ public final class ObjectDetectorViewModel {
 
   public private(set) var cameraStatus: CameraSessionStatus
   public private(set) var isFrontCamera: Bool = false
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .unspecified
+  )
   public private(set) var liveResult: ObjectDetectionFrame?
 
   public var isCameraHardwareAvailable: Bool {
@@ -411,7 +399,7 @@ public final class ObjectDetectorViewModel {
   }
 
   public var canFlipCamera: Bool {
-    LiveCameraCaptureController.hasBothFrontAndBackCameras
+    LiveCameraCaptureController.canSwitchCamera
   }
 
   public var captureSession: AVCaptureSession {
@@ -429,7 +417,7 @@ public final class ObjectDetectorViewModel {
   private var loadedRunningMode: ObjectDetectorRunningMode?
   private var activeTask: Task<Void, Never>?
   private var generation: UInt64 = 0
-  private var thumbnailCache: [String: UIImage] = [:]
+  private var thumbnailCache: [String: CGImage] = [:]
 
   // MARK: Computed Presentation Properties
 
@@ -570,7 +558,7 @@ public final class ObjectDetectorViewModel {
 
   @discardableResult
   public func handlePickedImageData(_ rawData: Data, label: String = "Photo Library") -> Bool {
-    guard let decoded = Self.decodeAndNormalizePickedImage(rawData) else {
+    guard let decoded = SampleImageIO.decodeUprightCGImage(from: rawData, maxDimension: 1600) else {
       errorMessage = "Could not decode the selected photo."
       return false
     }
@@ -688,13 +676,17 @@ public final class ObjectDetectorViewModel {
   public func toggleCameraLens() {
     guard isCameraHardwareAvailable, canFlipCamera else { return }
     let nextFront = !isFrontCamera
-    isFrontCamera = nextFront
     liveResult = nil
     let position: AVCaptureDevice.Position = nextFront ? .front : .back
     cameraController.switchPosition(to: position) { [weak self] result in
-      if case .failure(let error) = result {
-        Task { @MainActor [weak self] in
-          self?.cameraStatus = .error(error.localizedDescription)
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        switch result {
+        case .success(let info):
+          self.isFrontCamera = info.position == .front
+          self.isVideoMirrored = info.isMirrored
+        case .failure(let error):
+          self.cameraStatus = .error(error.localizedDescription)
         }
       }
     }
@@ -714,12 +706,14 @@ public final class ObjectDetectorViewModel {
 
   // MARK: - Thumbnails
 
-  public func thumbnail(for photo: BundledObjectSamplePhoto) -> UIImage? {
+  public func thumbnail(for photo: BundledObjectSamplePhoto) -> CGImage? {
     if let cached = thumbnailCache[photo.id] {
       return cached
     }
     guard let url = photo.url(in: resourceBundle) else { return nil }
-    let image = Self.downsampledImage(at: url, maxPixelSize: 220) ?? UIImage(contentsOfFile: url.path)
+    let image =
+      SampleImageIO.downsample(at: url, maxPixelSize: 220)
+      ?? SampleImageIO.decodeUprightCGImage(at: url)
     if let image {
       thumbnailCache[photo.id] = image
     }
@@ -810,10 +804,10 @@ public final class ObjectDetectorViewModel {
     return await loadDetector()
   }
 
-  /// Detects objects in the specified `UIImage`, switching to `.image` mode automatically if needed.
+  /// Detects objects in the specified `CGImage`, switching to `.image` mode automatically if needed.
   @discardableResult
   public func detect(
-    image: UIImage,
+    image: CGImage,
     label: String? = nil
   ) async -> ObjectDetectionFrame? {
     if !isReady || loadedRunningMode != .image {
@@ -873,7 +867,7 @@ public final class ObjectDetectorViewModel {
   /// Detects objects in a single video frame in `.video` mode (for harnesses and tests).
   @discardableResult
   public func detectVideoFrame(
-    _ image: UIImage,
+    _ image: CGImage,
     timestampMs: Int
   ) async -> ObjectDetectionFrame? {
     if !isReady || loadedRunningMode != .video {
@@ -958,9 +952,9 @@ public final class ObjectDetectorViewModel {
     }
   }
 
-  /// Submits a still `UIImage` through `.liveStream` async detection (for tests and harnesses).
+  /// Submits a still `CGImage` through `.liveStream` async detection (for tests and harnesses).
   @discardableResult
-  public func submitLiveFrame(_ image: UIImage, timestampMs: Int) async -> Bool {
+  public func submitLiveFrame(_ image: CGImage, timestampMs: Int) async -> Bool {
     if !isReady || loadedRunningMode != .liveStream {
       currentRunningMode = .liveStream
       guard await loadDetector() else { return false }
@@ -1047,7 +1041,9 @@ public final class ObjectDetectorViewModel {
         Task { @MainActor [weak self] in
           guard let self, self.selectedTab == .camera else { return }
           switch result {
-          case .success:
+          case .success(let info):
+            self.isFrontCamera = info.position == .front
+            self.isVideoMirrored = info.isMirrored
             self.cameraStatus = .running
           case .failure(let error):
             self.cameraStatus = .error(error.localizedDescription)
@@ -1077,7 +1073,7 @@ public final class ObjectDetectorViewModel {
     }
   }
 
-  private func scheduleGalleryPhotoDetection(_ image: UIImage) {
+  private func scheduleGalleryPhotoDetection(_ image: CGImage) {
     activeTask?.cancel()
     activeTask = Task { [weak self] in
       _ = await self?.detect(image: image)
@@ -1114,9 +1110,9 @@ public final class ObjectDetectorViewModel {
     }
   }
 
-  private func loadSampleImage(_ photo: BundledObjectSamplePhoto) -> UIImage? {
+  private func loadSampleImage(_ photo: BundledObjectSamplePhoto) -> CGImage? {
     guard let url = photo.url(in: resourceBundle) else { return nil }
-    return UIImage(contentsOfFile: url.path)
+    return SampleImageIO.decodeUprightCGImage(at: url)
   }
 
   private func clearTemporaryVideoFileIfNeeded() {
@@ -1124,44 +1120,6 @@ public final class ObjectDetectorViewModel {
     let tempDir = FileManager.default.temporaryDirectory.standardizedFileURL.path
     if existing.standardizedFileURL.path.hasPrefix(tempDir) {
       try? FileManager.default.removeItem(at: existing)
-    }
-  }
-
-  private static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
-  }
-
-  private static func decodeAndNormalizePickedImage(_ rawData: Data, maxDimension: CGFloat = 1600)
-    -> UIImage?
-  {
-    guard let image = UIImage(data: rawData) else { return nil }
-    let originalSize = image.size
-    guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-    let longestSide = max(originalSize.width, originalSize.height)
-    let scaleRatio = longestSide > maxDimension ? (maxDimension / longestSide) : 1.0
-    let targetSize = CGSize(
-      width: max(1, (originalSize.width * scaleRatio).rounded()),
-      height: max(1, (originalSize.height * scaleRatio).rounded())
-    )
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    return renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
     }
   }
 }

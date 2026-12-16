@@ -90,7 +90,7 @@ public struct FaceDetectorAdapter: TaskAdapter {
       let frame: FaceDetectionResult?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         frame = await viewModel.detect(image: image)
       case .video:
         let videoURL = try await session.inputVideoURL(imageName)
