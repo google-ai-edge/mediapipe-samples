@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 
 @testable import PoseLandmarker
@@ -43,13 +43,13 @@ final class PoseLandmarkerTests: XCTestCase {
 
   // MARK: - Helpers
 
-  private func loadBundledSampleImage(_ sample: BundledPoseSample) throws -> UIImage {
+  private func loadBundledSampleImage(_ sample: BundledPoseSample) throws -> CGImage {
     let url = try XCTUnwrap(
       sample.url(in: .main),
       "Bundled sample '\(sample.id)' was not found in Bundle.main"
     )
     let raw = try XCTUnwrap(
-      UIImage(contentsOfFile: url.path),
+      SampleImageIO.decodeUprightCGImage(at: url),
       "Failed to decode bundled sample '\(sample.id)'"
     )
     return PoseLandmarkerHelper.normalizedRGBAImage(from: raw) ?? raw
@@ -115,7 +115,7 @@ final class PoseLandmarkerTests: XCTestCase {
         0.8,
         "\(context): mask centroidY \(mask.centroidY) above 0.8"
       )
-      XCTAssertNotNil(mask.makeOverlayImage(), "\(context): failed to create mask overlay UIImage")
+      XCTAssertNotNil(mask.makeOverlayImage(), "\(context): failed to create mask overlay CGImage")
     } else {
       XCTAssertNil(pose.segmentationMask, "\(context): mask should be nil when disabled")
     }
@@ -387,15 +387,15 @@ final class PoseLandmarkerTests: XCTestCase {
     let loaded = await viewModel.loadLandmarker()
     XCTAssertTrue(loaded)
 
-    viewModel.setWorkspaceMode(.camera)
     #if targetEnvironment(simulator)
+    viewModel.setWorkspaceMode(.camera)
     XCTAssertEqual(viewModel.cameraState, .simulatorUnavailable)
     XCTAssertNil(viewModel.errorMessage)
-    #endif
 
     viewModel.setWorkspaceMode(.gallery)
     XCTAssertEqual(viewModel.workspaceMode, .gallery)
     XCTAssertNil(viewModel.errorMessage)
+    #endif
   }
 
   func testHelperGuardAndModelLocatorErrors() async throws {

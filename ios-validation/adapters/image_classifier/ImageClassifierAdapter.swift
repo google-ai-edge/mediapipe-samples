@@ -98,7 +98,7 @@ public struct ImageClassifierAdapter: TaskAdapter {
       let categories: [ImageClassificationCategory]?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         let res = await viewModel.classify(image: image)
         categories = res?.categories
       case .video:

@@ -23,8 +23,51 @@ struct SampleListView: View {
   let modelLocator: SampleModelLocator
 
   @State private var versions: [String: String] = CaseRunner.readSamplesMetadata().versions
+  #if os(macOS)
+  @State private var selectedTask: String?
+  #endif
 
   var body: some View {
+    #if os(macOS)
+    NavigationSplitView {
+      List(selection: $selectedTask) {
+        Section {
+          Text(
+            "Every Apple sample of the validation spec, compiled in place. Select any sample to inspect it interactively."
+          )
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+        }
+
+        Section("Samples (\(registrations.count))") {
+          ForEach(registrations, id: \.info.task) { registration in
+            SampleRowView(info: registration.info)
+              .tag(registration.info.task)
+          }
+        }
+
+        if !versions.isEmpty {
+          VersionsSection(versions: versions)
+        }
+      }
+      .navigationTitle("MediaPipe Validation")
+      .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 380)
+    } detail: {
+      if let selectedTask,
+        let registration = registrations.first(where: { $0.info.task == selectedTask })
+      {
+        registration.makeInteractiveView(modelLocator)
+          .id(registration.info.task)
+          .navigationTitle(registration.info.heading)
+      } else {
+        ContentUnavailableView(
+          "Select a Sample",
+          systemImage: "square.grid.2x2",
+          description: Text("Choose a MediaPipe sample from the sidebar to inspect it interactively.")
+        )
+      }
+    }
+    #else
     NavigationStack {
       List {
         Section {
@@ -40,39 +83,58 @@ struct SampleListView: View {
             NavigationLink {
               registration.makeInteractiveView(modelLocator)
                 .navigationTitle(registration.info.heading)
+                #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                #endif
             } label: {
-              VStack(alignment: .leading, spacing: 3) {
-                Text(registration.info.domain.uppercased())
-                  .font(.caption2.weight(.semibold))
-                  .foregroundStyle(MediaPipePalette.tealPrimary)
-                Text(registration.info.heading)
-                  .font(.headline)
-                Text(registration.info.path)
-                  .font(.caption.monospaced())
-                  .foregroundStyle(.secondary)
-              }
-              .padding(.vertical, 2)
+              SampleRowView(info: registration.info)
             }
           }
         }
 
         if !versions.isEmpty {
-          Section("MediaPipe Under Test") {
-            ForEach(versions.keys.sorted(), id: \.self) { key in
-              HStack {
-                Text(key)
-                  .font(.caption.monospaced())
-                Spacer()
-                Text(versions[key] ?? "")
-                  .font(.caption.monospaced())
-                  .foregroundStyle(.secondary)
-              }
-            }
-          }
+          VersionsSection(versions: versions)
         }
       }
       .navigationTitle("MediaPipe Validation")
+    }
+    #endif
+  }
+}
+
+private struct SampleRowView: View {
+  let info: SampleInfo
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(info.domain.uppercased())
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(MediaPipePalette.tealPrimary)
+      Text(info.heading)
+        .font(.headline)
+      Text(info.path)
+        .font(.caption.monospaced())
+        .foregroundStyle(.secondary)
+    }
+    .padding(.vertical, 2)
+  }
+}
+
+private struct VersionsSection: View {
+  let versions: [String: String]
+
+  var body: some View {
+    Section("MediaPipe Under Test") {
+      ForEach(versions.keys.sorted(), id: \.self) { key in
+        HStack {
+          Text(key)
+            .font(.caption.monospaced())
+          Spacer()
+          Text(versions[key] ?? "")
+            .font(.caption.monospaced())
+            .foregroundStyle(.secondary)
+        }
+      }
     }
   }
 }

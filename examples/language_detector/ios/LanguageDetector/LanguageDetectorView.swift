@@ -56,7 +56,7 @@ public struct LanguageDetectorView: View {
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -76,7 +76,7 @@ public struct LanguageDetectorView: View {
             isBusy: viewModel.isBusy,
             isEnabled: viewModel.canDetect
           ) {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerDetect()
           }
           .accessibilityIdentifier("detect_button")
@@ -94,35 +94,17 @@ public struct LanguageDetectorView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Language Detector",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton(accessibilityLabel: "Detector settings") {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Language Detector",
+        subtitle: viewModel.headerSubtitle,
+        settingsAccessibilityLabel: "Detector settings"
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         LanguageDetectorSettingsSheet(viewModel: viewModel)
       }
     }
-  }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
   }
 }
 

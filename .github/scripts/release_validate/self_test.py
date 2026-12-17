@@ -1538,7 +1538,14 @@ class MatrixTest(unittest.TestCase):
     opts = run_ios.parse_options(['--build', '--simulator', '--tasks', 'vision/object_detector'])
     self.assertTrue(opts.build)
     self.assertEqual(opts.simulator, 'AUTO')
+    self.assertFalse(opts.macos)
+    self.assertEqual(os.path.basename(opts.report_dir), 'release-validation-report-ios')
     self.assertEqual(opts.delegates, ['CPU', 'GPU'])
+    mac_opts = run_ios.parse_options(['--build', '--macos', '--small-models-only'])
+    self.assertTrue(mac_opts.build)
+    self.assertTrue(mac_opts.macos)
+    self.assertTrue(mac_opts.small_models_only)
+    self.assertEqual(os.path.basename(mac_opts.report_dir), 'release-validation-report-macos')
     cpu_opts = run_ios.parse_options(['--cpu-only'])
     self.assertEqual(cpu_opts.delegates, ['CPU'])
     build_only = run_ios.parse_options(['--build-only', '--build-for-testing', '--unsigned'])
@@ -1549,9 +1556,92 @@ class MatrixTest(unittest.TestCase):
       with self.assertRaises(SystemExit):
         run_ios.parse_options(['--device', 'abc', '--simulator'])
       with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--macos', '--device', 'abc'])
+      with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--macos', '--simulator'])
+      with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--macos', '--export-ipa', '/tmp/a.ipa'])
+      with self.assertRaises(SystemExit):
+        run_ios.parse_options(['--macos', '--no-install'])
+      with self.assertRaises(SystemExit):
         run_ios.parse_options(['--mediapipe-version', '1.3.0'])
       with self.assertRaises(SystemExit):
         run_ios.parse_options(['--no-install', '--build'])
+
+  def test_run_ios_macos_device_and_paths(self):
+    import report  # pylint: disable=g-import-not-at-top
+    import run_ios  # pylint: disable=g-import-not-at-top
+    self.assertEqual(os.path.basename(run_ios.derived_data_dir(is_macos=True)), 'DerivedData-macos')
+    self.assertTrue(
+        run_ios.default_app_path(is_macos=True).endswith(
+            os.path.join('DerivedData-macos', 'Build', 'Products', 'Debug', 'MediaPipeValidation.app')
+        )
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+      app_dir = os.path.join(tmp, 'MediaPipeValidation.app')
+      exe_path = os.path.join(app_dir, 'Contents', 'MacOS', 'MediaPipeValidation')
+      res_inputs = os.path.join(app_dir, 'Contents', 'Resources', 'validation', 'inputs')
+      os.makedirs(os.path.dirname(exe_path))
+      os.makedirs(res_inputs)
+      with open(exe_path, 'w', encoding='utf-8') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+      os.chmod(exe_path, 0o755)
+      with open(os.path.join(res_inputs, 'portrait.jpg'), 'wb') as f:
+        f.write(b'img')
+
+      out_dir = os.path.join(tmp, 'out')
+      dev = run_ios.MacOSDevice('Mac16,1', 'macOS 15.0', 'arm64', run_ios.DEFAULT_BUNDLE_ID, out_dir)
+      ok, err = dev.install(app_dir)
+      self.assertTrue(ok, err)
+      self.assertEqual(
+          dev.launch_command(['--case', 'c1']),
+          [exe_path, '--case', 'c1', '--output-dir', out_dir],
+      )
+      dev.clear_remote_out()
+      with open(os.path.join(out_dir, 'c1.json'), 'w', encoding='utf-8') as f:
+        f.write('{"id":"c1"}')
+      pulled = os.path.join(tmp, 'pulled', 'result.json')
+      self.assertTrue(dev.pull(f'{run_ios.REMOTE_RESULTS_REL}/c1.json', pulled))
+      self.assertTrue(os.path.isfile(pulled))
+
+      report_inputs = os.path.join(tmp, 'report_inputs')
+      os.makedirs(report_inputs)
+      run_ios.copy_inputs_from_app(app_dir, report_inputs)
+      self.assertTrue(os.path.isfile(os.path.join(report_inputs, 'portrait.jpg')))
+
+    state = {
+        'platform': 'macos',
+        'startedAt': '2026-12-15T10:00:00-08:00',
+        'finishedAt': '2026-12-15T10:01:00-08:00',
+        'passed': True,
+        'verdict': 'PASSED: 1 of 1 cases passed',
+        'environment': {'Device': 'Mac (arm64)'},
+        'results': [{
+            'id': 'vision__object_detector__efficientdet_lite0_float32__image__GPU',
+            'domain': 'vision',
+            'task': 'object_detector',
+            'modelId': 'efficientdet_lite0_float32',
+            'mode': 'image',
+            'delegate': 'GPU',
+            'status': 'PASS',
+            'durationSec': 0.5,
+            'description': 'Detects objects.',
+            'details': '4/4 checks',
+            'inputs': [],
+            'outputs': [],
+            'verification': {'status': verify.VERIFIED, 'summary': '4/4 checks', 'checks': []},
+            'gpuEvidence': ['Created TensorFlow Lite delegate for Metal'],
+            'logs': {},
+            'command': '',
+            'stdout': '',
+            'runs': [],
+        }],
+    }
+    md = report.format_markdown(state)
+    html_doc = report.format_html(state)
+    self.assertIn('# MediaPipe macOS release validation', md)
+    self.assertIn('MediaPipe macOS Release Validation Report', html_doc)
+    self.assertIn('var gpuName = "Metal"', html_doc)
 
   def test_run_ios_stages_only_the_inputs_of_the_cases(self):
     import run_ios  # pylint: disable=g-import-not-at-top

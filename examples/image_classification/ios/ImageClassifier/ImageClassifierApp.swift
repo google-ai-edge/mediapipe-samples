@@ -17,12 +17,23 @@ import SwiftUI
 
 @main
 struct ImageClassifierApp: App {
-  @State private var viewModel = ImageClassifierViewModel(autoClassifyOnInitialLoad: true)
+  @State private var viewModel: ImageClassifierViewModel
+
+  init() {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    _viewModel = State(
+      initialValue: ImageClassifierViewModel(
+        autoLoad: shouldAutoStart,
+        autoClassifyOnInitialLoad: shouldAutoStart
+      )
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       ImageClassifierView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

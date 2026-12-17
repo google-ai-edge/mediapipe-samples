@@ -13,14 +13,15 @@
 // limitations under the License.
 
 import AVFoundation
-import AVKit
+import CoreGraphics
 import MediaPipeSampleUI
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Sleek SwiftUI interface for the MediaPipe Face Landmarker iOS sample app.
+/// Sleek SwiftUI interface for the MediaPipe Face Landmarker Apple sample app.
 public struct FaceLandmarkerView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @Bindable private var viewModel: FaceLandmarkerViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -72,19 +73,11 @@ public struct FaceLandmarkerView: View {
         .animation(.snappy(duration: 0.24), value: viewModel.selectedSource)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Face Landmarker",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Face Landmarker",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         FaceLandmarkerSettingsSheet(viewModel: viewModel)
@@ -94,6 +87,21 @@ public struct FaceLandmarkerView: View {
       }
       .onDisappear {
         viewModel.stopLiveCamera()
+      }
+      .onChange(of: scenePhase) { _, newPhase in
+        switch newPhase {
+        case .active:
+          Task { await viewModel.handleSceneActive() }
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.stopLiveCamera()
+        #else
+        case .background:
+          viewModel.stopLiveCamera()
+        #endif
+        @unknown default:
+          break
+        }
       }
       .onChange(of: pickedMediaItem) { _, newItem in
         guard let newItem else { return }
@@ -185,7 +193,7 @@ public struct FaceLandmarkerView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
       } else if let image = viewModel.currentImage {
-        Image(uiImage: image)
+        Image(sampleCGImage: image)
           .resizable()
           .scaledToFit()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -273,7 +281,7 @@ public struct FaceLandmarkerView: View {
               HStack(spacing: 6) {
                 Group {
                   if let thumb = viewModel.thumbnail(for: sample) {
-                    Image(uiImage: thumb)
+                    Image(sampleCGImage: thumb)
                       .resizable()
                       .scaledToFill()
                   } else {
@@ -449,19 +457,23 @@ public struct FaceLandmarkerView: View {
         case .running:
           if let session = viewModel.cameraSession {
             ZStack {
-              CameraPreviewView(session: session)
-                .overlay {
-                  if let result = viewModel.result, !result.faces.isEmpty {
-                    FaceMeshCanvasOverlay(
-                      faces: result.faces,
-                      imageSize: result.imageSize,
-                      contentMode: .fill,
-                      showTesselation: viewModel.showTesselation,
-                      showContours: viewModel.showContours,
-                      showIrises: viewModel.showIrises
-                    )
-                  }
+              MediaPipeCameraPreviewView(
+                session: session,
+                videoGravity: .resizeAspectFill,
+                isMirrored: viewModel.isVideoMirrored
+              )
+              .overlay {
+                if let result = viewModel.result, !result.faces.isEmpty {
+                  FaceMeshCanvasOverlay(
+                    faces: result.faces,
+                    imageSize: result.imageSize,
+                    contentMode: .fill,
+                    showTesselation: viewModel.showTesselation,
+                    showContours: viewModel.showContours,
+                    showIrises: viewModel.showIrises
+                  )
                 }
+              }
             }
             .frame(height: 430)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -485,28 +497,30 @@ public struct FaceLandmarkerView: View {
               }
             }
             .overlay(alignment: .topTrailing) {
-              Button {
-                viewModel.toggleCameraPosition()
-              } label: {
-                Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
-                  .font(.subheadline.weight(.semibold))
-                  .foregroundStyle(.primary)
-                  .frame(width: 38, height: 38)
-                  .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
+              if viewModel.canSwitchCamera {
+                Button {
+                  viewModel.toggleCameraPosition()
+                } label: {
+                  Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 38, height: 38)
+                    .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
+                }
+                .buttonStyle(.plain)
+                .padding(12)
+                .accessibilityLabel("Switch front and back camera")
+                .accessibilityIdentifier("flip_camera_button")
               }
-              .buttonStyle(.plain)
-              .padding(12)
-              .accessibilityLabel("Switch front and back camera")
-              .accessibilityIdentifier("flip_camera_button")
             }
           }
 
         case .unavailableOnSimulator:
           cameraFallbackCard(
-            title: "Camera Unavailable on Simulator",
+            title: "Camera Unavailable",
             systemImage: "camera.metering.unknown",
             description:
-              "Live stream face landmarking runs on iPhone and iPad cameras. Use the Gallery tab to test bundled portraits or pick photos and videos from your library."
+              "No live camera feed is available on this device. Use the Gallery tab to test bundled portraits or pick photos and videos from your library."
           )
 
         case .permissionDenied:
@@ -514,7 +528,8 @@ public struct FaceLandmarkerView: View {
             title: "Camera Access Required",
             systemImage: "camera.fill",
             description:
-              "Allow Camera permission in Settings to run real-time face landmarking on the live camera feed."
+              "Allow Camera permission in Settings to run real-time face landmarking on the live camera feed.",
+            showOpenSettings: true
           )
 
         case .failed(let message):
@@ -558,7 +573,8 @@ public struct FaceLandmarkerView: View {
   private func cameraFallbackCard(
     title: String,
     systemImage: String,
-    description: String
+    description: String,
+    showOpenSettings: Bool = false
   ) -> some View {
     VStack(spacing: 14) {
       ContentUnavailableView {
@@ -566,18 +582,40 @@ public struct FaceLandmarkerView: View {
       } description: {
         Text(description)
       } actions: {
-        Button {
-          viewModel.selectSource(.gallery)
-        } label: {
-          Text("Back to Gallery")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-            .background(MediaPipePalette.brandGradient, in: Capsule())
+        HStack(spacing: 10) {
+          if showOpenSettings {
+            Button {
+              MediaPipePlatform.openPrivacySettings(pane: .camera)
+            } label: {
+              Text("Open Settings")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 10)
+                .background(MediaPipePalette.brandGradient, in: Capsule())
+            }
+            .buttonStyle(.plain)
+          }
+
+          Button {
+            viewModel.selectSource(.gallery)
+          } label: {
+            Text("Back to Gallery")
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(showOpenSettings ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+              .padding(.horizontal, 18)
+              .padding(.vertical, 10)
+              .background {
+                if showOpenSettings {
+                  Capsule().fill(MediaPipePalette.recessedSurface)
+                } else {
+                  Capsule().fill(MediaPipePalette.brandGradient)
+                }
+              }
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("camera_fallback_gallery_button")
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("camera_fallback_gallery_button")
       }
     }
     .frame(maxWidth: .infinity)
@@ -776,43 +814,24 @@ private struct VideoMeshStage: View {
   let showIrises: Bool
   let onTimeUpdate: (Double) -> Void
 
-  @State private var player: AVPlayer?
-  @State private var isPlaying = false
-
   var body: some View {
-    ZStack {
-      if let player {
-        VideoPlayer(player: player)
-          .overlay {
-            if let result, !result.faces.isEmpty {
-              FaceMeshCanvasOverlay(
-                faces: result.faces,
-                imageSize: result.imageSize,
-                contentMode: .fit,
-                showTesselation: showTesselation,
-                showContours: showContours,
-                showIrises: showIrises
-              )
-            }
-          }
-      }
+    MediaPipeVideoPlayerView(
+      url: videoURL,
+      videoGravity: .resizeAspect
+    ) { milliseconds in
+      onTimeUpdate(Double(milliseconds) / 1_000.0)
     }
-    .onAppear {
-      let avPlayer = AVPlayer(url: videoURL)
-      player = avPlayer
-      avPlayer.play()
-      isPlaying = true
-    }
-    .onDisappear {
-      player?.pause()
-      player = nil
-    }
-    .task(id: videoURL) {
-      while !Task.isCancelled {
-        if let currentTime = player?.currentTime(), currentTime.isNumeric {
-          onTimeUpdate(CMTimeGetSeconds(currentTime))
-        }
-        try? await Task.sleep(for: .milliseconds(80))
+    .overlay {
+      if let result, !result.faces.isEmpty {
+        FaceMeshCanvasOverlay(
+          faces: result.faces,
+          imageSize: result.imageSize,
+          contentMode: .fit,
+          showTesselation: showTesselation,
+          showContours: showContours,
+          showIrises: showIrises
+        )
+        .allowsHitTesting(false)
       }
     }
   }
@@ -1015,33 +1034,6 @@ private struct HeadPoseMatrixCard: View {
     .padding(14)
     .mediaPipeCard(cornerRadius: 20)
     .accessibilityIdentifier("transform_matrix_card")
-  }
-}
-
-// MARK: - Live Camera Preview UIViewRepresentable
-
-private struct CameraPreviewView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      layer as! AVCaptureVideoPreviewLayer
-    }
   }
 }
 

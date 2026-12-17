@@ -12,10 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import Foundation
 import MediaPipeSampleUI
 import MediaPipeTasksRetrieval
-import UIKit
 
 /// Supported multimodal MediaPipe embedding models bundled with this sample.
 public enum UniversalEmbedderModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -294,13 +294,13 @@ public actor UniversalEmbedderHelper {
     try embed(.imageURL(imageURL))
   }
 
-  /// Computes a single embedding vector for a `UIImage` via `MPImage`.
-  public func embed(image: UIImage) throws -> UniversalEmbedderSingleResult {
+  /// Computes a single embedding vector for a `CGImage` via `MPImage`.
+  public func embed(image: CGImage) throws -> UniversalEmbedderSingleResult {
     guard let embedder else { throw UniversalEmbedderError.notInitialized }
     let start = ContinuousClock.now
     let embedding: Embedding
     do {
-      let mpImage = try MPImage(uiImage: image)
+      let mpImage = try MPImage(cgImage: image)
       let result = try embedder.embed(image: mpImage)
       guard let first = result.embeddings.first else {
         throw UniversalEmbedderError.inferenceFailed("Model returned no embeddings.")

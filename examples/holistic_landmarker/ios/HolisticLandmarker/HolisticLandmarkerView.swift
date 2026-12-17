@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import MediaPipeSampleUI
 import PhotosUI
 import SwiftUI
@@ -34,6 +35,7 @@ private enum HolisticOverlayPalette {
 
 /// Sleek SwiftUI screen for the MediaPipe Holistic Landmarker sample app.
 public struct HolisticLandmarkerView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var viewModel: HolisticLandmarkerViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -54,19 +56,11 @@ public struct HolisticLandmarkerView: View {
         }
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Holistic Landmarker",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Holistic Landmarker",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         HolisticLandmarkerSettingsSheet(viewModel: viewModel)
@@ -77,6 +71,21 @@ public struct HolisticLandmarkerView: View {
       }
       .onDisappear {
         viewModel.onDisappear()
+      }
+      .onChange(of: scenePhase) { _, newPhase in
+        switch newPhase {
+        case .active:
+          viewModel.resumeCameraIfNeeded()
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.onDisappear()
+        #else
+        case .background:
+          viewModel.onDisappear()
+        #endif
+        @unknown default:
+          break
+        }
       }
     }
   }
@@ -156,10 +165,15 @@ public struct HolisticLandmarkerView: View {
     ZStack {
       MediaPipePalette.recessedSurface
 
-      if viewModel.isShowingVideo, let player = viewModel.videoPlayer {
-        HolisticVideoPlayerView(player: player)
+      if viewModel.isShowingVideo, let videoURL = viewModel.videoURL {
+        MediaPipeVideoPlayerView(
+          url: videoURL,
+          videoGravity: .resizeAspect
+        ) { milliseconds in
+          viewModel.updateVideoPlaybackTime(milliseconds: milliseconds)
+        }
       } else if let image = viewModel.activeImage {
-        Image(uiImage: image)
+        Image(sampleCGImage: image)
           .resizable()
           .scaledToFit()
       } else {
@@ -218,27 +232,6 @@ public struct HolisticLandmarkerView: View {
         .padding(.vertical, 5)
         .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
         .padding(10)
-      }
-    }
-    .overlay(alignment: .bottom) {
-      if viewModel.isShowingVideo, viewModel.videoPlayer != nil {
-        Button {
-          viewModel.toggleVideoPlayback()
-        } label: {
-          HStack(spacing: 6) {
-            Image(systemName: viewModel.isVideoPlaying ? "pause.fill" : "play.fill")
-              .font(.caption.weight(.semibold))
-            Text(viewModel.isVideoPlaying ? "Pause" : "Play")
-              .font(.caption.weight(.semibold))
-          }
-          .foregroundStyle(.primary)
-          .padding(.horizontal, 14)
-          .padding(.vertical, 7)
-          .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 10)
-        .accessibilityIdentifier("video_play_pause_button")
       }
     }
     .mediaPipeCard(cornerRadius: 20)
@@ -307,7 +300,7 @@ public struct HolisticLandmarkerView: View {
           HStack(spacing: 6) {
             Group {
               if let thumb = viewModel.sampleImage(for: sample) {
-                Image(uiImage: thumb)
+                Image(sampleCGImage: thumb)
                   .resizable()
                   .scaledToFill()
               } else {
@@ -381,7 +374,7 @@ public struct HolisticLandmarkerView: View {
           Label("Camera Unavailable", systemImage: "camera.viewfinder")
         } description: {
           Text(
-            "Live holistic tracking requires a physical iPhone or iPad camera. Explore bundled photos or pick media in the Gallery tab."
+            "No live camera hardware is available on this device. Explore bundled photos or pick media in the Gallery tab."
           )
         } actions: {
           Button("Open Gallery") {
@@ -404,9 +397,7 @@ public struct HolisticLandmarkerView: View {
           )
         } actions: {
           Button("Open Settings") {
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-              UIApplication.shared.open(url)
-            }
+            MediaPipePlatform.openPrivacySettings(pane: .camera)
           }
           .buttonStyle(.borderedProminent)
           .tint(MediaPipePalette.tealPrimary)
@@ -433,7 +424,11 @@ public struct HolisticLandmarkerView: View {
 
   private var liveCameraStage: some View {
     ZStack {
-      HolisticCameraPreviewView(session: viewModel.captureSession)
+      MediaPipeCameraPreviewView(
+        session: viewModel.captureSession,
+        videoGravity: .resizeAspectFill,
+        isMirrored: viewModel.isVideoMirrored
+      )
 
       if let output = viewModel.liveResult {
         HolisticLandmarkCanvas(
@@ -451,19 +446,21 @@ public struct HolisticLandmarkerView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     .overlay(alignment: .topTrailing) {
-      Button {
-        viewModel.flipCamera()
-      } label: {
-        Image(systemName: "camera.rotate.fill")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.primary)
-          .frame(width: 38, height: 38)
-          .mediaPipeGlassPill()
+      if viewModel.canSwitchCamera {
+        Button {
+          viewModel.flipCamera()
+        } label: {
+          Image(systemName: "camera.rotate.fill")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+            .frame(width: 38, height: 38)
+            .mediaPipeGlassPill()
+        }
+        .buttonStyle(.plain)
+        .padding(12)
+        .accessibilityLabel("Flip camera")
+        .accessibilityIdentifier("flip_camera_button")
       }
-      .buttonStyle(.plain)
-      .padding(12)
-      .accessibilityLabel("Flip camera")
-      .accessibilityIdentifier("flip_camera_button")
     }
     .overlay(alignment: .bottom) {
       if let live = viewModel.liveResult {
@@ -1097,66 +1094,6 @@ private struct ThresholdSliderRow: View {
           .foregroundStyle(MediaPipePalette.tealPrimary)
       }
       Slider(value: $value, in: 0.10...0.90, step: 0.05)
-    }
-  }
-}
-
-// MARK: - UIKit Video & Camera Preview Bridges
-
-private struct HolisticCameraPreviewView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass {
-      AVCaptureVideoPreviewLayer.self
-    }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      // swiftlint:disable:next force_cast
-      layer as! AVCaptureVideoPreviewLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.backgroundColor = .black
-    view.previewLayer.videoGravity = .resizeAspectFill
-    view.previewLayer.session = session
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-}
-
-private struct HolisticVideoPlayerView: UIViewRepresentable {
-  let player: AVPlayer
-
-  final class PlayerContainerView: UIView {
-    override class var layerClass: AnyClass {
-      AVPlayerLayer.self
-    }
-
-    var playerLayer: AVPlayerLayer {
-      // swiftlint:disable:next force_cast
-      layer as! AVPlayerLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PlayerContainerView {
-    let view = PlayerContainerView()
-    view.backgroundColor = .clear
-    view.playerLayer.videoGravity = .resizeAspect
-    view.playerLayer.player = player
-    return view
-  }
-
-  func updateUIView(_ uiView: PlayerContainerView, context: Context) {
-    if uiView.playerLayer.player !== player {
-      uiView.playerLayer.player = player
     }
   }
 }

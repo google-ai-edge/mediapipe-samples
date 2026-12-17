@@ -20,6 +20,7 @@ import UniformTypeIdentifiers
 
 /// Sleek SwiftUI screen for the MediaPipe Hand Landmarker sample app.
 public struct HandLandmarkerView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var viewModel: HandLandmarkerViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -69,19 +70,11 @@ public struct HandLandmarkerView: View {
         .animation(.snappy(duration: 0.24), value: viewModel.inputSource)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Hand Landmarker",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Hand Landmarker",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         HandLandmarkerSettingsSheet(viewModel: viewModel)
@@ -91,6 +84,23 @@ public struct HandLandmarkerView: View {
       }
       .onDisappear {
         viewModel.handleViewDisappear()
+      }
+      .onChange(of: scenePhase) { _, phase in
+        switch phase {
+        case .active:
+          viewModel.handleViewAppear()
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.handleViewDisappear()
+        #else
+        case .background:
+          viewModel.handleViewDisappear()
+        case .inactive:
+          break
+        #endif
+        @unknown default:
+          break
+        }
       }
       .onChange(of: pickedMediaItem) { _, newItem in
         guard let newItem else { return }
@@ -150,7 +160,7 @@ public struct HandLandmarkerView: View {
       } else if let image = viewModel.displayImage {
         Color.clear
           .overlay {
-            Image(uiImage: image)
+            Image(sampleCGImage: image)
               .resizable()
               .scaledToFill()
               .blur(radius: 28)
@@ -158,7 +168,7 @@ public struct HandLandmarkerView: View {
           }
           .clipped()
 
-        Image(uiImage: image)
+        Image(sampleCGImage: image)
           .resizable()
           .scaledToFit()
           .overlay {
@@ -219,7 +229,7 @@ public struct HandLandmarkerView: View {
           VStack(spacing: 5) {
             Group {
               if let thumb = viewModel.thumbnail(for: photo) {
-                Image(uiImage: thumb)
+                Image(sampleCGImage: thumb)
                   .resizable()
                   .scaledToFill()
               } else {
@@ -310,7 +320,7 @@ public struct HandLandmarkerView: View {
           title: "Camera Unavailable",
           systemImage: "camera.fill",
           description:
-            "Live camera hand landmarking requires a physical iPhone or iPad. Switch to Gallery to explore bundled sample photos or pick media from your library.",
+            "Live camera hand landmarking requires a device with a camera. Switch to Gallery to explore bundled sample photos or pick media from your library.",
           actionTitle: "Switch to Gallery"
         ) {
           viewModel.selectInputSource(.gallery)
@@ -323,9 +333,7 @@ public struct HandLandmarkerView: View {
             "Allow camera access in Settings to detect 21 hand landmarks in real time.",
           actionTitle: "Open Settings"
         ) {
-          if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-          }
+          MediaPipePlatform.openPrivacySettings(pane: .camera)
         }
       case .failed(let message):
         cameraUnavailableCard(
@@ -351,7 +359,11 @@ public struct HandLandmarkerView: View {
     ZStack {
       Color.black
 
-      CameraPreviewRepresentable(session: viewModel.cameraController.session)
+      MediaPipeCameraPreviewView(
+        session: viewModel.cameraController.session,
+        videoGravity: .resizeAspectFill,
+        isMirrored: viewModel.isVideoMirrored
+      )
 
       if let result = viewModel.activeFrameResult, !result.hands.isEmpty {
         HandSkeletonCanvas(
@@ -377,24 +389,26 @@ public struct HandLandmarkerView: View {
         .padding(12)
     }
     .overlay(alignment: .topTrailing) {
-      Button {
-        viewModel.toggleCameraPosition()
-      } label: {
-        HStack(spacing: 5) {
-          Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
-            .font(.caption.weight(.semibold))
-          Text(viewModel.cameraPosition.label)
-            .font(.caption.weight(.semibold))
+      if viewModel.canSwitchCamera {
+        Button {
+          viewModel.toggleCameraPosition()
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
+              .font(.caption.weight(.semibold))
+            Text(viewModel.cameraPosition.label)
+              .font(.caption.weight(.semibold))
+          }
+          .foregroundStyle(.primary)
+          .padding(.horizontal, 11)
+          .padding(.vertical, 6)
+          .mediaPipeGlassPill()
         }
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 11)
-        .padding(.vertical, 6)
-        .mediaPipeGlassPill()
+        .buttonStyle(.plain)
+        .padding(12)
+        .accessibilityLabel("Switch camera lens")
+        .accessibilityIdentifier("switch_camera_button")
       }
-      .buttonStyle(.plain)
-      .padding(12)
-      .accessibilityLabel("Switch camera lens")
-      .accessibilityIdentifier("switch_camera_button")
     }
     .mediaPipeCard(cornerRadius: 22)
     .accessibilityIdentifier("camera_preview_card")
@@ -877,40 +891,7 @@ private struct HandLandmarkerSettingsSheet: View {
   }
 }
 
-// MARK: - Camera & Video UIKit Bridges
-
-private struct CameraPreviewRepresentable: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  func makeUIView(context: Context) -> CameraPreviewLayerView {
-    let view = CameraPreviewLayerView()
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: CameraPreviewLayerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-    if let connection = uiView.previewLayer.connection,
-      connection.isVideoRotationAngleSupported(90)
-    {
-      connection.videoRotationAngle = 90
-    }
-  }
-}
-
-private final class CameraPreviewLayerView: UIView {
-  override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-
-  var previewLayer: AVCaptureVideoPreviewLayer {
-    guard let layer = layer as? AVCaptureVideoPreviewLayer else {
-      fatalError("Expected AVCaptureVideoPreviewLayer backing layer.")
-    }
-    return layer
-  }
-}
+// MARK: - Annotated Video Stage
 
 private struct AnnotatedVideoStage: View {
   let url: URL
@@ -918,16 +899,11 @@ private struct AnnotatedVideoStage: View {
   let videoSize: CGSize
   let onTimeUpdate: @MainActor @Sendable (Double) -> Void
 
-  @State private var player: AVPlayer?
-  @State private var isPlaying = false
-  @State private var timeObserverToken: Any?
-
   var body: some View {
-    ZStack {
-      if let player {
-        VideoPlayerLayerView(player: player)
-      }
-
+    MediaPipeVideoPlayerView(url: url) { playbackMs in
+      onTimeUpdate(Double(playbackMs) / 1_000.0)
+    }
+    .overlay {
       if let hands = frameResult?.hands, !hands.isEmpty {
         HandSkeletonCanvas(
           hands: hands,
@@ -935,103 +911,6 @@ private struct AnnotatedVideoStage: View {
         )
       }
     }
-    .overlay(alignment: .bottomTrailing) {
-      Button {
-        togglePlayback()
-      } label: {
-        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.primary)
-          .frame(width: 38, height: 38)
-          .mediaPipeGlassPill()
-      }
-      .buttonStyle(.plain)
-      .padding(12)
-      .accessibilityLabel(isPlaying ? "Pause video" : "Play video")
-      .accessibilityIdentifier("video_play_pause_button")
-    }
-    .onAppear {
-      setupPlayer(for: url)
-    }
-    .onChange(of: url) { _, newURL in
-      teardownPlayer()
-      setupPlayer(for: newURL)
-    }
-    .onDisappear {
-      teardownPlayer()
-    }
-  }
-
-  private func setupPlayer(for videoURL: URL) {
-    let created = AVPlayer(url: videoURL)
-    created.actionAtItemEnd = .pause
-    let interval = CMTime(value: 1, timescale: 20)
-    let callback = onTimeUpdate
-    timeObserverToken = created.addPeriodicTimeObserver(forInterval: interval, queue: .main) {
-      time in
-      let seconds = CMTimeGetSeconds(time)
-      if seconds.isFinite {
-        MainActor.assumeIsolated {
-          callback(seconds)
-        }
-      }
-    }
-    player = created
-    isPlaying = false
-  }
-
-  private func teardownPlayer() {
-    if let token = timeObserverToken {
-      player?.removeTimeObserver(token)
-      timeObserverToken = nil
-    }
-    player?.pause()
-    player = nil
-    isPlaying = false
-  }
-
-  private func togglePlayback() {
-    guard let player else { return }
-    if isPlaying {
-      player.pause()
-      isPlaying = false
-    } else {
-      if let item = player.currentItem,
-        CMTimeCompare(player.currentTime(), item.duration) >= 0
-      {
-        player.seek(to: .zero)
-      }
-      player.play()
-      isPlaying = true
-    }
-  }
-}
-
-private struct VideoPlayerLayerView: UIViewRepresentable {
-  let player: AVPlayer
-
-  func makeUIView(context: Context) -> PlayerContainerUIView {
-    let view = PlayerContainerUIView()
-    view.playerLayer.player = player
-    view.playerLayer.videoGravity = .resizeAspect
-    return view
-  }
-
-  func updateUIView(_ uiView: PlayerContainerUIView, context: Context) {
-    if uiView.playerLayer.player !== player {
-      uiView.playerLayer.player = player
-    }
-  }
-}
-
-private final class PlayerContainerUIView: UIView {
-  override class var layerClass: AnyClass { AVPlayerLayer.self }
-
-  var playerLayer: AVPlayerLayer {
-    guard let layer = layer as? AVPlayerLayer else {
-      fatalError("Expected AVPlayerLayer backing layer.")
-    }
-    return layer
   }
 }
 

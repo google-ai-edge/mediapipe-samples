@@ -17,24 +17,16 @@ import SwiftUI
 
 @main
 struct InteractiveSegmenterApp: App {
-  @State private var viewModel: InteractiveSegmenterViewModel
-
-  init() {
-    let isRunningTests =
-      CommandLine.arguments.contains("-XCTest")
-      || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    _viewModel = State(
-      initialValue: InteractiveSegmenterViewModel(
-        autoLoad: !isRunningTests,
-        autoSegmentOnInitialLoad: !isRunningTests
-      )
-    )
-  }
+  @State private var viewModel = InteractiveSegmenterViewModel(
+    autoLoad: !MediaPipePlatform.isRunningUnitTests,
+    autoSegmentOnInitialLoad: !MediaPipePlatform.isRunningUnitTests
+  )
 
   var body: some Scene {
     WindowGroup {
       InteractiveSegmenterView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

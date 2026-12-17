@@ -15,10 +15,10 @@
 import AVFoundation
 import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 import Observation
 import SwiftUI
-import UIKit
 import os
 
 // MARK: - Workspace & Sample Photo Types
@@ -93,7 +93,7 @@ public struct ImageSegmenterSamplePhoto: Identifiable, Equatable, Hashable, Send
 
 /// A single segmented frame extracted from a user-selected video clip.
 private struct SegmentedVideoFrame {
-  let image: UIImage
+  let image: CGImage
   let output: ImageSegmenterOutput
   let timestampMs: Int
 }
@@ -110,68 +110,96 @@ private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSamp
   private let videoOutput = AVCaptureVideoDataOutput()
 
   private struct CallbackBox: Sendable {
-    var onSampleBuffer: (@Sendable (CMSampleBuffer, UIImage.Orientation, Int) -> Void)?
+    var onSampleBuffer: (@Sendable (CMSampleBuffer, CGImagePropertyOrientation, Int) -> Void)?
+    var isProcessingFrame: Bool = false
     var lastTimestampMs: Int = 0
   }
 
   private let callbackLock = OSAllocatedUnfairLock(initialState: CallbackBox())
+  private var isConfigured: Bool = false
   private var currentPosition: AVCaptureDevice.Position = .front
+  private var currentDeviceUniqueID: String?
 
   func setFrameHandler(
-    _ handler: (@Sendable (CMSampleBuffer, UIImage.Orientation, Int) -> Void)?
+    _ handler: (@Sendable (CMSampleBuffer, CGImagePropertyOrientation, Int) -> Void)?
   ) {
     callbackLock.withLock { box in
       box.onSampleBuffer = handler
+      box.isProcessingFrame = false
+    }
+  }
+
+  func markFrameComplete() {
+    callbackLock.withLock { box in
+      box.isProcessingFrame = false
     }
   }
 
   func start(
     position: AVCaptureDevice.Position,
-    completion: @escaping @Sendable (ImageSegmenterCameraStatus) -> Void
+    completion: @escaping @Sendable (
+      (status: ImageSegmenterCameraStatus, position: AVCaptureDevice.Position, isMirrored: Bool)
+    ) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
-      self.currentPosition = position
-
-      guard Self.device(for: position) != nil else {
-        completion(.unavailable)
+      guard let device = MediaPipeCameraSupport.cameraDevice(for: position) else {
+        completion((.unavailable, position, MediaPipeCameraSupport.shouldMirrorVideo(for: position)))
         return
       }
 
       switch AVCaptureDevice.authorizationStatus(for: .video) {
       case .authorized:
-        completion(self.configureAndStartLocked(position: position))
+        let status = self.configureAndStartLocked(device: device)
+        let activePos = self.currentPosition
+        completion((status, activePos, MediaPipeCameraSupport.shouldMirrorVideo(for: activePos)))
       case .notDetermined:
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
           guard let self else { return }
           self.sessionQueue.async {
             if granted {
-              completion(self.configureAndStartLocked(position: position))
+              let resolved = MediaPipeCameraSupport.cameraDevice(for: position) ?? device
+              let status = self.configureAndStartLocked(device: resolved)
+              let activePos = self.currentPosition
+              completion((status, activePos, MediaPipeCameraSupport.shouldMirrorVideo(for: activePos)))
             } else {
-              completion(.permissionDenied)
+              completion(
+                (.permissionDenied, position, MediaPipeCameraSupport.shouldMirrorVideo(for: position))
+              )
             }
           }
         }
       case .denied, .restricted:
-        completion(.permissionDenied)
+        completion(
+          (.permissionDenied, position, MediaPipeCameraSupport.shouldMirrorVideo(for: position))
+        )
       @unknown default:
-        completion(.unavailable)
+        completion((.unavailable, position, MediaPipeCameraSupport.shouldMirrorVideo(for: position)))
       }
     }
   }
 
   func switchCamera(
     to position: AVCaptureDevice.Position,
-    completion: @escaping @Sendable (ImageSegmenterCameraStatus) -> Void
+    completion: @escaping @Sendable (
+      (status: ImageSegmenterCameraStatus, position: AVCaptureDevice.Position, isMirrored: Bool)
+    ) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
-      self.currentPosition = position
-      guard Self.device(for: position) != nil else {
-        completion(.unavailable)
+      guard
+        let device = MediaPipeCameraSupport.nextCameraDevice(
+          after: self.currentDeviceUniqueID,
+          preferredPosition: position
+        )
+      else {
+        let activePos = self.currentPosition
+        completion((.unavailable, activePos, MediaPipeCameraSupport.shouldMirrorVideo(for: activePos)))
         return
       }
-      completion(self.configureAndStartLocked(position: position))
+      let status = self.configureAndStartLocked(device: device)
+      let activePos = self.currentPosition
+      completion((status, activePos, MediaPipeCameraSupport.shouldMirrorVideo(for: activePos)))
     }
   }
 
@@ -185,64 +213,65 @@ private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSamp
   }
 
   private func configureAndStartLocked(
-    position: AVCaptureDevice.Position
+    device camera: AVCaptureDevice
   ) -> ImageSegmenterCameraStatus {
-    guard let camera = Self.device(for: position) else {
-      return .unavailable
-    }
+    let needsInputSetup =
+      !isConfigured || session.inputs.isEmpty || currentDeviceUniqueID != camera.uniqueID
 
-    session.beginConfiguration()
-    session.sessionPreset = .hd1280x720
-
-    for input in session.inputs {
-      session.removeInput(input)
-    }
-
-    do {
-      let deviceInput = try AVCaptureDeviceInput(device: camera)
-      guard session.canAddInput(deviceInput) else {
-        session.commitConfiguration()
-        return .failed("Unable to attach camera input.")
+    if needsInputSetup {
+      session.beginConfiguration()
+      if session.canSetSessionPreset(.hd1280x720) {
+        session.sessionPreset = .hd1280x720
       }
-      session.addInput(deviceInput)
-    } catch {
+
+      for input in session.inputs {
+        session.removeInput(input)
+      }
+
+      do {
+        let deviceInput = try AVCaptureDeviceInput(device: camera)
+        guard session.canAddInput(deviceInput) else {
+          session.commitConfiguration()
+          return .failed("Unable to attach camera input.")
+        }
+        session.addInput(deviceInput)
+        currentPosition = camera.position
+        currentDeviceUniqueID = camera.uniqueID
+      } catch {
+        session.commitConfiguration()
+        return .failed("Camera setup failed: \(error.localizedDescription)")
+      }
+
+      if !session.outputs.contains(videoOutput) {
+        videoOutput.alwaysDiscardsLateVideoFrames = true
+        videoOutput.videoSettings = [
+          String(kCVPixelBufferPixelFormatTypeKey): Int(kCVPixelFormatType_32BGRA)
+        ]
+        videoOutput.setSampleBufferDelegate(self, queue: outputQueue)
+        guard session.canAddOutput(videoOutput) else {
+          session.commitConfiguration()
+          return .failed("Unable to attach video frame output.")
+        }
+        session.addOutput(videoOutput)
+      }
+
+      MediaPipeCameraSupport.configureVideoConnection(
+        videoOutput.connection(with: .video),
+        position: camera.position
+      )
+
       session.commitConfiguration()
-      return .failed("Camera setup failed: \(error.localizedDescription)")
+      isConfigured = true
     }
-
-    if !session.outputs.contains(videoOutput) {
-      videoOutput.alwaysDiscardsLateVideoFrames = true
-      videoOutput.videoSettings = [
-        String(kCVPixelBufferPixelFormatTypeKey): Int(kCVPixelFormatType_32BGRA)
-      ]
-      videoOutput.setSampleBufferDelegate(self, queue: outputQueue)
-      guard session.canAddOutput(videoOutput) else {
-        session.commitConfiguration()
-        return .failed("Unable to attach video frame output.")
-      }
-      session.addOutput(videoOutput)
-    }
-
-    if let connection = videoOutput.connection(with: .video) {
-      if connection.isVideoRotationAngleSupported(90) {
-        connection.videoRotationAngle = 90
-      }
-      if connection.isVideoMirroringSupported {
-        connection.isVideoMirrored = (position == .front)
-      }
-    }
-
-    session.commitConfiguration()
 
     if !session.isRunning {
       session.startRunning()
     }
+    MediaPipeCameraSupport.configureVideoConnection(
+      videoOutput.connection(with: .video),
+      position: currentPosition
+    )
     return session.isRunning ? .running : .failed("Camera capture session failed to start.")
-  }
-
-  private static func device(for position: AVCaptureDevice.Position) -> AVCaptureDevice? {
-    AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
-      ?? AVCaptureDevice.default(for: .video)
   }
 
   func captureOutput(
@@ -250,15 +279,19 @@ private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSamp
     didOutput sampleBuffer: CMSampleBuffer,
     from connection: AVCaptureConnection
   ) {
-    let payload: ((@Sendable (CMSampleBuffer, UIImage.Orientation, Int) -> Void)?, Int) =
+    let payload: (@Sendable (CMSampleBuffer, CGImagePropertyOrientation, Int) -> Void, Int)? =
       callbackLock.withLock { box in
-        let nowMs = Int(Date().timeIntervalSince1970 * 1_000.0)
+        guard !box.isProcessingFrame, let handler = box.onSampleBuffer else {
+          return nil
+        }
+        box.isProcessingFrame = true
+        let nowMs = Int(ProcessInfo.processInfo.systemUptime * 1_000.0)
         let monotonic = max(nowMs, box.lastTimestampMs + 1)
         box.lastTimestampMs = monotonic
-        return (box.onSampleBuffer, monotonic)
+        return (handler, monotonic)
       }
-    guard let handler = payload.0 else { return }
-    handler(sampleBuffer, .up, payload.1)
+    guard let (handler, timestampMs) = payload else { return }
+    handler(sampleBuffer, .up, timestampMs)
   }
 }
 
@@ -283,7 +316,7 @@ public final class ImageSegmenterViewModel {
   public private(set) var selectedSamplePhoto: ImageSegmenterSamplePhoto = .horseAndRiders
   public private(set) var isUsingCustomMedia: Bool = false
   public private(set) var customMediaLabel: String?
-  public private(set) var currentPhoto: UIImage?
+  public private(set) var currentPhoto: CGImage?
   public private(set) var displayStyle: ImageSegmenterDisplayStyle = .overlay
   public var overlayOpacity: Double = 0.58
   public private(set) var highlightedCategoryIndex: Int?
@@ -299,7 +332,10 @@ public final class ImageSegmenterViewModel {
 
   public private(set) var cameraStatus: ImageSegmenterCameraStatus = .idle
   public private(set) var cameraPosition: AVCaptureDevice.Position = .front
-  public private(set) var liveMaskImage: UIImage?
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .front
+  )
+  public private(set) var liveMaskImage: CGImage?
 
   // MARK: Inference & Readiness State
 
@@ -309,16 +345,29 @@ public final class ImageSegmenterViewModel {
   public private(set) var modelLoadTimeMs: Double?
   public private(set) var modelLabels: [String] = []
   public private(set) var latestOutput: ImageSegmenterOutput?
-  public private(set) var renderedMaskImage: UIImage?
+  public private(set) var renderedMaskImage: CGImage?
   public private(set) var errorMessage: String?
   public private(set) var isGpuError: Bool = false
 
   // MARK: Internals
 
+  private struct LiveRenderConfig: Sendable {
+    var style: ImageSegmenterDisplayStyle
+    var overlayOpacity: Double
+    var highlightedCategoryIndex: Int?
+  }
+
   private let helper: ImageSegmenterHelper
   private let resourceBundle: Bundle
   private let cameraController = LiveCameraController()
-  private var photoCache: [String: UIImage] = [:]
+  private let liveRenderConfig = OSAllocatedUnfairLock(
+    initialState: LiveRenderConfig(
+      style: .overlay,
+      overlayOpacity: 0.58,
+      highlightedCategoryIndex: nil
+    )
+  )
+  private var photoCache: [String: CGImage] = [:]
   private var videoFrames: [SegmentedVideoFrame] = []
   private var videoPlaybackTask: Task<Void, Never>?
   private var activeOperationTask: Task<Void, Never>?
@@ -327,6 +376,10 @@ public final class ImageSegmenterViewModel {
   /// Underlying `AVCaptureSession` rendered by the Camera preview layer.
   public var captureSession: AVCaptureSession {
     cameraController.session
+  }
+
+  public var canSwitchCamera: Bool {
+    MediaPipeCameraSupport.canSwitchCamera
   }
 
   public init(
@@ -429,7 +482,7 @@ public final class ImageSegmenterViewModel {
 
   // MARK: - Bundled Sample Photo Access
 
-  public func thumbnail(for photo: ImageSegmenterSamplePhoto) -> UIImage? {
+  public func thumbnail(for photo: ImageSegmenterSamplePhoto) -> CGImage? {
     if let cached = photoCache[photo.id] {
       return cached
     }
@@ -443,18 +496,18 @@ public final class ImageSegmenterViewModel {
   public nonisolated static func loadBundledPhoto(
     _ photo: ImageSegmenterSamplePhoto,
     in bundle: Bundle = .main
-  ) -> UIImage? {
+  ) -> CGImage? {
     if let url = bundle.url(
       forResource: photo.resourceName,
       withExtension: photo.fileExtension,
       subdirectory: "images"
-    ), let image = UIImage(contentsOfFile: url.path) {
+    ), let image = SampleImageIO.decodeUprightCGImage(at: url) {
       return image
     }
     if let url = bundle.url(
       forResource: photo.resourceName,
       withExtension: photo.fileExtension
-    ), let image = UIImage(contentsOfFile: url.path) {
+    ), let image = SampleImageIO.decodeUprightCGImage(at: url) {
       return image
     }
     return nil
@@ -508,6 +561,7 @@ public final class ImageSegmenterViewModel {
     if let outputConfidenceMasks { self.outputConfidenceMasks = outputConfidenceMasks }
 
     highlightedCategoryIndex = nil
+    syncLiveRenderConfig()
     await loadSegmenter()
   }
 
@@ -519,9 +573,9 @@ public final class ImageSegmenterViewModel {
     return await segment(image: capped)
   }
 
-  /// Segments an arbitrary `UIImage` in `.image` mode (exact input resolution preserved).
+  /// Segments an arbitrary `CGImage` in `.image` mode (exact input resolution preserved).
   @discardableResult
-  public func segment(image: UIImage) async -> ImageSegmenterOutput? {
+  public func segment(image: CGImage) async -> ImageSegmenterOutput? {
     currentPhoto = image
     isVideoMedia = false
     let gen = operationGeneration
@@ -561,7 +615,7 @@ public final class ImageSegmenterViewModel {
   /// Segments a single video frame in `.video` mode at `timestampMs`.
   @discardableResult
   public func segmentVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) async -> ImageSegmenterOutput? {
     currentPhoto = image
@@ -598,7 +652,7 @@ public final class ImageSegmenterViewModel {
   /// Submits a still frame in `.liveStream` mode and awaits the asynchronous delegate result.
   @discardableResult
   public func segmentLiveStreamFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) async -> ImageSegmenterOutput? {
     if !isModelReady || runningMode != .liveStream {
@@ -662,6 +716,7 @@ public final class ImageSegmenterViewModel {
     guard tab != selectedTab else { return }
     selectedTab = tab
     highlightedCategoryIndex = nil
+    syncLiveRenderConfig()
 
     switch tab {
     case .gallery:
@@ -711,7 +766,7 @@ public final class ImageSegmenterViewModel {
   }
 
   public func setCustomPhotoData(_ data: Data, label: String = "Photo Library") {
-    guard let decoded = UIImage(data: data) else {
+    guard let decoded = SampleImageIO.decodeUprightCGImage(from: data, maxDimension: 1024) else {
       errorMessage = "Unable to decode the selected photo."
       return
     }
@@ -805,20 +860,19 @@ public final class ImageSegmenterViewModel {
         let cmTime = CMTime(seconds: seconds, preferredTimescale: 600)
 
         guard let cgImage = try? await generator.image(at: cmTime).image else { continue }
-        let frameImage = UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
         let tsMs = max(lastTimestampMs + 1, Int((seconds * 1_000.0).rounded()))
         lastTimestampMs = tsMs
 
         do {
           let output = try await self.helper.segment(
-            videoFrame: frameImage,
+            videoFrame: cgImage,
             timestampInMilliseconds: tsMs
           )
           extracted.append(
-            SegmentedVideoFrame(image: frameImage, output: output, timestampMs: tsMs)
+            SegmentedVideoFrame(image: cgImage, output: output, timestampMs: tsMs)
           )
           if extracted.count == 1 {
-            self.currentPhoto = frameImage
+            self.currentPhoto = cgImage
             self.applyOutput(output)
           }
         } catch let error as ImageSegmenterError {
@@ -866,14 +920,16 @@ public final class ImageSegmenterViewModel {
   public func setDisplayStyle(_ style: ImageSegmenterDisplayStyle) {
     guard displayStyle != style else { return }
     displayStyle = style
+    syncLiveRenderConfig()
     rerenderCurrentMask()
-    if selectedTab == .camera && cameraStatus == .running {
-      restartLiveCameraSegmenterIfNeeded()
+    if selectedTab == .camera && style == .confidence && !outputConfidenceMasks {
+      startLiveCamera()
     }
   }
 
   public func setOverlayOpacity(_ value: Double) {
     overlayOpacity = max(0.2, min(0.95, value))
+    syncLiveRenderConfig()
     rerenderCurrentMask()
   }
 
@@ -888,12 +944,14 @@ public final class ImageSegmenterViewModel {
     } else {
       highlightedCategoryIndex = (highlightedCategoryIndex == categoryIndex) ? nil : categoryIndex
     }
+    syncLiveRenderConfig()
     rerenderCurrentMask()
   }
 
   public func clearCategoryHighlight() {
     guard highlightedCategoryIndex != nil else { return }
     highlightedCategoryIndex = nil
+    syncLiveRenderConfig()
     rerenderCurrentMask()
   }
 
@@ -903,6 +961,7 @@ public final class ImageSegmenterViewModel {
     highlightedCategoryIndex = nil
     latestOutput = nil
     renderedMaskImage = nil
+    syncLiveRenderConfig()
     if !model.supportsGpuInUI && selectedDelegate == .gpu {
       selectedDelegate = .cpu
     }
@@ -928,14 +987,23 @@ public final class ImageSegmenterViewModel {
   }
 
   public func toggleCameraPosition() {
+    guard canSwitchCamera else { return }
     let nextPosition: AVCaptureDevice.Position = (cameraPosition == .front) ? .back : .front
-    cameraPosition = nextPosition
     guard selectedTab == .camera else { return }
     cameraStatus = .starting
-    cameraController.switchCamera(to: nextPosition) { [weak self] status in
+    cameraController.switchCamera(to: nextPosition) { [weak self] outcome in
       Task { @MainActor [weak self] in
-        self?.cameraStatus = status
+        guard let self else { return }
+        self.cameraPosition = outcome.position
+        self.isVideoMirrored = outcome.isMirrored
+        self.cameraStatus = outcome.status
       }
+    }
+  }
+
+  public func handleSceneActive() {
+    if selectedTab == .camera && cameraStatus != .running && cameraStatus != .starting {
+      startLiveCamera()
     }
   }
 
@@ -974,34 +1042,43 @@ public final class ImageSegmenterViewModel {
   }
 
   private func startLiveCamera() {
-    cameraStatus = .starting
+    cameraController.setFrameHandler(nil)
+    helper.setLiveStreamHandler(nil)
+    if cameraStatus != .running {
+      cameraStatus = .starting
+    }
     liveMaskImage = nil
     latestOutput = nil
+    renderedMaskImage = nil
+    syncLiveRenderConfig()
 
     let needsConfidence = (displayStyle == .confidence)
+    let helperRef = self.helper
+    let cameraControllerRef = self.cameraController
+    let renderConfigRef = self.liveRenderConfig
+
     scheduleOperation { [weak self] in
       guard let self else { return }
       self.runningMode = .liveStream
       self.outputCategoryMask = true
       self.outputConfidenceMasks = needsConfidence
       await self.loadSegmenter()
+      guard !Task.isCancelled, self.selectedTab == .camera else { return }
       guard self.isModelReady else {
         self.cameraStatus = .failed(self.errorMessage ?? "Unable to load segmenter.")
         return
       }
 
-      let helperRef = self.helper
-      let currentStyle = self.displayStyle
-      let currentOpacity = self.overlayOpacity
-
       helperRef.setLiveStreamHandler { [weak self] result in
+        defer { cameraControllerRef.markFrameComplete() }
         switch result {
         case .success(let output):
+          let config = renderConfigRef.withLock { $0 }
           let rendered = SegmentationMaskRenderer.renderMaskImage(
             for: output,
-            style: currentStyle,
-            overlayOpacity: currentOpacity,
-            highlightedCategoryIndex: nil
+            style: config.style,
+            overlayOpacity: config.overlayOpacity,
+            highlightedCategoryIndex: config.highlightedCategoryIndex
           )
           Task { @MainActor [weak self] in
             guard let self, self.selectedTab == .camera else { return }
@@ -1018,48 +1095,48 @@ public final class ImageSegmenterViewModel {
         }
       }
 
-      self.cameraController.setFrameHandler { sampleBuffer, orientation, timestampMs in
-        try? helperRef.segmentLiveStreamSampleBuffer(
-          sampleBuffer,
-          orientation: orientation,
-          timestampInMilliseconds: timestampMs
-        )
+      cameraControllerRef.setFrameHandler { [weak self] sampleBuffer, orientation, timestampMs in
+        do {
+          try helperRef.segmentLiveStreamSampleBuffer(
+            sampleBuffer,
+            orientation: orientation,
+            timestampInMilliseconds: timestampMs
+          )
+        } catch {
+          cameraControllerRef.markFrameComplete()
+          if case ImageSegmenterError.notInitialized = error {
+            return
+          }
+          Task { @MainActor [weak self] in
+            guard let self, self.selectedTab == .camera else { return }
+            self.errorMessage = error.localizedDescription
+            if let segError = error as? ImageSegmenterError {
+              self.isGpuError = segError.isGpuError
+            }
+          }
+        }
       }
 
       let position = self.cameraPosition
-      self.cameraController.start(position: position) { [weak self] status in
+      cameraControllerRef.start(position: position) { [weak self] outcome in
         Task { @MainActor [weak self] in
           guard let self, self.selectedTab == .camera else { return }
-          self.cameraStatus = status
+          self.cameraPosition = outcome.position
+          self.isVideoMirrored = outcome.isMirrored
+          self.cameraStatus = outcome.status
         }
       }
     }
   }
 
-  private func restartLiveCameraSegmenterIfNeeded() {
-    let needsConfidence = (displayStyle == .confidence)
-    if needsConfidence && !outputConfidenceMasks {
-      startLiveCamera()
-    } else {
-      let currentStyle = displayStyle
-      let currentOpacity = overlayOpacity
-      let currentHighlight = highlightedCategoryIndex
-      helper.setLiveStreamHandler { [weak self] result in
-        if case .success(let output) = result {
-          let rendered = SegmentationMaskRenderer.renderMaskImage(
-            for: output,
-            style: currentStyle,
-            overlayOpacity: currentOpacity,
-            highlightedCategoryIndex: currentHighlight
-          )
-          Task { @MainActor [weak self] in
-            guard let self, self.selectedTab == .camera else { return }
-            self.latestOutput = output
-            self.liveMaskImage = rendered
-            self.renderedMaskImage = rendered
-          }
-        }
-      }
+  private func syncLiveRenderConfig() {
+    let style = displayStyle
+    let opacity = overlayOpacity
+    let highlighted = highlightedCategoryIndex
+    liveRenderConfig.withLock { config in
+      config.style = style
+      config.overlayOpacity = opacity
+      config.highlightedCategoryIndex = highlighted
     }
   }
 
@@ -1106,14 +1183,21 @@ public final class ImageSegmenterViewModel {
   private func rerenderCurrentMask() {
     guard let output = latestOutput else {
       renderedMaskImage = nil
+      if selectedTab == .camera {
+        liveMaskImage = nil
+      }
       return
     }
-    renderedMaskImage = SegmentationMaskRenderer.renderMaskImage(
+    let rendered = SegmentationMaskRenderer.renderMaskImage(
       for: output,
       style: displayStyle,
       overlayOpacity: overlayOpacity,
       highlightedCategoryIndex: highlightedCategoryIndex
     )
+    renderedMaskImage = rendered
+    if selectedTab == .camera {
+      liveMaskImage = rendered
+    }
   }
 
   private func scheduleOperation(_ work: @escaping @MainActor () async -> Void) {

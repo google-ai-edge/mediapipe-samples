@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct TextEmbedderApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       TextEmbedderView(
-        viewModel: TextEmbedderViewModel(autoCompareOnInitialLoad: true)
+        viewModel: TextEmbedderViewModel(
+          autoLoad: shouldAutoStart,
+          autoCompareOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

@@ -12,11 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import Foundation
-import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
 
 /// A bundled sample photo located under `images/*.jpg` inside the app bundle.
 public struct BundledSamplePhoto: Identifiable, Equatable, Hashable, Sendable {
@@ -165,7 +164,7 @@ public final class SemanticRetrieverViewModel {
   private var generation: UInt64 = 0
   private var customPhotoSequence: Int = 0
   private var customNoteSequence: Int = 0
-  private var thumbnailCache: [String: UIImage] = [:]
+  private var thumbnailCache: [String: CGImage] = [:]
 
   public var indexedCount: Int {
     indexedRecords.count
@@ -409,12 +408,14 @@ public final class SemanticRetrieverViewModel {
 
   // MARK: - Thumbnail Decoding
 
-  public func thumbnail(for recordId: String, imageData: Data?) -> UIImage? {
+  public func thumbnail(for recordId: String, imageData: Data?) -> CGImage? {
     if let cached = thumbnailCache[recordId] {
       return cached
     }
     guard let imageData else { return nil }
-    let image = Self.downsampledImage(from: imageData, maxPixelSize: 240) ?? UIImage(data: imageData)
+    let image =
+      SampleImageIO.downsample(from: imageData, maxPixelSize: 240)
+      ?? SampleImageIO.decodeUprightCGImage(from: imageData)
     if let image {
       thumbnailCache[recordId] = image
     }
@@ -863,43 +864,10 @@ public final class SemanticRetrieverViewModel {
     min(max(value, minSimilarityRange.lowerBound), minSimilarityRange.upperBound)
   }
 
-  private static func downsampledImage(from data: Data, maxPixelSize: CGFloat) -> UIImage? {
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
-  }
-
   /// Normalizes picked photo data (including HEIC or rotated camera photos) to an up-oriented JPEG
   /// bounded at `maxDimension` pixels so LiteRT-LM's image decoder can ingest it reliably and fast.
   public static func normalizeImageData(_ rawData: Data, maxDimension: CGFloat = 1024) -> Data? {
-    guard let image = UIImage(data: rawData) else { return nil }
-    let originalSize = image.size
-    guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-    let longestSide = max(originalSize.width, originalSize.height)
-    let scaleRatio = longestSide > maxDimension ? (maxDimension / longestSide) : 1.0
-    let targetSize = CGSize(
-      width: max(1, (originalSize.width * scaleRatio).rounded()),
-      height: max(1, (originalSize.height * scaleRatio).rounded())
-    )
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
-    }
-    return rendered.jpegData(compressionQuality: 0.9)
+    SampleImageIO.normalizeToJPEGData(rawData, maxDimension: maxDimension)
   }
 }
 

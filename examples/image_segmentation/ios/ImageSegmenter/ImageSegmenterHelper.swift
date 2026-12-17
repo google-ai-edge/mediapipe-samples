@@ -12,12 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import Accelerate
 import CoreGraphics
 import CoreMedia
+import CoreVideo
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 import os
 
 // MARK: - Options & Domain Types
@@ -352,6 +357,7 @@ private struct LiveStreamActiveState: @unchecked Sendable {
   var model: ImageSegmenterModelOption = .deepLabV3
   var delegate: ImageSegmenterDelegateOption = .cpu
   var labels: [String] = []
+  var generation: UInt64 = 0
   var pendingStartByTimestamp: [Int: ContinuousClock.Instant] = [:]
   var handler: (@Sendable (Result<ImageSegmenterOutput, ImageSegmenterError>) -> Void)?
 }
@@ -365,7 +371,8 @@ private final class LiveStreamBridge: Sendable {
 
   func didFinishSegmentation(
     _ outcome: Result<ImageSegmenterResult, Error>,
-    timestampInMilliseconds: Int
+    timestampInMilliseconds: Int,
+    expectedGeneration: UInt64
   ) {
     let snapshot: (
       model: ImageSegmenterModelOption,
@@ -373,7 +380,10 @@ private final class LiveStreamBridge: Sendable {
       labels: [String],
       startInstant: ContinuousClock.Instant?,
       handler: (@Sendable (Result<ImageSegmenterOutput, ImageSegmenterError>) -> Void)?
-    ) = state.withLock { current in
+    )? = state.withLock { current in
+      guard current.generation == expectedGeneration else {
+        return nil
+      }
       let start = current.pendingStartByTimestamp.removeValue(forKey: timestampInMilliseconds)
       if current.pendingStartByTimestamp.count > 32 {
         current.pendingStartByTimestamp.removeAll(keepingCapacity: true)
@@ -381,7 +391,7 @@ private final class LiveStreamBridge: Sendable {
       return (current.model, current.delegate, current.labels, start, current.handler)
     }
 
-    guard let handler = snapshot.handler else { return }
+    guard let snapshot, let handler = snapshot.handler else { return }
 
     let result: ImageSegmenterResult
     switch outcome {
@@ -487,9 +497,14 @@ public actor ImageSegmenterHelper {
     options.outputCategoryMask = outputCategoryMask
     options.outputConfidenceMasks = outputConfidenceMasks
     if runningMode == .liveStream {
-      // The helper owns the bridge: once it is released, results still in flight are dropped.
+      let loadGeneration = liveStreamState.withLock { $0.generation }
+      // The helper owns the bridge: once it is released or reloaded, stale results are dropped.
       options.liveStreamResultHandler = { [weak liveStreamBridge] outcome, timestampMs in
-        liveStreamBridge?.didFinishSegmentation(outcome, timestampInMilliseconds: timestampMs)
+        liveStreamBridge?.didFinishSegmentation(
+          outcome,
+          timestampInMilliseconds: timestampMs,
+          expectedGeneration: loadGeneration
+        )
       }
     }
 
@@ -529,6 +544,7 @@ public actor ImageSegmenterHelper {
   /// Releases the underlying MediaPipe task instance.
   public func close() {
     liveStreamState.withLock { state in
+      state.generation &+= 1
       state.segmenter = nil
       state.labels = []
       state.pendingStartByTimestamp.removeAll(keepingCapacity: true)
@@ -538,7 +554,7 @@ public actor ImageSegmenterHelper {
   }
 
   /// Performs synchronous single-image segmentation (`IMAGE` mode).
-  public func segment(image: UIImage) throws -> ImageSegmenterOutput {
+  public func segment(image: CGImage) throws -> ImageSegmenterOutput {
     guard let segmenter else { throw ImageSegmenterError.notInitialized }
     guard loadedRunningMode == .image else {
       throw ImageSegmenterError.invalidMode(expected: .image, actual: loadedRunningMode)
@@ -570,7 +586,7 @@ public actor ImageSegmenterHelper {
   /// Performs synchronous video-frame segmentation (`VIDEO` mode) at a monotonically increasing
   /// millisecond timestamp.
   public func segment(
-    videoFrame image: UIImage,
+    videoFrame image: CGImage,
     timestampInMilliseconds: Int
   ) throws -> ImageSegmenterOutput {
     guard let segmenter else { throw ImageSegmenterError.notInitialized }
@@ -604,10 +620,10 @@ public actor ImageSegmenterHelper {
     )
   }
 
-  /// Submits a still `UIImage` to an active `LIVE_STREAM` segmenter (primarily for tests and
+  /// Submits a still `CGImage` to an active `LIVE_STREAM` segmenter (primarily for tests and
   /// deterministic harnesses).
   public func segmentAsync(
-    image: UIImage,
+    image: CGImage,
     timestampInMilliseconds: Int
   ) throws {
     guard loadedRunningMode == .liveStream else {
@@ -635,16 +651,39 @@ public actor ImageSegmenterHelper {
     }
   }
 
+  /// Computes aspect-preserving target dimensions with longest edge capped at `maxDimension`.
+  internal nonisolated static func liveStreamTargetSize(
+    width: Int,
+    height: Int,
+    maxDimension: Int = 512
+  ) -> (width: Int, height: Int) {
+    guard width > 0, height > 0, maxDimension > 0, max(width, height) > maxDimension else {
+      return (width, height)
+    }
+    let scale = Double(maxDimension) / Double(max(width, height))
+    return (
+      max(1, Int((Double(width) * scale).rounded())),
+      max(1, Int((Double(height) * scale).rounded()))
+    )
+  }
+
   /// Submits a live camera `CMSampleBuffer` directly on the capture queue without hopping actors
   /// or retaining buffers asynchronously.
   public nonisolated func segmentLiveStreamSampleBuffer(
     _ sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation,
-    timestampInMilliseconds: Int
+    orientation: CGImagePropertyOrientation = .up,
+    timestampInMilliseconds: Int,
+    maxDimension: Int = 512
   ) throws {
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(sampleBuffer: sampleBuffer, orientation: orientation)
+      mpImage = try Self.makeLiveStreamMediaPipeImage(
+        from: sampleBuffer,
+        orientation: orientation,
+        maxDimension: maxDimension
+      )
+    } catch let error as ImageSegmenterError {
+      throw error
     } catch {
       throw ImageSegmenterError.invalidImage(error.localizedDescription)
     }
@@ -670,48 +709,114 @@ public actor ImageSegmenterHelper {
     }
   }
 
+  private nonisolated static func makeLiveStreamMediaPipeImage(
+    from sampleBuffer: CMSampleBuffer,
+    orientation: CGImagePropertyOrientation,
+    maxDimension: Int
+  ) throws -> MPImage {
+    if orientation == .up,
+      maxDimension > 0,
+      let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
+      CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_32BGRA
+    {
+      let srcWidth = CVPixelBufferGetWidth(pixelBuffer)
+      let srcHeight = CVPixelBufferGetHeight(pixelBuffer)
+      let (targetWidth, targetHeight) = liveStreamTargetSize(
+        width: srcWidth,
+        height: srcHeight,
+        maxDimension: maxDimension
+      )
+      if targetWidth < srcWidth || targetHeight < srcHeight {
+        guard CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly) == kCVReturnSuccess else {
+          throw ImageSegmenterError.invalidImage("Failed to lock camera pixel buffer.")
+        }
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+
+        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else {
+          throw ImageSegmenterError.invalidImage("Camera pixel buffer has no base address.")
+        }
+
+        let srcStride = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        let dstStride = targetWidth * 4
+        let byteCount = targetHeight * dstStride
+        var scaledBGRA = [UInt8](repeating: 0, count: byteCount)
+        var rgba = [UInt8](repeating: 0, count: byteCount)
+
+        let vImageError: vImage_Error = scaledBGRA.withUnsafeMutableBytes { scaledRaw in
+          rgba.withUnsafeMutableBytes { rgbaRaw in
+            var srcBuf = vImage_Buffer(
+              data: baseAddress,
+              height: vImagePixelCount(srcHeight),
+              width: vImagePixelCount(srcWidth),
+              rowBytes: srcStride
+            )
+            var scaledBuf = vImage_Buffer(
+              data: scaledRaw.baseAddress,
+              height: vImagePixelCount(targetHeight),
+              width: vImagePixelCount(targetWidth),
+              rowBytes: dstStride
+            )
+            let scaleStatus = vImageScale_ARGB8888(
+              &srcBuf,
+              &scaledBuf,
+              nil,
+              vImage_Flags(kvImageNoFlags)
+            )
+            guard scaleStatus == kvImageNoError else { return scaleStatus }
+
+            var rgbaBuf = vImage_Buffer(
+              data: rgbaRaw.baseAddress,
+              height: vImagePixelCount(targetHeight),
+              width: vImagePixelCount(targetWidth),
+              rowBytes: dstStride
+            )
+            let permuteStatus = vImagePermuteChannels_ARGB8888(
+              &scaledBuf,
+              &rgbaBuf,
+              [2, 1, 0, 3],
+              vImage_Flags(kvImageNoFlags)
+            )
+            guard permuteStatus == kvImageNoError else { return permuteStatus }
+            return vImageUnpremultiplyData_RGBA8888(
+              &rgbaBuf,
+              &rgbaBuf,
+              vImage_Flags(kvImageNoFlags)
+            )
+          }
+        }
+        if vImageError == kvImageNoError {
+          return try MPImage(rgbaData: rgba, width: targetWidth, height: targetHeight)
+        }
+      }
+    }
+
+    return try MPImage(
+      sampleBuffer: sampleBuffer,
+      orientation: mpImageOrientation(from: orientation)
+    )
+  }
+
   // MARK: - Image Normalization & Mask Extraction
 
-  /// Renders a `UIImage` into an upright `.up` 8-bit sRGB RGBA image, optionally capping the
-  /// longest side to `maxDimension`.
+  /// Normalizes a `CGImage` into an 8-bit sRGB RGBA image, optionally capping the longest side to
+  /// `maxDimension` pixels.
   public nonisolated static func normalizedRGBAImage(
-    _ image: UIImage,
+    _ image: CGImage,
     maxDimension: CGFloat? = nil
-  ) -> UIImage? {
-    let pixelSize: CGSize
-    if let cgImage = image.cgImage {
-      switch image.imageOrientation {
-      case .left, .leftMirrored, .right, .rightMirrored:
-        pixelSize = CGSize(width: cgImage.height, height: cgImage.width)
-      default:
-        pixelSize = CGSize(width: cgImage.width, height: cgImage.height)
-      }
-    } else {
-      pixelSize = CGSize(
-        width: image.size.width * image.scale,
-        height: image.size.height * image.scale
-      )
+  ) -> CGImage? {
+    guard let resized = SampleImageIO.normalizeCGImage(image, maxDimension: maxDimension) else {
+      return nil
+    }
+    if resized.colorSpace?.model == .rgb && resized.bitsPerComponent == 8 {
+      return resized
     }
 
-    guard pixelSize.width > 0, pixelSize.height > 0 else { return nil }
-
-    var targetSize = pixelSize
-    if let maxDimension, maxDimension > 0 {
-      let longest = max(pixelSize.width, pixelSize.height)
-      if longest > maxDimension {
-        let ratio = maxDimension / longest
-        targetSize = CGSize(
-          width: max(1, (pixelSize.width * ratio).rounded()),
-          height: max(1, (pixelSize.height * ratio).rounded())
-        )
-      }
-    }
-
-    let width = Int(targetSize.width)
-    let height = Int(targetSize.height)
+    let width = resized.width
+    let height = resized.height
+    guard width > 0, height > 0 else { return nil }
     let colorSpace = CGColorSpaceCreateDeviceRGB()
-    let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-
+    let bitmapInfo =
+      CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
     guard
       let context = CGContext(
         data: nil,
@@ -725,27 +830,44 @@ public actor ImageSegmenterHelper {
     else {
       return nil
     }
-
-    // Draw via UIGraphicsPushContext so UIImage respects EXIF imageOrientation cleanly.
-    context.translateBy(x: 0, y: CGFloat(height))
-    context.scaleBy(x: 1, y: -1)
-    UIGraphicsPushContext(context)
-    image.draw(in: CGRect(origin: .zero, size: targetSize))
-    UIGraphicsPopContext()
-
-    guard let cgImage = context.makeImage() else { return nil }
-    return UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
+    context.draw(resized, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return context.makeImage()
   }
 
-  private static func makeMediaPipeImage(from image: UIImage) throws -> MPImage {
+  private static func makeMediaPipeImage(from image: CGImage) throws -> MPImage {
+    guard image.width > 0, image.height > 0 else {
+      throw ImageSegmenterError.invalidImage("Input image has zero dimensions.")
+    }
+    if image.colorSpace?.model == .rgb, let mpImage = try? MPImage(cgImage: image) {
+      return mpImage
+    }
     guard let upright = normalizedRGBAImage(image) else {
       throw ImageSegmenterError.invalidImage("Unable to decode image into an RGBA pixel buffer.")
     }
     do {
-      return try MPImage(uiImage: upright)
+      return try MPImage(cgImage: upright)
     } catch {
       throw ImageSegmenterError.invalidImage(error.localizedDescription)
     }
+  }
+
+  private nonisolated static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 
   fileprivate nonisolated static func extractOutput(
@@ -781,14 +903,27 @@ public actor ImageSegmenterHelper {
       var sumX = [Double](repeating: 0.0, count: 256)
       var sumY = [Double](repeating: 0.0, count: 256)
 
-      for y in 0..<height {
-        let rowOffset = y * width
-        let yDouble = Double(y)
-        for x in 0..<width {
-          let cat = Int(values[rowOffset + x])
-          counts[cat] += 1
-          sumX[cat] += Double(x)
-          sumY[cat] += yDouble
+      values.withUnsafeBufferPointer { srcBuf in
+        counts.withUnsafeMutableBufferPointer { countsBuf in
+          sumX.withUnsafeMutableBufferPointer { sumXBuf in
+            sumY.withUnsafeMutableBufferPointer { sumYBuf in
+              guard let srcBase = srcBuf.baseAddress,
+                let countsBase = countsBuf.baseAddress,
+                let sumXBase = sumXBuf.baseAddress,
+                let sumYBase = sumYBuf.baseAddress
+              else { return }
+              for y in 0..<height {
+                let rowOffset = y * width
+                let yDouble = Double(y)
+                for x in 0..<width {
+                  let cat = Int(srcBase[rowOffset + x])
+                  countsBase[cat] += 1
+                  sumXBase[cat] += Double(x)
+                  sumYBase[cat] += yDouble
+                }
+              }
+            }
+          }
         }
       }
 
@@ -1047,7 +1182,7 @@ public actor ImageSegmenterHelper {
 
 // MARK: - Fast Pure-Swift Mask Renderer
 
-/// Renders category masks and confidence heatmaps into crisp RGBA `UIImage` overlays using
+/// Renders category masks and confidence heatmaps into crisp RGBA `CGImage` overlays using
 /// precomputed 256-entry premultiplied RGBA lookup tables.
 public enum SegmentationMaskRenderer {
   /// Neutral slate swatch used for background in legends.
@@ -1101,7 +1236,7 @@ public enum SegmentationMaskRenderer {
     return foregroundPalette[abs(index) % foregroundPalette.count]
   }
 
-  /// Renders a `UIImage` representing `output` in the requested `style`.
+  /// Renders a `CGImage` representing `output` in the requested `style`.
   ///
   /// - Parameters:
   ///   - output: Segmentation result snapshot.
@@ -1114,7 +1249,7 @@ public enum SegmentationMaskRenderer {
     style: ImageSegmenterDisplayStyle,
     overlayOpacity: Double = 0.58,
     highlightedCategoryIndex: Int? = nil
-  ) -> UIImage? {
+  ) -> CGImage? {
     switch style {
     case .overlay, .mask:
       guard let categoryData = output.categoryMaskData else {
@@ -1150,7 +1285,7 @@ public enum SegmentationMaskRenderer {
     opaqueMaskMode: Bool,
     overlayOpacity: Double,
     highlightedCategoryIndex: Int?
-  ) -> UIImage? {
+  ) -> CGImage? {
     let pixelCount = width * height
     guard pixelCount > 0, data.count >= pixelCount else { return nil }
 
@@ -1218,27 +1353,31 @@ public enum SegmentationMaskRenderer {
 
     var rgba = [UInt8](repeating: 0, count: pixelCount * 4)
     data.withUnsafeBytes { srcRaw in
-      guard let src = srcRaw.bindMemory(to: UInt8.self).baseAddress else { return }
-      rgba.withUnsafeMutableBufferPointer { dst in
-        guard let dstBase = dst.baseAddress else { return }
-        for i in 0..<pixelCount {
-          let lutIdx = Int(src[i]) * 4
-          let dstIdx = i * 4
-          dstBase[dstIdx] = lut[lutIdx]
-          dstBase[dstIdx + 1] = lut[lutIdx + 1]
-          dstBase[dstIdx + 2] = lut[lutIdx + 2]
-          dstBase[dstIdx + 3] = lut[lutIdx + 3]
+      lut.withUnsafeBufferPointer { lutBuf in
+        rgba.withUnsafeMutableBufferPointer { dst in
+          guard let src = srcRaw.bindMemory(to: UInt8.self).baseAddress,
+            let lutBase = lutBuf.baseAddress,
+            let dstBase = dst.baseAddress
+          else { return }
+          for i in 0..<pixelCount {
+            let lutIdx = Int(src[i]) * 4
+            let dstIdx = i * 4
+            dstBase[dstIdx] = lutBase[lutIdx]
+            dstBase[dstIdx + 1] = lutBase[lutIdx + 1]
+            dstBase[dstIdx + 2] = lutBase[lutIdx + 2]
+            dstBase[dstIdx + 3] = lutBase[lutIdx + 3]
+          }
         }
       }
     }
 
-    return makeUIImage(fromPremultipliedRGBA: rgba, width: width, height: height)
+    return SampleImageIO.makeRGBAImage(bytes: rgba, width: width, height: height, premultiplied: true)
   }
 
   private static func renderConfidenceHeatmap(
     for output: ImageSegmenterOutput,
     categoryIndex: Int?
-  ) -> UIImage? {
+  ) -> CGImage? {
     let plane: ImageSegmenterConfidencePlane?
     if let categoryIndex {
       plane = output.confidencePlanes.first { $0.categoryIndex == categoryIndex }
@@ -1289,21 +1428,30 @@ public enum SegmentationMaskRenderer {
 
     var rgba = [UInt8](repeating: 0, count: pixelCount * 4)
     plane.bytes.withUnsafeBytes { srcRaw in
-      guard let src = srcRaw.bindMemory(to: UInt8.self).baseAddress else { return }
-      rgba.withUnsafeMutableBufferPointer { dst in
-        guard let dstBase = dst.baseAddress else { return }
-        for i in 0..<pixelCount {
-          let lutIdx = Int(src[i]) * 4
-          let dstIdx = i * 4
-          dstBase[dstIdx] = lut[lutIdx]
-          dstBase[dstIdx + 1] = lut[lutIdx + 1]
-          dstBase[dstIdx + 2] = lut[lutIdx + 2]
-          dstBase[dstIdx + 3] = lut[lutIdx + 3]
+      lut.withUnsafeBufferPointer { lutBuf in
+        rgba.withUnsafeMutableBufferPointer { dst in
+          guard let src = srcRaw.bindMemory(to: UInt8.self).baseAddress,
+            let lutBase = lutBuf.baseAddress,
+            let dstBase = dst.baseAddress
+          else { return }
+          for i in 0..<pixelCount {
+            let lutIdx = Int(src[i]) * 4
+            let dstIdx = i * 4
+            dstBase[dstIdx] = lutBase[lutIdx]
+            dstBase[dstIdx + 1] = lutBase[lutIdx + 1]
+            dstBase[dstIdx + 2] = lutBase[lutIdx + 2]
+            dstBase[dstIdx + 3] = lutBase[lutIdx + 3]
+          }
         }
       }
     }
 
-    return makeUIImage(fromPremultipliedRGBA: rgba, width: plane.width, height: plane.height)
+    return SampleImageIO.makeRGBAImage(
+      bytes: rgba,
+      width: plane.width,
+      height: plane.height,
+      premultiplied: true
+    )
   }
 
   private static func premultiply(_ channel: UInt8, alpha: UInt8) -> UInt8 {
@@ -1321,33 +1469,5 @@ public enum SegmentationMaskRenderer {
       a.1 + (b.1 - a.1) * clamped,
       a.2 + (b.2 - a.2) * clamped
     )
-  }
-
-  private static func makeUIImage(
-    fromPremultipliedRGBA rgba: [UInt8],
-    width: Int,
-    height: Int
-  ) -> UIImage? {
-    let data = Data(rgba)
-    guard let provider = CGDataProvider(data: data as CFData) else { return nil }
-    let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-    guard
-      let cgImage = CGImage(
-        width: width,
-        height: height,
-        bitsPerComponent: 8,
-        bitsPerPixel: 32,
-        bytesPerRow: width * 4,
-        space: CGColorSpaceCreateDeviceRGB(),
-        bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
-        provider: provider,
-        decode: nil,
-        shouldInterpolate: true,
-        intent: .defaultIntent
-      )
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
   }
 }

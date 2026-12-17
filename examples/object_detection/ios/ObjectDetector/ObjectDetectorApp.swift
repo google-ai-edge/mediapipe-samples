@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct ObjectDetectorApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       ObjectDetectorView(
-        viewModel: ObjectDetectorViewModel(autoDetectSampleOnLaunch: true)
+        viewModel: ObjectDetectorViewModel(
+          autoLoad: shouldAutoStart,
+          autoDetectSampleOnLaunch: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

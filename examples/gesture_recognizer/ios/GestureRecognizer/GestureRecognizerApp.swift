@@ -17,12 +17,15 @@ import SwiftUI
 
 @main
 struct GestureRecognizerApp: App {
-  @State private var viewModel = GestureRecognizerViewModel(autoRecognizeOnInitialLoad: true)
+  @State private var viewModel = GestureRecognizerViewModel(
+    autoRecognizeOnInitialLoad: !MediaPipePlatform.isRunningUnitTests
+  )
 
   var body: some Scene {
     WindowGroup {
       GestureRecognizerView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

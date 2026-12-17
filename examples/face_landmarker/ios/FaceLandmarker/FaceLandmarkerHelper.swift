@@ -13,11 +13,15 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import CoreMedia
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Hardware delegate options exposed programmatically to callers and validation harnesses.
 public enum FaceLandmarkerDelegateOption: String, CaseIterable, Identifiable, Sendable {
@@ -386,13 +390,13 @@ public struct FaceLandmarkerVideoOutput: Equatable, Sendable {
 /// Wrapper for forwarding a live camera `CMSampleBuffer` into ``FaceLandmarkerHelper``.
 public struct LiveCameraFrame: @unchecked Sendable {
   public let sampleBuffer: CMSampleBuffer
-  public let orientation: UIImage.Orientation
+  public let orientation: CGImagePropertyOrientation
   public let imageSize: CGSize
   public let timestampMs: Int
 
   public init(
     sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation,
+    orientation: CGImagePropertyOrientation = .up,
     imageSize: CGSize,
     timestampMs: Int
   ) {
@@ -512,7 +516,7 @@ public actor FaceLandmarkerHelper {
   }
 
   /// Runs single-image face landmarking (requires `.image` running mode).
-  public func detect(image: UIImage) throws -> FaceLandmarkerOutput {
+  public func detect(image: CGImage) throws -> FaceLandmarkerOutput {
     guard let landmarker, let config = activeConfiguration else {
       throw FaceLandmarkerError.notLoaded
     }
@@ -520,9 +524,9 @@ public actor FaceLandmarkerHelper {
       throw FaceLandmarkerError.runningModeMismatch(expected: .image, actual: config.runningMode)
     }
 
-    let prepared = Self.prepareRGBAImage(image)
-    let mpImage = try MPImage(uiImage: prepared)
-    let imageSize = Self.pixelSize(of: prepared)
+    let prepared = Self.normalizedUpImage(image)
+    let mpImage = try MPImage(cgImage: prepared)
+    let imageSize = CGSize(width: prepared.width, height: prepared.height)
 
     let startTime = CFAbsoluteTimeGetCurrent()
     let rawResult = try landmarker.detect(image: mpImage)
@@ -540,7 +544,7 @@ public actor FaceLandmarkerHelper {
 
   /// Runs face landmarking on a single video frame (requires `.video` running mode).
   /// `timestampMs` must be monotonically increasing across consecutive calls.
-  public func detectVideoFrame(image: UIImage, timestampMs: Int) throws -> FaceLandmarkerOutput {
+  public func detectVideoFrame(image: CGImage, timestampMs: Int) throws -> FaceLandmarkerOutput {
     guard let landmarker, let config = activeConfiguration else {
       throw FaceLandmarkerError.notLoaded
     }
@@ -548,9 +552,9 @@ public actor FaceLandmarkerHelper {
       throw FaceLandmarkerError.runningModeMismatch(expected: .video, actual: config.runningMode)
     }
 
-    let prepared = Self.prepareRGBAImage(image)
-    let mpImage = try MPImage(uiImage: prepared)
-    let imageSize = Self.pixelSize(of: prepared)
+    let prepared = Self.normalizedUpImage(image)
+    let mpImage = try MPImage(cgImage: prepared)
+    let imageSize = CGSize(width: prepared.width, height: prepared.height)
 
     let startTime = CFAbsoluteTimeGetCurrent()
     let rawResult = try landmarker.detect(
@@ -610,11 +614,10 @@ public actor FaceLandmarkerHelper {
 
       do {
         let (cgImage, _) = try await generator.image(at: time)
-        let uiImage = UIImage(cgImage: cgImage)
         if videoSize == .zero {
           videoSize = CGSize(width: cgImage.width, height: cgImage.height)
         }
-        let output = try detectVideoFrame(image: uiImage, timestampMs: timestampMs)
+        let output = try detectVideoFrame(image: cgImage, timestampMs: timestampMs)
         totalInferenceMs += output.inferenceTimeMs
         results.append(output)
       } catch is CancellationError {
@@ -652,7 +655,10 @@ public actor FaceLandmarkerHelper {
       )
     }
 
-    let mpImage = try MPImage(sampleBuffer: frame.sampleBuffer, orientation: frame.orientation)
+    let mpImage = try MPImage(
+      sampleBuffer: frame.sampleBuffer,
+      orientation: Self.mpImageOrientation(from: frame.orientation)
+    )
     liveStreamBridge?.recordDispatch(
       timestampMs: frame.timestampMs,
       imageSize: frame.imageSize
@@ -665,8 +671,8 @@ public actor FaceLandmarkerHelper {
     }
   }
 
-  /// Submits a `UIImage` asynchronously in `.liveStream` mode (useful for deterministic tests).
-  public func detectLiveStream(image: UIImage, timestampMs: Int) throws {
+  /// Submits a `CGImage` asynchronously in `.liveStream` mode (useful for deterministic tests).
+  public func detectLiveStream(image: CGImage, timestampMs: Int) throws {
     guard let landmarker, let config = activeConfiguration else {
       throw FaceLandmarkerError.notLoaded
     }
@@ -677,9 +683,9 @@ public actor FaceLandmarkerHelper {
       )
     }
 
-    let prepared = Self.prepareRGBAImage(image)
-    let mpImage = try MPImage(uiImage: prepared)
-    let imageSize = Self.pixelSize(of: prepared)
+    let prepared = Self.normalizedUpImage(image)
+    let mpImage = try MPImage(cgImage: prepared)
+    let imageSize = CGSize(width: prepared.width, height: prepared.height)
     liveStreamBridge?.recordDispatch(timestampMs: timestampMs, imageSize: imageSize)
     do {
       try landmarker.detectAsync(image: mpImage, timestampInMilliseconds: timestampMs)
@@ -691,35 +697,36 @@ public actor FaceLandmarkerHelper {
 
   // MARK: - Image Normalization Helpers
 
-  /// Normalizes any `UIImage` into an upright `.up` sRGB image with an alpha channel so both
-  /// SwiftUI display and MediaPipe inference share identical pixel geometry.
-  public static func normalizedUpImage(_ image: UIImage) -> UIImage {
-    prepareRGBAImage(image)
-  }
-
-  private static func prepareRGBAImage(_ image: UIImage) -> UIImage {
-    if image.imageOrientation == .up,
-      let cgImage = image.cgImage,
-      cgImage.bitsPerComponent == 8,
-      cgImage.colorSpace?.model == .rgb,
-      isSupportedAlpha(cgImage.alphaInfo)
+  /// Normalizes any `CGImage` into an 8-bit sRGB RGBA image so `MPImage(cgImage:)`
+  /// succeeds reliably across grayscale, wide-color, or palette inputs.
+  public static func normalizedUpImage(_ image: CGImage) -> CGImage {
+    if image.bitsPerComponent == 8,
+      image.colorSpace?.model == .rgb,
+      isSupportedAlpha(image.alphaInfo)
     {
       return image
     }
 
-    let pixelWidth = max(1, Int((image.size.width * image.scale).rounded()))
-    let pixelHeight = max(1, Int((image.size.height * image.scale).rounded()))
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    format.preferredRange = .standard
-    let renderer = UIGraphicsImageRenderer(
-      size: CGSize(width: pixelWidth, height: pixelHeight),
-      format: format
-    )
-    return renderer.image { _ in
-      image.draw(in: CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
+    let width = max(1, image.width)
+    let height = max(1, image.height)
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo =
+      CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
+      return image
     }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return context.makeImage() ?? image
   }
 
   private static func isSupportedAlpha(_ alphaInfo: CGImageAlphaInfo) -> Bool {
@@ -733,11 +740,23 @@ public actor FaceLandmarkerHelper {
     }
   }
 
-  private static func pixelSize(of image: UIImage) -> CGSize {
-    if let cgImage = image.cgImage {
-      return CGSize(width: cgImage.width, height: cgImage.height)
+  private nonisolated static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
     }
-    return CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+    #else
+    return orientation
+    #endif
   }
 
   // MARK: - Result Conversion

@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct TextSummarizerApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       TextSummarizerView(
-        viewModel: TextSummarizerViewModel(autoRunOnInitialLoad: true)
+        viewModel: TextSummarizerViewModel(
+          autoLoad: shouldAutoStart,
+          autoRunOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

@@ -13,9 +13,9 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 import os
 @testable import ObjectDetector
@@ -26,13 +26,13 @@ final class ObjectDetectorTests: XCTestCase {
   private static let specCatBox = CGRect(x: 0.12, y: 0.40, width: 0.38, height: 0.45)
   private static let specDogBox = CGRect(x: 0.49, y: 0.07, width: 0.36, height: 0.82)
 
-  private func loadBundledSample(_ sample: BundledObjectSamplePhoto) throws -> UIImage {
+  private func loadBundledSample(_ sample: BundledObjectSamplePhoto) throws -> CGImage {
     let url = try XCTUnwrap(
       sample.url(in: .main),
       "Expected bundled sample '\(sample.resourceName).\(sample.fileExtension)' in app bundle."
     )
     return try XCTUnwrap(
-      UIImage(contentsOfFile: url.path),
+      SampleImageIO.decodeUprightCGImage(at: url),
       "Failed to decode sample image at \(url.path)"
     )
   }
@@ -199,7 +199,7 @@ final class ObjectDetectorTests: XCTestCase {
       }
     )
 
-    func sendAndAwait(_ image: UIImage, ts: Int) async throws -> ObjectDetectionFrame {
+    func sendAndAwait(_ image: CGImage, ts: Int) async throws -> ObjectDetectionFrame {
       let expectedCount = collector.withLock { $0.frames.count + $0.errors.count } + 1
       try await helper.detectAsync(image: image, timestampMs: ts)
 
@@ -354,7 +354,7 @@ final class ObjectDetectorTests: XCTestCase {
 
     // Verify custom picked image data normalization works cleanly.
     let coupleImage = try loadBundledSample(.coupleAndDog)
-    let jpegData = try XCTUnwrap(coupleImage.jpegData(compressionQuality: 0.9))
+    let jpegData = try XCTUnwrap(SampleImageIO.encodeJPEG(coupleImage, quality: 0.9))
     XCTAssertTrue(viewModel.handlePickedImageData(jpegData, label: "Test Photo"))
     XCTAssertTrue(viewModel.isUsingCustomMedia)
     XCTAssertEqual(viewModel.galleryMediaLabel, "Test Photo")
@@ -396,7 +396,7 @@ final class ObjectDetectorTests: XCTestCase {
     XCTAssertNil(viewModel.errorMessage)
   }
 
-  private func writeTestVideo(frames: [UIImage], fps: Int32, to url: URL) throws {
+  private func writeTestVideo(frames: [CGImage], fps: Int32, to url: URL) throws {
     let size = CGSize(width: 320, height: 240)
     let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
     let settings: [String: Any] = [
@@ -417,7 +417,7 @@ final class ObjectDetectorTests: XCTestCase {
     writer.startWriting()
     writer.startSession(atSourceTime: .zero)
 
-    for (index, image) in frames.enumerated() {
+    for (index, cgImage) in frames.enumerated() {
       while !input.isReadyForMoreMediaData {
         Thread.sleep(forTimeInterval: 0.005)
       }
@@ -444,8 +444,7 @@ final class ObjectDetectorTests: XCTestCase {
           space: CGColorSpaceCreateDeviceRGB(),
           bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue
             | CGImageAlphaInfo.premultipliedFirst.rawValue
-        ),
-        let cgImage = image.cgImage
+        )
       {
         context.draw(cgImage, in: CGRect(origin: .zero, size: size))
       }
@@ -464,5 +463,42 @@ final class ObjectDetectorTests: XCTestCase {
     if writer.status != .completed {
       throw writer.error ?? NSError(domain: "VideoWriteTest", code: -1)
     }
+  }
+
+  // MARK: - 8. Live-Stream Bridge Stack Overflow Regression
+
+  func testLiveStreamResultBridgeDoesNotOverflowStackOverManyFrames() {
+    let deliveredCount = OSAllocatedUnfairLock(initialState: 0)
+    let bridge = ObjectDetectorLiveStreamResultBridge { _ in
+      deliveredCount.withLock { $0 += 1 }
+    }
+
+    let queue = DispatchQueue(label: "com.google.mediapipe.objectdetector.tests.soak")
+    let done = DispatchSemaphore(value: 0)
+    let totalIterations = 5_000
+
+    queue.async {
+      for i in 0..<totalIterations {
+        bridge.recordPendingFrame(
+          timestampMs: i,
+          imageSize: CGSize(width: 720, height: 1280),
+          orientation: .up,
+          startedAt: .now
+        )
+        bridge.deliverFailureForTesting(
+          NSError(domain: "ObjectDetectorTests", code: 1),
+          timestampInMilliseconds: i
+        )
+      }
+      done.signal()
+    }
+
+    XCTAssertEqual(done.wait(timeout: .now() + 15), .success)
+    bridge.invalidate()
+    bridge.deliverFailureForTesting(
+      NSError(domain: "ObjectDetectorTests", code: 2),
+      timestampInMilliseconds: totalIterations + 1
+    )
+    XCTAssertEqual(deliveredCount.withLock { $0 }, totalIterations)
   }
 }
