@@ -57,7 +57,7 @@ public struct TextEmbedderView: View {
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -71,7 +71,7 @@ public struct TextEmbedderView: View {
                 label: \.label,
                 accessibilityID: { "context_\($0.id)" },
                 onSelect: { mode in
-                  dismissKeyboard()
+                  MediaPipePlatform.dismissKeyboard()
                   viewModel.selectContextMode(mode)
                 }
               )
@@ -92,7 +92,7 @@ public struct TextEmbedderView: View {
             isBusy: viewModel.isBusy,
             isEnabled: viewModel.canCompare
           ) {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerCompare()
           }
           .accessibilityIdentifier("compare_button")
@@ -115,19 +115,11 @@ public struct TextEmbedderView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Text Embedder",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Text Embedder",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         TextEmbedderSettingsSheet(viewModel: viewModel)
@@ -193,17 +185,6 @@ public struct TextEmbedderView: View {
         .frame(height: 1)
     }
     .padding(.horizontal, 6)
-  }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
   }
 }
 

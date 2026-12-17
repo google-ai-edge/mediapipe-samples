@@ -12,11 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import Foundation
-import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
 
 /// A bundled sample photo located under `images/*.jpg` inside the app bundle, paired with a
 /// curated initial subject coordinate for immediate interactive segmentation on launch.
@@ -119,9 +118,9 @@ public final class InteractiveSegmenterViewModel {
   public private(set) var activeImageLabel: String = BundledSamplePhoto.catsAndDogs.label
   public private(set) var isUsingCustomImage: Bool = false
 
-  public private(set) var inputImage: UIImage?
-  public private(set) var overlayMaskImage: UIImage?
-  public private(set) var cutoutImage: UIImage?
+  public private(set) var inputImage: CGImage?
+  public private(set) var overlayMaskImage: CGImage?
+  public private(set) var cutoutImage: CGImage?
   public private(set) var strokes: [InteractiveStroke] = []
   public private(set) var result: InteractiveSegmentationResult?
 
@@ -141,7 +140,7 @@ public final class InteractiveSegmenterViewModel {
   private var activeTask: Task<Void, Never>?
   private var renderTask: Task<Void, Never>?
   private var generation: UInt64 = 0
-  private var thumbnailCache: [String: UIImage] = [:]
+  private var thumbnailCache: [String: CGImage] = [:]
 
   public var isBusy: Bool {
     isModelLoading || isEncodingImage || isSegmenting
@@ -336,12 +335,14 @@ public final class InteractiveSegmenterViewModel {
 
   // MARK: - Thumbnails
 
-  public func thumbnail(for photo: BundledSamplePhoto) -> UIImage? {
+  public func thumbnail(for photo: BundledSamplePhoto) -> CGImage? {
     if let cached = thumbnailCache[photo.id] {
       return cached
     }
     guard let url = photo.url(in: resourceBundle) else { return nil }
-    let image = Self.downsampledImage(at: url, maxPixelSize: 280) ?? UIImage(contentsOfFile: url.path)
+    let image =
+      SampleImageIO.downsample(at: url, maxPixelSize: 280)
+      ?? SampleImageIO.decodeUprightCGImage(at: url)
     if let image {
       thumbnailCache[photo.id] = image
     }
@@ -407,8 +408,8 @@ public final class InteractiveSegmenterViewModel {
 
   /// Sets and encodes `image` via `InteractiveSegmenter.set(image:)`, resetting strokes and mask.
   @discardableResult
-  public func setImage(_ image: UIImage, label: String = "Image") async -> Bool {
-    guard let normalized = Self.normalizeUIImage(image) else {
+  public func setImage(_ image: CGImage, label: String = "Image") async -> Bool {
+    guard let normalized = Self.normalizeImage(image) else {
       errorMessage = "Unable to prepare the selected image."
       return false
     }
@@ -464,7 +465,7 @@ public final class InteractiveSegmenterViewModel {
     isUsingCustomImage = false
 
     guard let url = photo.url(in: resourceBundle),
-      let rawImage = UIImage(contentsOfFile: url.path)
+      let rawImage = SampleImageIO.decodeUprightCGImage(at: url, maxDimension: 1200)
     else {
       errorMessage = "Sample photo '\(photo.resourceName).\(photo.fileExtension)' could not be loaded."
       return nil
@@ -565,8 +566,7 @@ public final class InteractiveSegmenterViewModel {
       let initialPhoto = self.selectedSamplePhoto ?? .catsAndDogs
       if self.inputImage == nil,
         let url = initialPhoto.url(in: self.resourceBundle),
-        let raw = UIImage(contentsOfFile: url.path),
-        let normalized = Self.normalizeUIImage(raw)
+        let normalized = SampleImageIO.decodeUprightCGImage(at: url, maxDimension: 1200)
       {
         self.inputImage = normalized
       }
@@ -607,7 +607,7 @@ public final class InteractiveSegmenterViewModel {
 
   private func scheduleRenderVisualizations(
     for segResult: InteractiveSegmentationResult,
-    sourceImage: UIImage
+    sourceImage: CGImage
   ) {
     renderTask?.cancel()
     let contourEnabled = showContour
@@ -631,62 +631,20 @@ public final class InteractiveSegmenterViewModel {
     }
   }
 
-  private static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
-  }
-
-  /// Decodes raw photo data and renders an upright, bounded `UIImage` so normalized coordinates
+  /// Decodes raw photo data and renders an upright, bounded `CGImage` so normalized coordinates
   /// align 1:1 with MediaPipe's encoder and mask output.
   nonisolated public static func decodeNormalizedImage(
     from rawData: Data,
     maxDimension: CGFloat = 1200
-  ) -> UIImage? {
-    guard let decoded = UIImage(data: rawData) else { return nil }
-    return normalizeUIImage(decoded, maxDimension: maxDimension)
+  ) -> CGImage? {
+    SampleImageIO.decodeUprightCGImage(from: rawData, maxDimension: maxDimension)
   }
 
-  /// Normalizes orientation to `.up`, scale to `1.0`, and bounds the longest side at `maxDimension`.
-  nonisolated public static func normalizeUIImage(
-    _ image: UIImage,
+  /// Bounds the longest side of `image` at `maxDimension` pixels while preserving aspect ratio.
+  nonisolated public static func normalizeImage(
+    _ image: CGImage,
     maxDimension: CGFloat = 1200
-  ) -> UIImage? {
-    let originalSize = image.size
-    guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-    let longestSide = max(originalSize.width, originalSize.height)
-    if image.imageOrientation == .up,
-      image.scale == 1.0,
-      longestSide <= maxDimension,
-      image.cgImage != nil
-    {
-      return image
-    }
-
-    let scaleRatio = longestSide > maxDimension ? (maxDimension / longestSide) : 1.0
-    let targetSize = CGSize(
-      width: max(1, (originalSize.width * scaleRatio).rounded()),
-      height: max(1, (originalSize.height * scaleRatio).rounded())
-    )
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
-    }
-    guard let cgImage = rendered.cgImage else { return nil }
-    return UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
+  ) -> CGImage? {
+    SampleImageIO.normalizeCGImage(image, maxDimension: maxDimension)
   }
 }

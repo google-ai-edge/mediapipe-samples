@@ -14,9 +14,6 @@
 
 import MediaPipeSampleUI
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Sleek SwiftUI screen for the MediaPipe Text Summarizer sample app.
 public struct TextSummarizerView: View {
@@ -61,7 +58,7 @@ public struct TextSummarizerView: View {
             label: \.label,
             accessibilityID: { "preset_\($0.id)" },
             onSelect: { preset in
-              dismissKeyboard()
+              MediaPipePlatform.dismissKeyboard()
               viewModel.applyPreset(preset)
             }
           )
@@ -83,7 +80,7 @@ public struct TextSummarizerView: View {
             isBusy: viewModel.isBusy,
             isEnabled: viewModel.canSummarize
           ) {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.triggerSummarize()
           }
           .accessibilityIdentifier("summarize_button")
@@ -107,19 +104,12 @@ public struct TextSummarizerView: View {
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Text Summarizer",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton(accessibilityLabel: "Summarizer settings") {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Text Summarizer",
+        subtitle: viewModel.headerSubtitle,
+        settingsAccessibilityLabel: "Summarizer settings"
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         TextSummarizerSettingsSheet(viewModel: viewModel)
@@ -140,7 +130,7 @@ public struct TextSummarizerView: View {
         ForEach(TextSummarizerModeOption.allCases) { mode in
           let isSelected = mode == viewModel.selectedMode
           Button {
-            dismissKeyboard()
+            MediaPipePlatform.dismissKeyboard()
             viewModel.selectMode(mode)
           } label: {
             HStack(spacing: 5) {
@@ -176,17 +166,6 @@ public struct TextSummarizerView: View {
     }
     .disabled(viewModel.isBusy)
     .opacity(viewModel.isBusy ? 0.65 : 1.0)
-  }
-
-  private func dismissKeyboard() {
-    #if canImport(UIKit)
-    UIApplication.shared.sendAction(
-      #selector(UIResponder.resignFirstResponder),
-      to: nil,
-      from: nil,
-      for: nil
-    )
-    #endif
   }
 }
 
@@ -351,9 +330,7 @@ private struct SummaryResultCard: View {
   }
 
   private func copySummary() {
-    #if canImport(UIKit)
-    UIPasteboard.general.string = displayedText
-    #endif
+    MediaPipePlatform.copyToClipboard(displayedText)
     withAnimation(.snappy(duration: 0.2)) {
       copied = true
     }

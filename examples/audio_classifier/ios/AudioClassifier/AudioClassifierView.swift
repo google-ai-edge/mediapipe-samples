@@ -82,19 +82,11 @@ public struct AudioClassifierView: View {
         .animation(.spring(response: 0.34, dampingFraction: 0.85), value: viewModel.activeWindowIndex)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Audio Classifier",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Audio Classifier",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         AudioClassifierSettingsSheet(viewModel: viewModel)
@@ -380,11 +372,7 @@ public struct AudioClassifierView: View {
   }
 
   private func openSystemSettings() {
-    #if canImport(UIKit)
-    if let url = URL(string: UIApplication.openSettingsURLString) {
-      UIApplication.shared.open(url)
-    }
-    #endif
+    MediaPipePlatform.openPrivacySettings(pane: .microphone)
   }
 }
 

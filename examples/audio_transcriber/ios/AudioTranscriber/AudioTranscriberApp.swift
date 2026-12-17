@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct AudioTranscriberApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       AudioTranscriberView(
-        viewModel: AudioTranscriberViewModel(autoTranscribeSampleOnLaunch: true)
+        viewModel: AudioTranscriberViewModel(
+          autoLoad: shouldAutoStart,
+          autoTranscribeSampleOnLaunch: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

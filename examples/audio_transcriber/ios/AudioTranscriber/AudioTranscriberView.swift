@@ -15,9 +15,6 @@
 import MediaPipeSampleUI
 import SwiftUI
 import UniformTypeIdentifiers
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Sleek SwiftUI screen for the MediaPipe Audio Transcriber sample app.
 public struct AudioTranscriberView: View {
@@ -83,19 +80,11 @@ public struct AudioTranscriberView: View {
         .animation(.spring(response: 0.34, dampingFraction: 0.84), value: viewModel.lastResult)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Audio Transcriber",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Audio Transcriber",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         AudioTranscriberSettingsSheet(viewModel: viewModel)
@@ -347,9 +336,7 @@ public struct AudioTranscriberView: View {
   private func copyTranscript() {
     let text = viewModel.fullTranscript
     guard !text.isEmpty else { return }
-    #if canImport(UIKit)
-    UIPasteboard.general.string = text
-    #endif
+    MediaPipePlatform.copyToClipboard(text)
     withAnimation(.snappy(duration: 0.2)) {
       copiedTranscript = true
     }

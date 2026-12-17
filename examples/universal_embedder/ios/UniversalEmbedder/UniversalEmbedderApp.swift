@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct UniversalEmbedderApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       UniversalEmbedderView(
-        viewModel: UniversalEmbedderViewModel(autoCompareOnInitialLoad: true)
+        viewModel: UniversalEmbedderViewModel(
+          autoLoad: shouldAutoStart,
+          autoCompareOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

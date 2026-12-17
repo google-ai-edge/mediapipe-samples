@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct TextProofreaderApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       TextProofreaderView(
-        viewModel: TextProofreaderViewModel(autoRunOnInitialLoad: true)
+        viewModel: TextProofreaderViewModel(
+          autoLoad: shouldAutoStart,
+          autoRunOnInitialLoad: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

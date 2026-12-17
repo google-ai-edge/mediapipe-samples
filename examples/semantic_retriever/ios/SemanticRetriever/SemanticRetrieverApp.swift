@@ -17,12 +17,18 @@ import SwiftUI
 
 @main
 struct SemanticRetrieverApp: App {
+  private let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+
   var body: some Scene {
     WindowGroup {
       SemanticRetrieverView(
-        viewModel: SemanticRetrieverViewModel(autoIndexSampleLibraryOnLaunch: true)
+        viewModel: SemanticRetrieverViewModel(
+          autoLoad: shouldAutoStart,
+          autoIndexSampleLibraryOnLaunch: shouldAutoStart
+        )
       )
       .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }
