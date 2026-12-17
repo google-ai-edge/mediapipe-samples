@@ -187,9 +187,9 @@ def parse_sample_xcodeproj(sample_dir: str) -> dict:
 def resolve_git_tag_revision(repo_url: str, version: str) -> str:
   """Resolves a version string (v1.3.0 or 1.3.0) to a commit SHA on repo_url.
 
-  MediaPipeTasksCommon uses `.unsafeFlags(["-Xlinker", "-all_load"])`, which Apple
-  SwiftPM rejects in versioned (exactVersion/upToNextMajorVersion) remote package
-  dependencies but accepts for commit `revision`, `branch`, or local packages.
+  Pinning to a commit `revision` handles both `v`-prefixed and bare release tags
+  reproducibly and stays compatible with older pre-1.4.0 MediaPipe releases that
+  declared `.unsafeFlags` (removed in live `mediapipe` `master`).
   """
   candidates = [version] if version.startswith('v') else [f'v{version}', version]
   refs = []
