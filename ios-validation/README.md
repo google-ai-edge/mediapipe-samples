@@ -128,10 +128,13 @@ xcodebuild build \
 | `--bundle-id ID` | App bundle identifier (default: `com.google.mediapipe.examples.validation`). |
 | `--unsigned` | Pass `CODE_SIGNING_ALLOWED=NO` (for Simulator, CI build checks, or OmniLab re-signing). |
 
-> **Why `--mediapipe-version` resolves to a commit `revision`:** `MediaPipeTasksCommon`
-> declares `.unsafeFlags(["-Xlinker", "-all_load"])` to keep C++ calculator
-> registrations. Apple's SwiftPM forbids `.unsafeFlags` in semver-versioned
-> remote dependencies, but accepts commit revisions, branches, and local paths.
+> **Why `--mediapipe-version` resolves to a commit `revision`:** Resolving `v<VER>`
+> or `<VER>` to an immutable commit SHA pins the exact tag commit (supporting both
+> tag styles and older pre-1.4.0 MediaPipe releases that declared `.unsafeFlags`;
+> live `mediapipe` `master` no longer uses `.unsafeFlags`). When no override flag is
+> passed, `generate_project.py` uses the `mediapipe` SPM requirement from the samples
+> (currently `branch = master`) and fails if any sample disagrees on the URL or
+> requirement.
 
 ## Running on an OmniLab machine / device lab
 
