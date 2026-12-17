@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Runs the release validation of the iOS samples on an iPhone or Simulator.
+"""Runs the release validation of the Apple samples on an iPhone, Simulator, or Mac.
 
   # Build and run on a connected physical iPhone (OmniLab Mac host or local Mac):
   python3 .github/scripts/release_validate/run_ios.py --build --team-id <TEAM_ID>
@@ -20,6 +20,9 @@
 
   # Build and run on an iOS Simulator:
   python3 .github/scripts/release_validate/run_ios.py --build --simulator
+
+  # Build and run natively on Apple Silicon macOS 14+ (arm64):
+  python3 .github/scripts/release_validate/run_ios.py --build --macos --small-models-only
 
   # Validate a specific MediaPipe release tag, branch, revision, or local checkout:
   python3 .github/scripts/release_validate/run_ios.py --build --mediapipe-version 1.3.0
@@ -31,12 +34,13 @@
   python3 .github/scripts/release_validate/run_ios.py --judge-results-dir path/to/out/
 
 The device runs the validation app (ios-validation/), one app that holds every
-iOS sample and the cases of the spec. This script installs it, launches each
-case in a fresh process (via "xcrun devicectl" on physical iOS devices or
-"xcrun simctl" on iOS Simulators), pulls what the sample showed (result.json,
-screenshot.png, device.log), checks that against the ground truth of the spec
-with the verifiers shared by Python and Android, and writes the same report to
---report-dir. The exit code is 0 only if every case passed.
+sample and the cases of the spec. This script installs it, launches each
+case in a fresh process (via "xcrun devicectl" on physical iOS devices,
+"xcrun simctl" on iOS Simulators, or directly as a subprocess with `--macos`),
+pulls what the sample showed (result.json, screenshot.png, device.log), checks
+that against the ground truth of the spec with the verifiers shared by Python
+and Android, and writes the same report to --report-dir. The exit code is 0
+only if every case passed.
 
 It needs Xcode command-line tools (xcrun, xcodebuild) and nothing but the Python
 standard library.
@@ -45,12 +49,14 @@ standard library.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import glob
 import hashlib
 import json
 import os
 import pathlib
+import platform as host_platform
 import re
 import shutil
 import subprocess
@@ -121,6 +127,8 @@ def parse_options(argv):
                       help='Physical iOS device UDID, devicectl identifier, or name. Default: $IOS_DEVICE_UDID or the only connected iPhone.')
   parser.add_argument('--simulator', nargs='?', const='AUTO', default=None, metavar='ID',
                       help='Run on an iOS Simulator instead of a physical device (optional simulator UDID or name).')
+  parser.add_argument('--macos', action='store_true',
+                      help='Build and run natively on Apple Silicon macOS 14+ (arm64).')
   parser.add_argument('--bundle-id', default=DEFAULT_BUNDLE_ID, metavar='ID',
                       help=f'Bundle identifier of the validation app. Default: {DEFAULT_BUNDLE_ID}.')
   parser.add_argument('--team-id', default=os.environ.get('IOS_DEVELOPMENT_TEAM', ''), metavar='TEAM',
@@ -140,8 +148,9 @@ def parse_options(argv):
   parser.add_argument('--cpu-only', action='store_true', help='Run only the CPU delegate cases.')
   parser.add_argument('--small-models-only', action='store_true',
                       help='Leave out the cases of the large models (speech recognition/synthesis, retrieval, decision).')
-  parser.add_argument('--report-dir', default=os.path.join(REPO_DIR, 'release-validation-report-ios'),
-                      metavar='DIR', help='It is deleted and written anew.')
+  parser.add_argument('--report-dir', default=None, metavar='DIR',
+                      help='Report output directory (default: release-validation-report-macos with --macos, '
+                           'else release-validation-report-ios). It is deleted and written anew.')
   parser.add_argument('--timeout', type=int, default=600, metavar='SECONDS', help='Time limit of one case.')
   parser.add_argument('--allow-unconfirmed-gpu', action='store_true',
                       help='Do not fail the run for GPU cases whose output is correct but whose log shows no Metal GPU delegate.')
@@ -172,10 +181,22 @@ def parse_options(argv):
     parser.error('--mediapipe-* flags require --build or --build-only')
   if options.device and options.simulator is not None:
     parser.error('--device cannot be combined with --simulator')
+  if options.macos and options.device:
+    parser.error('--macos cannot be combined with --device')
+  if options.macos and options.simulator is not None:
+    parser.error('--macos cannot be combined with --simulator')
+  if options.macos and options.export_ipa:
+    parser.error('--export-ipa requires a physical iOS (iphoneos) build, not --macos')
+  if options.macos and options.no_install:
+    parser.error('--no-install cannot be combined with --macos')
   if options.judge_results_dir and options.judge_xcresult:
     parser.error('Specify at most one of --judge-results-dir and --judge-xcresult')
   if options.export_ipa and options.simulator is not None:
     parser.error('--export-ipa requires a physical iOS (iphoneos) build, not --simulator')
+  if options.report_dir is None:
+    options.report_dir = os.path.join(
+        REPO_DIR, 'release-validation-report-macos' if options.macos else 'release-validation-report-ios'
+    )
   options.report_dir = os.path.abspath(options.report_dir)
   if options.app:
     options.app = os.path.abspath(options.app)
@@ -193,13 +214,30 @@ def run(command, **kwargs):
                         check=False, **kwargs)
 
 
-def derived_data_dir(is_simulator: bool) -> str:
-  return os.path.join(APP_DIR, 'build', 'DerivedData-sim' if is_simulator else 'DerivedData-ios')
+def derived_data_dir(is_simulator: bool = False, is_macos: bool = False) -> str:
+  if is_macos:
+    subdir = 'DerivedData-macos'
+  elif is_simulator:
+    subdir = 'DerivedData-sim'
+  else:
+    subdir = 'DerivedData-ios'
+  return os.path.join(APP_DIR, 'build', subdir)
 
 
-def default_app_path(is_simulator: bool) -> str:
-  sdk = 'Debug-iphonesimulator' if is_simulator else 'Debug-iphoneos'
-  return os.path.join(derived_data_dir(is_simulator), 'Build', 'Products', sdk, 'MediaPipeValidation.app')
+def default_app_path(is_simulator: bool = False, is_macos: bool = False) -> str:
+  if is_macos:
+    sdk = 'Debug'
+  elif is_simulator:
+    sdk = 'Debug-iphonesimulator'
+  else:
+    sdk = 'Debug-iphoneos'
+  return os.path.join(
+      derived_data_dir(is_simulator=is_simulator, is_macos=is_macos),
+      'Build',
+      'Products',
+      sdk,
+      'MediaPipeValidation.app',
+  )
 
 
 class PhysicalDevice:
@@ -213,6 +251,7 @@ class PhysicalDevice:
     self.os_version = os_version
     self.bundle_id = bundle_id
     self.is_simulator = False
+    self.is_macos = False
 
   @property
   def label(self) -> str:
@@ -302,6 +341,7 @@ class SimulatorDevice:
     self.os_version = runtime
     self.bundle_id = bundle_id
     self.is_simulator = True
+    self.is_macos = False
 
   @property
   def label(self) -> str:
@@ -362,6 +402,92 @@ class SimulatorDevice:
   def command_display(self, case_id: str) -> str:
     return (f"xcrun simctl launch --terminate-running-process --console "
             f"{self.udid} {self.bundle_id} --case {case_id}")
+
+
+class MacOSDevice:
+  """Native Apple Silicon macOS host running MediaPipeValidation.app directly."""
+
+  def __init__(self, model: str, os_version: str, arch: str, bundle_id: str, output_dir: str):
+    self.model = model
+    self.os_version = os_version
+    self.arch = arch
+    self.bundle_id = bundle_id
+    self.output_dir = output_dir
+    self.app_path: str | None = None
+    self.is_simulator = False
+    self.is_macos = True
+
+  @property
+  def label(self) -> str:
+    return f'Mac ({self.model}, {self.os_version}, {self.arch})'
+
+  def executable_path(self) -> str:
+    if not self.app_path:
+      raise RuntimeError('MacOSDevice.install() must be called before launching.')
+    return os.path.join(self.app_path, 'Contents', 'MacOS', 'MediaPipeValidation')
+
+  def install(self, app_path: str) -> tuple[bool, str]:
+    if not os.path.isdir(app_path):
+      return False, f'{app_path} is not a .app bundle directory'
+    exe = os.path.join(app_path, 'Contents', 'MacOS', 'MediaPipeValidation')
+    if not os.path.isfile(exe):
+      return False, f'Missing macOS executable at {exe}'
+    if not os.access(exe, os.X_OK):
+      return False, f'macOS executable is not executable: {exe}'
+    self.app_path = app_path
+    return True, ''
+
+  def launch_command(self, args: list[str]) -> list[str]:
+    return [self.executable_path(), *args, '--output-dir', self.output_dir]
+
+  def launch(self, args: list[str], timeout: int) -> tuple[str, int, bool]:
+    cmd = self.launch_command(args)
+    try:
+      completed = run(cmd, timeout=timeout)
+      return completed.stdout + completed.stderr, completed.returncode, False
+    except subprocess.TimeoutExpired as exc:
+      partial = ''
+      if exc.stdout:
+        partial += exc.stdout.decode('utf-8', errors='replace') if isinstance(exc.stdout, bytes) else exc.stdout
+      if exc.stderr:
+        partial += exc.stderr.decode('utf-8', errors='replace') if isinstance(exc.stderr, bytes) else exc.stderr
+      return partial, -1, True
+
+  def pull(self, remote_rel_path: str, local_path: str) -> bool:
+    prefix = REMOTE_RESULTS_REL + '/'
+    rel = remote_rel_path[len(prefix):] if remote_rel_path.startswith(prefix) else os.path.basename(remote_rel_path)
+    src = os.path.join(self.output_dir, rel)
+    if not os.path.isfile(src):
+      return False
+    os.makedirs(os.path.dirname(local_path), exist_ok=True)
+    shutil.copy2(src, local_path)
+    return True
+
+  def clear_remote_out(self):
+    if os.path.isdir(self.output_dir):
+      shutil.rmtree(self.output_dir, ignore_errors=True)
+    os.makedirs(self.output_dir, exist_ok=True)
+
+  def command_display(self, case_id: str) -> str:
+    exe = self.executable_path() if self.app_path else 'MediaPipeValidation.app/Contents/MacOS/MediaPipeValidation'
+    return f'{exe} --case {case_id} --output-dir {self.output_dir}'
+
+
+def find_macos_host(options, output_dir: str) -> MacOSDevice | None:
+  """Verifies the current host is Apple Silicon macOS and returns a MacOSDevice."""
+  if host_platform.system() != 'Darwin':
+    log(f'--macos requires macOS (Darwin), found {host_platform.system()}.')
+    return None
+  arch = host_platform.machine()
+  if arch != 'arm64':
+    log(f'--macos requires Apple Silicon (arm64), found {arch}.')
+    return None
+
+  ver = run(['sw_vers', '-productVersion'], timeout=10)
+  os_version = f"macOS {ver.stdout.strip()}" if ver.returncode == 0 and ver.stdout.strip() else 'macOS'
+  hw = run(['sysctl', '-n', 'hw.model'], timeout=10)
+  model = hw.stdout.strip() if hw.returncode == 0 and hw.stdout.strip() else 'Apple Silicon Mac'
+  return MacOSDevice(model, os_version, arch, options.bundle_id, output_dir)
 
 
 def find_physical_device(options) -> PhysicalDevice | None:
@@ -466,10 +592,13 @@ def find_simulator(options) -> SimulatorDevice | None:
 
 def build_app(options, matrix, device) -> tuple[bool, str | None]:
   """Generates MediaPipeValidation.xcodeproj and builds MediaPipeValidation.app via xcodebuild."""
+  is_macos = getattr(options, 'macos', False)
   is_sim = options.simulator is not None
   tasks = sorted({case['task'] for case in matrix})
 
   gen_cmd = [sys.executable, os.path.join(APP_DIR, 'generate_project.py'), '--bundle-id', options.bundle_id]
+  if is_macos:
+    gen_cmd += ['--platform', 'macos']
   if options.tasks:
     gen_cmd += ['--tasks', ','.join(tasks)]
   if options.small_models_only:
@@ -487,13 +616,16 @@ def build_app(options, matrix, device) -> tuple[bool, str | None]:
   if options.mediapipe_path:
     gen_cmd += ['--mediapipe-path', options.mediapipe_path]
 
-  log('Generating iOS validation project: ' + ' '.join(gen_cmd))
+  platform_label = 'macOS' if is_macos else 'iOS'
+  log(f'Generating {platform_label} validation project: ' + ' '.join(gen_cmd))
   if subprocess.run(gen_cmd, check=False).returncode != 0:
     return False, None
 
-  dd = derived_data_dir(is_sim)
+  dd = derived_data_dir(is_simulator=is_sim, is_macos=is_macos)
   action = 'build-for-testing' if options.build_for_testing else 'build'
-  if is_sim:
+  if is_macos:
+    dest = 'platform=macOS,arch=arm64'
+  elif is_sim:
     dest = f'platform=iOS Simulator,id={device.udid}' if device else 'generic/platform=iOS Simulator'
   else:
     dest = f'platform=iOS,id={device.udid}' if device else 'generic/platform=iOS'
@@ -507,7 +639,7 @@ def build_app(options, matrix, device) -> tuple[bool, str | None]:
       '-configuration', 'Debug',
       '-derivedDataPath', dd,
   ]
-  if is_sim or options.unsigned:
+  if is_macos or is_sim or options.unsigned:
     xc_cmd += ['CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'CODE_SIGN_IDENTITY=']
   else:
     if options.team_id:
@@ -519,12 +651,12 @@ def build_app(options, matrix, device) -> tuple[bool, str | None]:
     else:
       xc_cmd.append('-allowProvisioningUpdates')
 
-  log('Building iOS validation app: ' + ' '.join(xc_cmd))
+  log(f'Building {platform_label} validation app: ' + ' '.join(xc_cmd))
   completed = subprocess.run(xc_cmd, check=False)
   if completed.returncode != 0:
     return False, None
 
-  built_app = default_app_path(is_sim)
+  built_app = default_app_path(is_simulator=is_sim, is_macos=is_macos)
   if not os.path.isdir(built_app):
     log(f'Expected built app at {built_app}, but it does not exist.')
     return False, None
@@ -568,10 +700,10 @@ def export_ipa(app_path: str, ipa_path: str) -> None:
           zf.write(full_f, arc_f)
 
 
-def resolve_mediapipe_pin_info(is_simulator: bool) -> dict:
+def resolve_mediapipe_pin_info(is_simulator: bool = False, is_macos: bool = False) -> dict:
   """Extracts resolved MediaPipe SPM revision and XCFramework version from DerivedData."""
   info = {}
-  dd = derived_data_dir(is_simulator)
+  dd = derived_data_dir(is_simulator=is_simulator, is_macos=is_macos)
   resolved_candidates = [
       os.path.join(APP_DIR, 'MediaPipeValidation.xcodeproj', 'project.xcworkspace',
                    'xcshareddata', 'swiftpm', 'Package.resolved'),
@@ -622,12 +754,14 @@ def copy_inputs_from_app(app_path: str, inputs_dest_dir: str) -> None:
   if not app_path:
     return
   if os.path.isdir(app_path):
-    src_inputs = os.path.join(app_path, 'validation', 'inputs')
-    if os.path.isdir(src_inputs):
-      for name in os.listdir(src_inputs):
-        src = os.path.join(src_inputs, name)
-        if os.path.isfile(src):
-          shutil.copy2(src, os.path.join(inputs_dest_dir, name))
+    for rel in (('validation', 'inputs'), ('Contents', 'Resources', 'validation', 'inputs')):
+      src_inputs = os.path.join(app_path, *rel)
+      if os.path.isdir(src_inputs):
+        for name in os.listdir(src_inputs):
+          src = os.path.join(src_inputs, name)
+          if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(inputs_dest_dir, name))
+        break
   elif os.path.isfile(app_path) and zipfile.is_zipfile(app_path):
     with zipfile.ZipFile(app_path) as zf:
       for member in zf.namelist():
@@ -639,7 +773,7 @@ def copy_inputs_from_app(app_path: str, inputs_dest_dir: str) -> None:
 def describe_environment(device, options, device_environment: dict, app_path: str | None) -> dict:
   """Builds the environment dictionary for the validation report."""
   versions = dict(device_environment.get('versions') or {})
-  pin_info = resolve_mediapipe_pin_info(options.simulator is not None)
+  pin_info = resolve_mediapipe_pin_info(options.simulator is not None, getattr(options, 'macos', False))
   versions.update({k: v for k, v in pin_info.items() if k not in versions})
 
   commit = run(['git', '-C', REPO_DIR, 'rev-parse', '--short', 'HEAD'])
@@ -680,7 +814,8 @@ def judge_single_case(case, options, case_dir, exported, app_cases, outcome, dev
                       has_screenshot, duration_sec, command_str):
   """Judges one executed case's outcome and native log against the spec."""
   resolved = spec.resolve(case)
-  unsupported = spec.known_unsupported(case, system='iOS')
+  target_system = 'Darwin' if getattr(options, 'macos', False) else 'iOS'
+  unsupported = spec.known_unsupported(case, system=target_system)
   result = dict(
       case,
       description=resolved['description'],
@@ -936,8 +1071,11 @@ def finalize_report(options, results, environment, started_at: str) -> int:
     verdict += f", {counts['UNSUPPORTED']} unsupported by design"
   finished_at = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
 
+  is_macos = getattr(options, 'macos', False)
+  report_platform = 'macos' if is_macos else PLATFORM
+  target_system = 'Darwin' if is_macos else 'iOS'
   report.write_report_files(options.report_dir, {
-      'platform': PLATFORM,
+      'platform': report_platform,
       'startedAt': started_at,
       'finishedAt': finished_at,
       'environment': environment,
@@ -957,7 +1095,7 @@ def finalize_report(options, results, environment, started_at: str) -> int:
   with open(os.path.join(options.report_dir, 'observations.json'), 'w', encoding='utf-8') as f:
     json.dump({
         'platform': PLATFORM,
-        'system': 'iOS',
+        'system': target_system,
         'startedAt': started_at,
         'finishedAt': finished_at,
         'environment': environment,
@@ -989,8 +1127,9 @@ def main(argv=None):
     log(f'No validation case of the iOS samples matches --tasks "{options.tasks}".')
     return 2
   if options.list:
+    target_system = 'Darwin' if options.macos else 'iOS'
     for case in matrix:
-      mark = '  (known unsupported)' if spec.known_unsupported(case, system='iOS') else ''
+      mark = '  (known unsupported)' if spec.known_unsupported(case, system=target_system) else ''
       log(case['id'] + mark)
     log(f'{len(matrix)} cases')
     return 0
@@ -1011,74 +1150,82 @@ def main(argv=None):
       return judge_precollected(options, matrix, tmp_dir, started_at)
 
   is_sim = options.simulator is not None
-  device = None
-  if not options.build_only:
-    device = find_simulator(options) if is_sim else find_physical_device(options)
-    if not device:
+  is_macos = options.macos
+  with contextlib.ExitStack() as stack:
+    device = None
+    if not options.build_only:
+      if is_macos:
+        macos_out_dir = stack.enter_context(tempfile.TemporaryDirectory(prefix='mp-macos-validation-'))
+        device = find_macos_host(options, macos_out_dir)
+      elif is_sim:
+        device = find_simulator(options)
+      else:
+        device = find_physical_device(options)
+      if not device:
+        return 1
+
+    app_path = options.app or default_app_path(is_simulator=is_sim, is_macos=is_macos)
+    if options.build:
+      ok, built_app = build_app(options, matrix, device)
+      if not ok:
+        log('The validation app could not be built; nothing was validated.')
+        return 1
+      app_path = built_app
+      if options.build_only:
+        log(f'Build succeeded: {app_path}')
+        return 0
+
+    if not options.no_install:
+      if not os.path.exists(app_path):
+        log(f'{app_path} does not exist. Build the app with --build, or pass it with --app.')
+        return 1
+      log(f"{'Using' if is_macos else 'Installing'} {app_path} on {device.label}")
+      ok, out = device.install(app_path)
+      if not ok:
+        log(f'App install failed: {out}')
+        return 1
+
+    device.clear_remote_out()
+    export_out, export_rc, export_timeout = device.launch(['--export'], timeout=120)
+    if export_timeout or export_rc != 0 or 'Results in ' not in export_out:
+      log('The validation app failed to export its cases: ' + (export_out.strip() or f'exit code {export_rc}'))
       return 1
 
-  app_path = options.app or default_app_path(is_sim)
-  if options.build:
-    ok, built_app = build_app(options, matrix, device)
-    if not ok:
-      log('The validation app could not be built; nothing was validated.')
+    if os.path.isdir(options.report_dir):
+      shutil.rmtree(options.report_dir)
+    inputs_dir = os.path.join(options.report_dir, 'inputs')
+    os.makedirs(inputs_dir)
+
+    held_path = os.path.join(options.report_dir, 'cases-of-the-app.json')
+    if not device.pull(f'{REMOTE_RESULTS_REL}/cases.json', held_path):
+      log(f'Could not pull {REMOTE_RESULTS_REL}/cases.json from {device.label}.')
       return 1
-    app_path = built_app
-    if options.build_only:
-      log(f'Build succeeded: {app_path}')
-      return 0
+    with open(held_path, encoding='utf-8') as f:
+      app_cases = {case['id']: case for case in json.load(f)['cases']}
 
-  if not options.no_install:
-    if not os.path.exists(app_path):
-      log(f'{app_path} does not exist. Build the app with --build, or pass it with --app.')
-      return 1
-    log(f'Installing {app_path} on {device.label}')
-    ok, out = device.install(app_path)
-    if not ok:
-      log(f'App install failed: {out}')
-      return 1
+    copy_inputs_from_app(app_path, inputs_dir)
 
-  device.clear_remote_out()
-  export_out, export_rc, export_timeout = device.launch(['--export'], timeout=120)
-  if export_timeout or export_rc != 0 or 'Results in ' not in export_out:
-    log('The validation app failed to export its cases: ' + (export_out.strip() or f'exit code {export_rc}'))
-    return 1
+    log(f"\nRelease validation on {device.label}: {len(matrix)} cases, delegates: {', '.join(options.delegates)}")
+    exported = {case['id']: case for case in json.loads(json.dumps(
+        spec.export(PLATFORM, options.tasks, options.delegates, not options.small_models_only)['cases']))}
 
-  if os.path.isdir(options.report_dir):
-    shutil.rmtree(options.report_dir)
-  inputs_dir = os.path.join(options.report_dir, 'inputs')
-  os.makedirs(inputs_dir)
+    results = []
+    for index, case in enumerate(matrix):
+      result = run_case(case, device, options, exported, app_cases)
+      results.append(result)
+      label = f"{case['domain']}/{case['task']} {case['modelId']} {case['mode']} {case['delegate']}"
+      why = '' if result['status'] == 'PASS' else ': ' + result['details'][:260]
+      log(f"[{index + 1:>2}/{len(matrix)}] {result['status']:<15} {label} ({result['durationSec']:.1f}s, "
+          f"{result['verification']['summary']}){why}")
 
-  held_path = os.path.join(options.report_dir, 'cases-of-the-app.json')
-  if not device.pull(f'{REMOTE_RESULTS_REL}/cases.json', held_path):
-    log(f'Could not pull {REMOTE_RESULTS_REL}/cases.json from {device.label}.')
-    return 1
-  with open(held_path, encoding='utf-8') as f:
-    app_cases = {case['id']: case for case in json.load(f)['cases']}
+    device_environment = {}
+    env_path = os.path.join(options.report_dir, 'device-environment.json')
+    if device.pull(f'{REMOTE_RESULTS_REL}/environment.json', env_path):
+      with open(env_path, encoding='utf-8') as f:
+        device_environment = json.load(f)
 
-  copy_inputs_from_app(app_path, inputs_dir)
-
-  log(f"\nRelease validation on {device.label}: {len(matrix)} cases, delegates: {', '.join(options.delegates)}")
-  exported = {case['id']: case for case in json.loads(json.dumps(
-      spec.export(PLATFORM, options.tasks, options.delegates, not options.small_models_only)['cases']))}
-
-  results = []
-  for index, case in enumerate(matrix):
-    result = run_case(case, device, options, exported, app_cases)
-    results.append(result)
-    label = f"{case['domain']}/{case['task']} {case['modelId']} {case['mode']} {case['delegate']}"
-    why = '' if result['status'] == 'PASS' else ': ' + result['details'][:260]
-    log(f"[{index + 1:>2}/{len(matrix)}] {result['status']:<15} {label} ({result['durationSec']:.1f}s, "
-        f"{result['verification']['summary']}){why}")
-
-  device_environment = {}
-  env_path = os.path.join(options.report_dir, 'device-environment.json')
-  if device.pull(f'{REMOTE_RESULTS_REL}/environment.json', env_path):
-    with open(env_path, encoding='utf-8') as f:
-      device_environment = json.load(f)
-
-  environment = describe_environment(device, options, device_environment, app_path)
-  return finalize_report(options, results, environment, started_at)
+    environment = describe_environment(device, options, device_environment, app_path)
+    return finalize_report(options, results, environment, started_at)
 
 
 if __name__ == '__main__':

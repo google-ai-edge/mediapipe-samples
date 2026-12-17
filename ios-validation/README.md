@@ -1,10 +1,11 @@
-# MediaPipe validation app for iOS
+# MediaPipe validation app for iOS & macOS
 
-One iOS app that contains every iOS sample of this repository, and runs the
+One Apple app that contains every sample of this repository, and runs the
 cases of the [validation spec](../.github/scripts/release_validate/spec/README.md)
-in them. It is the iOS counterpart of [`android-validation/`](../android-validation/README.md):
+in them on iOS (physical devices / Simulators) and Apple Silicon macOS 14+ (`arm64`).
+It is the Apple counterpart of [`android-validation/`](../android-validation/README.md):
 the same cases, the same ground truths, and the same verifiers as the Python
-and Android suites, run inside the real iOS sample apps as their users run them.
+and Android suites, run inside the real sample apps as their users run them.
 
 ```sh
 # Build, install on the connected physical iPhone (e.g. on an OmniLab Mac host),
@@ -13,6 +14,9 @@ python3 .github/scripts/release_validate/run_ios.py --build --team-id <TEAM_ID>
 
 # Build and run on an iOS Simulator:
 python3 .github/scripts/release_validate/run_ios.py --build --simulator
+
+# Build and run natively on Apple Silicon macOS 14+ (arm64):
+python3 .github/scripts/release_validate/run_ios.py --build --macos --small-models-only
 
 # Validate a MediaPipe release tag, branch, commit SHA, or local checkout:
 python3 .github/scripts/release_validate/run_ios.py --build --team-id <TEAM_ID> --mediapipe-version 1.3.0
@@ -24,8 +28,9 @@ python3 .github/scripts/release_validate/run_ios.py --build --simulator --tasks 
 ```
 
 The exit code is 0 only if every case passed. The report is written to
-`release-validation-report-ios/` (`index.html`), with a screenshot of the
-sample and the captured native stderr/stdout log of the app for every case.
+`release-validation-report-ios/` (or `release-validation-report-macos/` with
+`--macos`) (`index.html`), with a screenshot of the sample and the captured
+native stderr/stdout log of the app for every case.
 
 ## How it works
 
@@ -56,11 +61,13 @@ run_ios.py --- devicectl/simctl launch -- --case <id> ------> the iPhone / Simul
   would see.
 - **One process per case.** `run_ios.py` launches every case with
   `xcrun devicectl device process launch --terminate-existing --console` (on
-  physical devices) or `xcrun simctl launch --terminate-running-process --console`
-  (on Simulators). The app runs the single case, writes `<id>.json`, `<id>.png`,
-  and `<id>.log` to `Documents/validation/out/`, and exits. A native crash ends
-  one case, not the run, and the captured stderr log is the evidence for the
-  Metal GPU delegate (`GPU_EVIDENCE` in `policy.py`).
+  physical devices), `xcrun simctl launch --terminate-running-process --console`
+  (on Simulators), or `MediaPipeValidation.app/Contents/MacOS/MediaPipeValidation
+  --case <id> --output-dir ...` (with `--macos`). The app runs the single case,
+  writes `<id>.json`, `<id>.png`, and `<id>.log` to `Documents/validation/out/`
+  (or the `--output-dir` / `VALIDATION_OUTPUT_DIR` directory on macOS), and
+  exits. A native crash ends one case, not the run, and the captured stderr log
+  is the evidence for the Metal GPU delegate (`GPU_EVIDENCE` in `policy.py`).
 - **The app is self-contained.** `validation/cases.json`, `validation/inputs/`,
   and SHA-256-verified `validation/models/` are bundled into the app, so the
   iPhone needs no network and no separately pushed files.
@@ -78,15 +85,16 @@ with `--small-models-only`; already-verified models in each sample directory or
 space).
 
 ```sh
-# Generate the Xcode project and stage assets for all 22 samples
+# Generate the Xcode project and stage assets for all 22 samples (iOS or macOS)
 python3 ios-validation/generate_project.py
+python3 ios-validation/generate_project.py --platform macos --small-models-only
 
 # Or a subset / release candidate override
 python3 ios-validation/generate_project.py --tasks vision/object_detector,text_classifier
 python3 ios-validation/generate_project.py --mediapipe-version 1.3.0 --team-id <TEAM_ID>
 python3 ios-validation/generate_project.py --mediapipe-path /path/to/local/mediapipe
 
-# Build directly with xcodebuild
+# Build directly with xcodebuild (iOS)
 xcodebuild build \
   -project ios-validation/MediaPipeValidation.xcodeproj \
   -scheme MediaPipeValidation \
@@ -94,10 +102,21 @@ xcodebuild build \
   -configuration Debug \
   -derivedDataPath ios-validation/build/DerivedData-ios \
   DEVELOPMENT_TEAM=<TEAM_ID> -allowProvisioningUpdates
+
+# Or build natively for macOS arm64 (after generate_project.py --platform macos)
+xcodebuild build \
+  -project ios-validation/MediaPipeValidation.xcodeproj \
+  -scheme MediaPipeValidation \
+  -destination "platform=macOS,arch=arm64" \
+  -configuration Debug \
+  -derivedDataPath ios-validation/build/DerivedData-macos \
+  CODE_SIGNING_ALLOWED=NO
 ```
 
 | Option (`generate_project.py` / `run_ios.py`) | Meaning |
 |---|---|
+| `--platform {ios,macos}` | (`generate_project.py`) Target Apple platform (`ios` default, or `macos` for macOS 14+ `arm64`). |
+| `--macos` | (`run_ios.py`) Build into `DerivedData-macos` and run each case natively on Apple Silicon macOS. |
 | `--tasks a,b` | Only the samples of these domains or tasks of the spec. Default: all 22. |
 | `--small-models-only` | Omit large models (speech recognition/synthesis, retrieval, decision). |
 | `--mediapipe-version VER` | Resolve git tag `v<VER>` / `<VER>` to a commit SHA and pin SPM to that revision. |
@@ -170,9 +189,11 @@ python3 .github/scripts/release_validate/verify_observations.py release-validati
 ## Open a sample by hand
 
 Launching `MediaPipeValidation.app` without `--case`, `--all`, or `--export`
-(for example by tapping its icon on an iPhone or Simulator) opens
-`SampleListView`, listing every sample compiled into the build with links to
-open each sample's real SwiftUI interface interactively.
+(for example by tapping its icon on an iPhone or Simulator, or opening
+`DerivedData-macos/Build/Products/Debug/MediaPipeValidation.app` on macOS) opens
+`SampleListView`, listing every sample compiled into the build in a `NavigationStack`
+on iOS or a `NavigationSplitView` sidebar+detail window on macOS so maintainers can
+inspect each sample's real SwiftUI interface interactively.
 
 ## Adapters
 
