@@ -18,7 +18,19 @@
 import argparse
 import json
 import os
+import re
 import sys
+
+
+def project_supports_macos(pbxproj_path: str) -> bool:
+    """Returns True if the Xcode project declares macosx in SUPPORTED_PLATFORMS."""
+    if not os.path.isfile(pbxproj_path):
+        return False
+    with open(pbxproj_path, "r", encoding="utf-8", errors="ignore") as f:
+        text = f.read()
+    return bool(
+        re.search(r'\bSUPPORTED_PLATFORMS\s*=\s*"?[^";]*\bmacosx\b', text)
+    )
 
 
 def detect_ios_examples(repo_root: str, target_name: str | None = None) -> list[dict]:
@@ -37,7 +49,12 @@ def detect_ios_examples(repo_root: str, target_name: str | None = None) -> list[
         if not os.path.isdir(ios_dir):
             continue
 
-        xcodeproj_files = [f for f in os.listdir(ios_dir) if f.endswith(".xcodeproj")]
+        xcodeproj_files = [
+            f
+            for f in os.listdir(ios_dir)
+            if f.endswith(".xcodeproj")
+            and os.path.isfile(os.path.join(ios_dir, f, "project.pbxproj"))
+        ]
         if not xcodeproj_files:
             continue
 
@@ -58,6 +75,9 @@ def detect_ios_examples(repo_root: str, target_name: str | None = None) -> list[
 
         rel_path = os.path.relpath(ios_dir, repo_root)
         has_podfile = os.path.isfile(os.path.join(ios_dir, "Podfile"))
+        supports_macos = project_supports_macos(
+            os.path.join(ios_dir, xcodeproj, "project.pbxproj")
+        )
 
         examples.append({
             "name": task_name,
@@ -65,6 +85,7 @@ def detect_ios_examples(repo_root: str, target_name: str | None = None) -> list[
             "project": xcodeproj,
             "scheme": scheme_name,
             "has_podfile": has_podfile,
+            "supports_macos": supports_macos,
         })
 
     return examples

@@ -344,7 +344,7 @@ public struct MediaPipeTextInputCard: View {
   }
 }
 
-/// Native iOS grouped settings sheet wrapper with Done toolbar button and detents.
+/// Native iOS/macOS grouped settings sheet wrapper with Done toolbar button and detents.
 public struct MediaPipeSettingsSheet<Content: View>: View {
   @Environment(\.dismiss) private var dismiss
   let title: String
@@ -360,6 +360,9 @@ public struct MediaPipeSettingsSheet<Content: View>: View {
       Form {
         content()
       }
+      #if os(macOS)
+      .formStyle(.grouped)
+      #endif
       .navigationTitle(title)
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
@@ -374,8 +377,13 @@ public struct MediaPipeSettingsSheet<Content: View>: View {
         }
       }
     }
+    #if os(macOS)
+    .frame(minWidth: 420, idealWidth: 460, minHeight: 380, idealHeight: 520)
+    #endif
     .tint(MediaPipePalette.tealPrimary)
+    #if os(iOS)
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
+    #endif
   }
 }

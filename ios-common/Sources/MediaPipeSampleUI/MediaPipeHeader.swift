@@ -50,6 +50,10 @@ public struct MediaPipeNavigationTitle: View {
         }
       }
     }
+    #if os(macOS)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 5)
+    #endif
   }
 }
 
@@ -171,5 +175,77 @@ public struct MediaPipeSettingsButton: View {
     }
     .accessibilityLabel(accessibilityLabel)
     .accessibilityIdentifier("settings_button")
+  }
+}
+
+/// Applies a consistent MediaPipe navigation bar with branded title/subtitle and settings button
+/// across iOS and macOS.
+public struct MediaPipeNavigationBarModifier: ViewModifier {
+  let title: String
+  let subtitle: String?
+  let settingsAccessibilityLabel: String
+  let onSettings: () -> Void
+
+  public init(
+    title: String,
+    subtitle: String? = nil,
+    settingsAccessibilityLabel: String = "Model & hardware settings",
+    onSettings: @escaping () -> Void
+  ) {
+    self.title = title
+    self.subtitle = subtitle
+    self.settingsAccessibilityLabel = settingsAccessibilityLabel
+    self.onSettings = onSettings
+  }
+
+  public func body(content: Content) -> some View {
+    #if os(iOS)
+    content
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .principal) {
+          MediaPipeNavigationTitle(title: title, subtitle: subtitle)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          MediaPipeSettingsButton(
+            accessibilityLabel: settingsAccessibilityLabel,
+            action: onSettings
+          )
+        }
+      }
+    #else
+    content
+      .navigationTitle(title)
+      .toolbar {
+        ToolbarItem(placement: .principal) {
+          MediaPipeNavigationTitle(title: title, subtitle: subtitle)
+        }
+        ToolbarItem(placement: .primaryAction) {
+          MediaPipeSettingsButton(
+            accessibilityLabel: settingsAccessibilityLabel,
+            action: onSettings
+          )
+        }
+      }
+    #endif
+  }
+}
+
+extension View {
+  /// Configures the standard MediaPipe sample navigation bar and settings button for iOS and macOS.
+  public func mediaPipeNavigationBar(
+    title: String,
+    subtitle: String? = nil,
+    settingsAccessibilityLabel: String = "Model & hardware settings",
+    onSettings: @escaping () -> Void
+  ) -> some View {
+    modifier(
+      MediaPipeNavigationBarModifier(
+        title: title,
+        subtitle: subtitle,
+        settingsAccessibilityLabel: settingsAccessibilityLabel,
+        onSettings: onSettings
+      )
+    )
   }
 }

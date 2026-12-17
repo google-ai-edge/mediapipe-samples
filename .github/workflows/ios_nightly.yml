@@ -119,3 +119,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
+      - name: Build macOS Application (${{ matrix.name }})
+        if: ${{ matrix.supports_macos }}
+        working-directory: ${{ matrix.path }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          SCHEME: ${{ matrix.scheme }}
+        run: |
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "platform=macOS,arch=arm64" \
+            -configuration Debug \
+            -derivedDataPath "$GITHUB_WORKSPACE/DerivedData-macOS" \
+            -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/DerivedData/SourcePackages" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
