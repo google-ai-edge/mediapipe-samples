@@ -98,7 +98,7 @@ public struct HolisticLandmarkerAdapter: TaskAdapter {
       let output: HolisticLandmarkerOutput?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         output = await viewModel.detect(image: image)
       case .video:
         let videoURL = try await session.inputVideoURL(imageName)

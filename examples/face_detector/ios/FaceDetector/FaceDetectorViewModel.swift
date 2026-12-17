@@ -13,11 +13,11 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import Foundation
 import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
 import os
 
 /// Top-level workspace tab in the Face Detector sample.
@@ -140,9 +140,8 @@ public final class FaceDetectorViewModel {
   public var showKeypoints: Bool = true
 
   public private(set) var gallerySource: GalleryMediaSource = .sample(.duoFaces)
-  public private(set) var displayedImage: UIImage?
-  public private(set) var videoPlayer: AVPlayer?
-  public private(set) var isVideoPlaying: Bool = false
+  public private(set) var displayedImage: CGImage?
+  public private(set) var galleryVideoURL: URL?
   public private(set) var videoProgressText: String?
 
   public private(set) var galleryResult: FaceDetectionResult?
@@ -159,7 +158,10 @@ public final class FaceDetectorViewModel {
 
   public private(set) var cameraStatus: CameraStatus = .idle
   public private(set) var cameraPosition: AVCaptureDevice.Position = .front
-  public var canFlipCamera: Bool { cameraController.canFlipCamera }
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .front
+  )
+  public var canFlipCamera: Bool { MediaPipeCameraSupport.canSwitchCamera }
 
   var captureSession: AVCaptureSession { cameraController.session }
 
@@ -170,10 +172,8 @@ public final class FaceDetectorViewModel {
   private let cameraController = CameraSessionController()
   private var loadedConfiguration: LoadedDetectorSignature?
   private var activeTask: Task<Void, Never>?
-  private var videoSyncTask: Task<Void, Never>?
-  private var videoEndObserver: NSObjectProtocol?
   private var generation: UInt64 = 0
-  private var thumbnailCache: [String: UIImage] = [:]
+  private var thumbnailCache: [String: CGImage] = [:]
 
   private struct LoadedDetectorSignature: Equatable {
     let model: FaceDetectorModelOption
@@ -265,7 +265,7 @@ public final class FaceDetectorViewModel {
     self.autoDetectOnInitialLoad = autoDetectOnInitialLoad
     self.autoDetectOnChanges = autoDetectOnChanges ?? autoDetectOnInitialLoad
 
-    self.displayedImage = Self.loadSampleUIImage(.duoFaces, in: resourceBundle)
+    self.displayedImage = Self.loadSampleCGImage(.duoFaces, in: resourceBundle)
 
     if autoLoad {
       scheduleGalleryPipeline(forceReload: true, runDetection: autoDetectOnInitialLoad)
@@ -276,7 +276,6 @@ public final class FaceDetectorViewModel {
 
   public func selectTab(_ tab: FaceDetectorWorkspaceTab) {
     guard selectedTab != tab else { return }
-    pauseAndCleanVideoObservers()
     activeTask?.cancel()
     selectedTab = tab
     errorMessage = nil
@@ -293,9 +292,11 @@ public final class FaceDetectorViewModel {
   }
 
   public func selectSamplePhoto(_ photo: FaceDetectorSamplePhoto) {
-    stopVideoPlayback()
+    clearTemporaryVideoFileIfNeeded()
+    galleryVideoURL = nil
+    videoProgressText = nil
     gallerySource = .sample(photo)
-    displayedImage = Self.loadSampleUIImage(photo, in: resourceBundle)
+    displayedImage = Self.loadSampleCGImage(photo, in: resourceBundle)
     galleryVideoResult = nil
     errorMessage = nil
     isGpuError = false
@@ -307,12 +308,14 @@ public final class FaceDetectorViewModel {
 
   @discardableResult
   public func setCustomImageData(_ rawData: Data, label: String = "Photo Library") -> Bool {
-    guard let image = Self.decodeNormalizedUIImage(from: rawData, maxDimension: 1600) else {
+    guard let image = Self.decodeNormalizedCGImage(from: rawData, maxDimension: 1600) else {
       errorMessage = "Could not decode the selected photo."
       isGpuError = false
       return false
     }
-    stopVideoPlayback()
+    clearTemporaryVideoFileIfNeeded()
+    galleryVideoURL = nil
+    videoProgressText = nil
     gallerySource = .customImage(label: label)
     displayedImage = image
     galleryVideoResult = nil
@@ -326,37 +329,27 @@ public final class FaceDetectorViewModel {
   }
 
   public func setCustomVideoURL(_ url: URL, label: String = "Video Library") {
-    stopVideoPlayback()
+    clearTemporaryVideoFileIfNeeded()
     gallerySource = .video(url: url, label: label)
     displayedImage = nil
+    galleryVideoURL = url
     galleryResult = nil
     galleryVideoResult = nil
+    videoProgressText = nil
     errorMessage = nil
     isGpuError = false
-
-    let player = AVPlayer(url: url)
-    player.actionAtItemEnd = .pause
-    videoPlayer = player
-    observeVideoCompletion(for: player)
 
     scheduleGalleryPipeline(forceReload: false, runDetection: true)
   }
 
-  public func toggleVideoPlayback() {
-    guard let player = videoPlayer else { return }
-    if isVideoPlaying {
-      player.pause()
-      isVideoPlaying = false
-      videoSyncTask?.cancel()
-    } else {
-      if let item = player.currentItem,
-        CMTimeCompare(player.currentTime(), item.duration) >= 0
-      {
-        player.seek(to: .zero)
-      }
-      player.play()
-      isVideoPlaying = true
-      startVideoOverlaySync()
+  public func updateVideoPlaybackTime(milliseconds: Int) {
+    guard let videoResult = galleryVideoResult,
+      let frame = videoResult.frame(atTimeMs: Double(milliseconds))
+    else {
+      return
+    }
+    if galleryResult != frame {
+      galleryResult = frame
     }
   }
 
@@ -422,14 +415,19 @@ public final class FaceDetectorViewModel {
   public func toggleCameraPosition() {
     guard canFlipCamera else { return }
     let nextPosition: AVCaptureDevice.Position = (cameraPosition == .front) ? .back : .front
-    cameraPosition = nextPosition
     liveResult = nil
-    cameraController.switchPosition(to: nextPosition)
+    cameraController.switchPosition(to: nextPosition) { [weak self] activePosition, isMirrored in
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        self.cameraPosition = activePosition
+        self.isVideoMirrored = isMirrored
+      }
+    }
   }
 
   public func startCameraIfNeeded() {
     guard selectedTab == .camera else { return }
-    guard cameraController.hasCameraHardware else {
+    guard MediaPipeCameraSupport.isCameraHardwareAvailable else {
       cameraStatus = .unavailable
       return
     }
@@ -448,7 +446,7 @@ public final class FaceDetectorViewModel {
       guard !Task.isCancelled, loaded, self.selectedTab == .camera else { return }
 
       let helper = self.helper
-      let startResult = await self.cameraController.start(
+      let outcome = await self.cameraController.start(
         position: self.cameraPosition,
         onFrame: { frame, completion in
           Task {
@@ -461,7 +459,9 @@ public final class FaceDetectorViewModel {
         self.cameraController.stop()
         return
       }
-      self.cameraStatus = startResult
+      self.cameraPosition = outcome.position
+      self.isVideoMirrored = outcome.isMirrored
+      self.cameraStatus = outcome.status
     }
   }
 
@@ -474,12 +474,14 @@ public final class FaceDetectorViewModel {
 
   // MARK: - Thumbnails
 
-  public func thumbnail(for photo: FaceDetectorSamplePhoto) -> UIImage? {
+  public func thumbnail(for photo: FaceDetectorSamplePhoto) -> CGImage? {
     if let cached = thumbnailCache[photo.id] {
       return cached
     }
     guard let url = photo.url(in: resourceBundle) else { return nil }
-    let image = Self.downsampledImage(at: url, maxPixelSize: 220) ?? UIImage(contentsOfFile: url.path)
+    let image =
+      SampleImageIO.downsample(at: url, maxPixelSize: 220)
+      ?? SampleImageIO.decodeUprightCGImage(at: url)
     if let image {
       thumbnailCache[photo.id] = image
     }
@@ -583,17 +585,18 @@ public final class FaceDetectorViewModel {
     return await performLoadDetector(runningMode: runningMode ?? activeRunningMode)
   }
 
-  /// Runs face detection on an explicit still `UIImage` (auto-loading `.image` mode if needed).
+  /// Runs face detection on an explicit still `CGImage` (auto-loading `.image` mode if needed).
   @discardableResult
-  public func detect(image: UIImage) async -> FaceDetectionResult? {
+  public func detect(image: CGImage) async -> FaceDetectionResult? {
     activeTask?.cancel()
     return await performDetect(image: image)
   }
 
   @discardableResult
-  private func performDetect(image: UIImage) async -> FaceDetectionResult? {
+  private func performDetect(image: CGImage) async -> FaceDetectionResult? {
     displayedImage = image
-    videoPlayer = nil
+    clearTemporaryVideoFileIfNeeded()
+    galleryVideoURL = nil
     let needsLoad = !isReady || activeRunningMode != .image
     if needsLoad {
       let loaded = await performLoadDetector(runningMode: .image)
@@ -633,10 +636,11 @@ public final class FaceDetectorViewModel {
 
   /// Runs face detection on a single video frame at `timestampMs` (requires `.video` mode).
   @discardableResult
-  public func detectVideoFrame(image: UIImage, timestampMs: Int) async -> FaceDetectionResult? {
+  public func detectVideoFrame(image: CGImage, timestampMs: Int) async -> FaceDetectionResult? {
     activeTask?.cancel()
     displayedImage = image
-    videoPlayer = nil
+    clearTemporaryVideoFileIfNeeded()
+    galleryVideoURL = nil
     if !isReady || activeRunningMode != .video {
       let loaded = await performLoadDetector(runningMode: .video)
       guard loaded else { return nil }
@@ -747,7 +751,7 @@ public final class FaceDetectorViewModel {
     switch gallerySource {
     case .sample(let photo):
       if displayedImage == nil {
-        displayedImage = Self.loadSampleUIImage(photo, in: resourceBundle)
+        displayedImage = Self.loadSampleCGImage(photo, in: resourceBundle)
       }
       guard let image = displayedImage else {
         errorMessage = "Sample photo '\(photo.label)' could not be loaded."
@@ -761,12 +765,6 @@ public final class FaceDetectorViewModel {
 
     case .video(let url, _):
       let videoResult = await performDetectVideo(at: url, frameIntervalMs: 250)
-      if videoResult != nil, let player = videoPlayer {
-        await player.seek(to: .zero)
-        player.play()
-        isVideoPlaying = true
-        startVideoOverlaySync()
-      }
       return videoResult?.frames.first
     }
   }
@@ -825,107 +823,30 @@ public final class FaceDetectorViewModel {
     }
   }
 
-  private func startVideoOverlaySync() {
-    videoSyncTask?.cancel()
-    videoSyncTask = Task { [weak self] in
-      while !Task.isCancelled {
-        guard let self, let player = self.videoPlayer, let videoResult = self.galleryVideoResult
-        else {
-          return
-        }
-        let timeMs = CMTimeGetSeconds(player.currentTime()) * 1_000.0
-        if timeMs.isFinite {
-          self.galleryResult = videoResult.frame(atTimeMs: timeMs)
-        }
-        if player.rate == 0 {
-          self.isVideoPlaying = false
-          return
-        }
-        try? await Task.sleep(for: .milliseconds(65))
-      }
+  private func clearTemporaryVideoFileIfNeeded() {
+    guard let existing = galleryVideoURL else { return }
+    let tempDir = FileManager.default.temporaryDirectory.standardizedFileURL.path
+    if existing.standardizedFileURL.path.hasPrefix(tempDir) {
+      try? FileManager.default.removeItem(at: existing)
     }
-  }
-
-  private func observeVideoCompletion(for player: AVPlayer) {
-    if let existing = videoEndObserver {
-      NotificationCenter.default.removeObserver(existing)
-    }
-    videoEndObserver = NotificationCenter.default.addObserver(
-      forName: .AVPlayerItemDidPlayToEndTime,
-      object: player.currentItem,
-      queue: .main
-    ) { [weak self] _ in
-      Task { @MainActor [weak self] in
-        self?.isVideoPlaying = false
-      }
-    }
-  }
-
-  private func pauseAndCleanVideoObservers() {
-    videoSyncTask?.cancel()
-    videoSyncTask = nil
-    videoPlayer?.pause()
-    isVideoPlaying = false
-  }
-
-  private func stopVideoPlayback() {
-    pauseAndCleanVideoObservers()
-    if let observer = videoEndObserver {
-      NotificationCenter.default.removeObserver(observer)
-      videoEndObserver = nil
-    }
-    videoPlayer = nil
-    videoProgressText = nil
   }
 
   // MARK: - Image Utilities
 
-  private static func loadSampleUIImage(
+  private static func loadSampleCGImage(
     _ photo: FaceDetectorSamplePhoto,
     in bundle: Bundle
-  ) -> UIImage? {
+  ) -> CGImage? {
     guard let url = photo.url(in: bundle) else { return nil }
-    return UIImage(contentsOfFile: url.path)
+    return SampleImageIO.decodeUprightCGImage(at: url)
   }
 
-  private static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
-  }
-
-  /// Decodes picked image data into an upright `.up` `UIImage` bounded to `maxDimension` pixels.
-  public static func decodeNormalizedUIImage(
+  /// Decodes picked image data into an upright `CGImage` bounded to `maxDimension` pixels.
+  public static func decodeNormalizedCGImage(
     from rawData: Data,
     maxDimension: CGFloat = 1600
-  ) -> UIImage? {
-    guard let image = UIImage(data: rawData) else { return nil }
-    let originalSize = image.size
-    guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-    let longestSide = max(originalSize.width, originalSize.height)
-    let scaleRatio = longestSide > maxDimension ? (maxDimension / longestSide) : 1.0
-    let targetSize = CGSize(
-      width: max(1, (originalSize.width * scaleRatio).rounded()),
-      height: max(1, (originalSize.height * scaleRatio).rounded())
-    )
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    return renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
-    }
+  ) -> CGImage? {
+    SampleImageIO.decodeUprightCGImage(from: rawData, maxDimension: maxDimension)
   }
 }
 
@@ -954,16 +875,7 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
   private let frameGate = OSAllocatedUnfairLock(initialState: FrameGate())
   private var isConfigured = false
   private var activePosition: AVCaptureDevice.Position = .front
-
-  var hasCameraHardware: Bool {
-    AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil
-      || AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
-  }
-
-  var canFlipCamera: Bool {
-    AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) != nil
-      && AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) != nil
-  }
+  private var currentDeviceUniqueID: String?
 
   func requestPermissionIfNeeded() async -> Bool {
     switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -979,7 +891,7 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
   func start(
     position: AVCaptureDevice.Position,
     onFrame: @escaping @Sendable (LiveCameraFrame, @escaping @Sendable () -> Void) -> Void
-  ) async -> CameraStatus {
+  ) async -> (status: CameraStatus, position: AVCaptureDevice.Position, isMirrored: Bool) {
     frameGate.withLock { state in
       state.onFrame = onFrame
       state.isProcessing = false
@@ -988,19 +900,37 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
     return await withCheckedContinuation { continuation in
       sessionQueue.async { [weak self] in
         guard let self else {
-          continuation.resume(returning: .unavailable)
+          continuation.resume(
+            returning: (.unavailable, position, MediaPipeCameraSupport.shouldMirrorVideo(for: position))
+          )
           return
         }
         let status = self.configureAndStartOnSessionQueue(position: position)
-        continuation.resume(returning: status)
+        let activePos = self.activePosition
+        continuation.resume(
+          returning: (status, activePos, MediaPipeCameraSupport.shouldMirrorVideo(for: activePos))
+        )
       }
     }
   }
 
-  func switchPosition(to position: AVCaptureDevice.Position) {
+  func switchPosition(
+    to position: AVCaptureDevice.Position,
+    completion: @escaping @Sendable (AVCaptureDevice.Position, Bool) -> Void
+  ) {
     sessionQueue.async { [weak self] in
-      guard let self, self.isConfigured else { return }
-      _ = self.applyCameraInputOnSessionQueue(position: position)
+      guard let self, self.isConfigured,
+        let device = MediaPipeCameraSupport.nextCameraDevice(
+          after: self.currentDeviceUniqueID,
+          preferredPosition: position
+        )
+      else {
+        return
+      }
+      if self.applyCameraDeviceOnSessionQueue(device) {
+        let activePos = self.activePosition
+        completion(activePos, MediaPipeCameraSupport.shouldMirrorVideo(for: activePos))
+      }
     }
   }
 
@@ -1020,9 +950,12 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
   private func configureAndStartOnSessionQueue(
     position: AVCaptureDevice.Position
   ) -> CameraStatus {
-    if !isConfigured {
+    let alreadyConfigured = isConfigured
+    if !alreadyConfigured {
       session.beginConfiguration()
-      session.sessionPreset = .high
+      if session.canSetSessionPreset(.high) {
+        session.sessionPreset = .high
+      }
 
       videoOutput.alwaysDiscardsLateVideoFrames = true
       videoOutput.videoSettings = [
@@ -1039,8 +972,23 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
       isConfigured = true
     }
 
-    guard applyCameraInputOnSessionQueue(position: position) else {
-      return .unavailable
+    let shouldConfigureInput: Bool
+    if !alreadyConfigured {
+      shouldConfigureInput = true
+    } else {
+      #if os(macOS)
+      shouldConfigureInput = session.inputs.isEmpty
+      #else
+      shouldConfigureInput = session.inputs.isEmpty || activePosition != position
+      #endif
+    }
+
+    if shouldConfigureInput {
+      guard let chosenDevice = MediaPipeCameraSupport.cameraDevice(for: position),
+        applyCameraDeviceOnSessionQueue(chosenDevice)
+      else {
+        return .unavailable
+      }
     }
 
     if !session.isRunning {
@@ -1049,14 +997,7 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
     return session.isRunning ? .running : .error("Camera session failed to start.")
   }
 
-  private func applyCameraInputOnSessionQueue(position: AVCaptureDevice.Position) -> Bool {
-    let chosenDevice =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
-      ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
-      ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
-
-    guard let device = chosenDevice else { return false }
-
+  private func applyCameraDeviceOnSessionQueue(_ device: AVCaptureDevice) -> Bool {
     session.beginConfiguration()
     defer { session.commitConfiguration() }
 
@@ -1069,15 +1010,12 @@ private final class CameraSessionController: NSObject, AVCaptureVideoDataOutputS
       guard session.canAddInput(input) else { return false }
       session.addInput(input)
       activePosition = device.position
+      currentDeviceUniqueID = device.uniqueID
 
-      if let connection = videoOutput.connection(with: .video) {
-        if connection.isVideoRotationAngleSupported(90) {
-          connection.videoRotationAngle = 90
-        }
-        if connection.isVideoMirroringSupported {
-          connection.isVideoMirrored = (device.position == .front)
-        }
-      }
+      MediaPipeCameraSupport.configureVideoConnection(
+        videoOutput.connection(with: .video),
+        position: device.position
+      )
       return true
     } catch {
       return false

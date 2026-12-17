@@ -12,12 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import Accelerate
 import AVFoundation
 import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 import os
 
 /// Supported MediaPipe holistic landmarking models bundled with this sample.
@@ -280,39 +284,34 @@ public struct HolisticSegmentationMask: Equatable, Sendable {
     blue: UInt8 = 203,
     maxOpacity: Float = 0.36
   ) -> CGImage? {
-    guard width > 0, height > 0, alphaBytes.count == width * height else { return nil }
-    var rgba = [UInt8](repeating: 0, count: width * height * 4)
+    let pixelCount = width * height
+    guard width > 0, height > 0, alphaBytes.count == pixelCount else { return nil }
+    var rgba = [UInt8](repeating: 0, count: pixelCount * 4)
     let clampedOpacity = max(0, min(1, maxOpacity))
 
-    for i in 0..<alphaBytes.count {
-      let rawAlpha = alphaBytes[i]
-      guard rawAlpha >= 32 else { continue }
-      let scaledAlpha = UInt8((Float(rawAlpha) * clampedOpacity).rounded())
-      let alphaFactor = Float(scaledAlpha) / 255.0
-      let base = i * 4
-      // Premultiplied RGBA for CoreGraphics.
-      rgba[base] = UInt8((Float(red) * alphaFactor).rounded())
-      rgba[base + 1] = UInt8((Float(green) * alphaFactor).rounded())
-      rgba[base + 2] = UInt8((Float(blue) * alphaFactor).rounded())
-      rgba[base + 3] = scaledAlpha
+    rgba.withUnsafeMutableBufferPointer { outBuf in
+      guard let outPtr = outBuf.baseAddress else { return }
+      alphaBytes.withUnsafeBufferPointer { alphaBuf in
+        guard let alphaPtr = alphaBuf.baseAddress else { return }
+        for i in 0..<pixelCount {
+          let rawAlpha = alphaPtr[i]
+          guard rawAlpha >= 32 else { continue }
+          let scaledAlpha = UInt8((Float(rawAlpha) * clampedOpacity).rounded())
+          let alphaFactor = Float(scaledAlpha) / 255.0
+          let base = i * 4
+          outPtr[base] = UInt8((Float(red) * alphaFactor).rounded())
+          outPtr[base + 1] = UInt8((Float(green) * alphaFactor).rounded())
+          outPtr[base + 2] = UInt8((Float(blue) * alphaFactor).rounded())
+          outPtr[base + 3] = scaledAlpha
+        }
+      }
     }
 
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    let bitmapInfo =
-      CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
-    guard let provider = CGDataProvider(data: Data(rgba) as CFData) else { return nil }
-    return CGImage(
+    return SampleImageIO.makeRGBAImage(
+      bytes: rgba,
       width: width,
       height: height,
-      bitsPerComponent: 8,
-      bitsPerPixel: 32,
-      bytesPerRow: width * 4,
-      space: colorSpace,
-      bitmapInfo: bitmapInfo,
-      provider: provider,
-      decode: nil,
-      shouldInterpolate: true,
-      intent: .defaultIntent
+      premultiplied: true
     )
   }
 }
@@ -528,7 +527,8 @@ public enum HolisticLandmarkerError: LocalizedError, Equatable, Sendable {
 private final class LiveStreamResultBridge: Sendable {
   private struct State: Sendable {
     var handler: (@Sendable (Result<HolisticLandmarkerOutput, HolisticLandmarkerError>) -> Void)?
-    var pendingFrames: [Int: (start: ContinuousClock.Instant, imageSize: CGSize)] = [:]
+    var pendingFrames: [Int: (start: ContinuousClock.Instant, imageSize: CGSize, generation: UInt64)] = [:]
+    var generation: UInt64 = 0
   }
 
   private let state = OSAllocatedUnfairLock(initialState: State())
@@ -548,22 +548,36 @@ private final class LiveStreamResultBridge: Sendable {
           state.pendingFrames.removeValue(forKey: staleKey)
         }
       }
-      state.pendingFrames[timestampMs] = (start, imageSize)
+      state.pendingFrames[timestampMs] = (start, imageSize, state.generation)
     }
   }
 
-  func clearPending() {
-    state.withLock { $0.pendingFrames.removeAll() }
+  func removeSubmission(timestampMs: Int) {
+    state.withLock { $0.pendingFrames.removeValue(forKey: timestampMs) }
+  }
+
+  func invalidatePending() {
+    state.withLock { state in
+      state.generation &+= 1
+      state.pendingFrames.removeAll()
+    }
   }
 
   func didFinishDetection(
     _ outcome: Result<HolisticLandmarkerResult, Error>,
     timestampInMilliseconds: Int
   ) {
-    let (handler, metadata) = state.withLock { state in
-      (state.handler, state.pendingFrames.removeValue(forKey: timestampInMilliseconds))
+    let (handler, metadata, currentGeneration) = state.withLock { state in
+      (
+        state.handler,
+        state.pendingFrames.removeValue(forKey: timestampInMilliseconds),
+        state.generation
+      )
     }
     guard let handler else { return }
+    if let metadata, metadata.generation != currentGeneration {
+      return
+    }
 
     let result: HolisticLandmarkerResult
     switch outcome {
@@ -625,7 +639,7 @@ public actor HolisticLandmarkerHelper {
     activeConfiguration = nil
     activeModelPath = nil
     hasExecutedImageInference = false
-    liveStreamBridge.clearPending()
+    liveStreamBridge.invalidatePending()
 
     let modelURL: URL
     do {
@@ -687,11 +701,11 @@ public actor HolisticLandmarkerHelper {
     activeConfiguration = nil
     activeModelPath = nil
     hasExecutedImageInference = false
-    liveStreamBridge.clearPending()
+    liveStreamBridge.invalidatePending()
   }
 
   /// Runs single-image holistic landmark detection (`IMAGE` running mode).
-  public func detect(image: UIImage) throws -> HolisticLandmarkerOutput {
+  public func detect(image: CGImage) throws -> HolisticLandmarkerOutput {
     guard let config = activeConfiguration, let modelPath = activeModelPath else {
       throw HolisticLandmarkerError.notInitialized
     }
@@ -712,7 +726,7 @@ public actor HolisticLandmarkerHelper {
     let upright = try Self.makeNormalizedRGBAImage(from: image)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: upright)
+      mpImage = try MPImage(cgImage: upright)
     } catch {
       throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
     }
@@ -728,7 +742,7 @@ public actor HolisticLandmarkerHelper {
     let elapsedMs = Self.elapsedMilliseconds(since: start)
     return Self.convert(
       result: rawResult,
-      imageSize: upright.size,
+      imageSize: CGSize(width: upright.width, height: upright.height),
       timestampMs: 0,
       inferenceTimeMs: elapsedMs
     )
@@ -738,7 +752,7 @@ public actor HolisticLandmarkerHelper {
   ///
   /// `timestampInMilliseconds` must be strictly monotonically increasing across calls.
   public func detect(
-    videoFrame image: UIImage,
+    videoFrame image: CGImage,
     timestampInMilliseconds: Int
   ) throws -> HolisticLandmarkerOutput {
     guard let landmarker, let config = activeConfiguration else {
@@ -751,7 +765,7 @@ public actor HolisticLandmarkerHelper {
     let upright = try Self.makeNormalizedRGBAImage(from: image)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: upright)
+      mpImage = try MPImage(cgImage: upright)
     } catch {
       throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
     }
@@ -769,7 +783,7 @@ public actor HolisticLandmarkerHelper {
     let elapsedMs = Self.elapsedMilliseconds(since: start)
     return Self.convert(
       result: rawResult,
-      imageSize: upright.size,
+      imageSize: CGSize(width: upright.width, height: upright.height),
       timestampMs: timestampInMilliseconds,
       inferenceTimeMs: elapsedMs
     )
@@ -823,13 +837,13 @@ public actor HolisticLandmarkerHelper {
         break
       }
 
-      let uiImage = UIImage(cgImage: cgImage)
-      let upright = try Self.makeNormalizedRGBAImage(from: uiImage)
-      videoSize = upright.size
+      let upright = try Self.makeNormalizedRGBAImage(from: cgImage)
+      let uprightSize = CGSize(width: upright.width, height: upright.height)
+      videoSize = uprightSize
 
       let mpImage: MPImage
       do {
-        mpImage = try MPImage(uiImage: upright)
+        mpImage = try MPImage(cgImage: upright)
       } catch {
         throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
       }
@@ -850,7 +864,7 @@ public actor HolisticLandmarkerHelper {
       frames.append(
         Self.convert(
           result: rawResult,
-          imageSize: upright.size,
+          imageSize: uprightSize,
           timestampMs: timestampMs,
           inferenceTimeMs: elapsedMs
         )
@@ -867,9 +881,9 @@ public actor HolisticLandmarkerHelper {
     )
   }
 
-  /// Submits a still `UIImage` asynchronously in `LIVE_STREAM` running mode.
+  /// Submits a still `CGImage` asynchronously in `LIVE_STREAM` running mode.
   public func detectAsync(
-    image: UIImage,
+    image: CGImage,
     timestampInMilliseconds: Int
   ) throws {
     guard let landmarker, let config = activeConfiguration else {
@@ -883,9 +897,10 @@ public actor HolisticLandmarkerHelper {
     }
 
     let upright = try Self.makeNormalizedRGBAImage(from: image)
+    let uprightSize = CGSize(width: upright.width, height: upright.height)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: upright)
+      mpImage = try MPImage(cgImage: upright)
     } catch {
       throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
     }
@@ -893,7 +908,7 @@ public actor HolisticLandmarkerHelper {
     let start = ContinuousClock.now
     liveStreamBridge.recordSubmission(
       timestampMs: timestampInMilliseconds,
-      imageSize: upright.size,
+      imageSize: uprightSize,
       start: start
     )
     do {
@@ -902,6 +917,7 @@ public actor HolisticLandmarkerHelper {
         timestampInMilliseconds: timestampInMilliseconds
       )
     } catch {
+      liveStreamBridge.removeSubmission(timestampMs: timestampInMilliseconds)
       throw HolisticLandmarkerError.inferenceFailed(error.localizedDescription)
     }
   }
@@ -910,7 +926,7 @@ public actor HolisticLandmarkerHelper {
   /// `LIVE_STREAM` running mode.
   public func detectAsync(
     pixelBufferBox: HolisticPixelBufferBox,
-    orientation: UIImage.Orientation = .up,
+    orientation: CGImagePropertyOrientation = .up,
     timestampInMilliseconds: Int
   ) throws {
     guard let landmarker, let config = activeConfiguration else {
@@ -924,22 +940,11 @@ public actor HolisticLandmarkerHelper {
     }
 
     let pixelBuffer = pixelBufferBox.pixelBuffer
-    let width = CGFloat(CVPixelBufferGetWidth(pixelBuffer))
-    let height = CGFloat(CVPixelBufferGetHeight(pixelBuffer))
-    let imageSize: CGSize
-    switch orientation {
-    case .left, .right, .leftMirrored, .rightMirrored:
-      imageSize = CGSize(width: height, height: width)
-    default:
-      imageSize = CGSize(width: width, height: height)
-    }
-
-    let mpImage: MPImage
-    do {
-      mpImage = try MPImage(pixelBuffer: pixelBuffer, orientation: orientation)
-    } catch {
-      throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
-    }
+    let (mpImage, imageSize) = try Self.makeLiveStreamMPImage(
+      pixelBuffer: pixelBuffer,
+      orientation: orientation,
+      maxDimension: 512
+    )
 
     let start = ContinuousClock.now
     liveStreamBridge.recordSubmission(
@@ -953,44 +958,139 @@ public actor HolisticLandmarkerHelper {
         timestampInMilliseconds: timestampInMilliseconds
       )
     } catch {
+      liveStreamBridge.removeSubmission(timestampMs: timestampInMilliseconds)
       throw HolisticLandmarkerError.inferenceFailed(error.localizedDescription)
     }
   }
 
   // MARK: - Internal Conversion Helpers
 
-  /// Renders any `UIImage` (regardless of EXIF orientation or pixel format) into an upright
-  /// standard 8-bit sRGB RGBA `UIImage` with scale `1.0` as required by `MPImage`.
-  private static func makeNormalizedRGBAImage(from image: UIImage) throws -> UIImage {
-    let targetWidth = max(1, Int((image.size.width * image.scale).rounded()))
-    let targetHeight = max(1, Int((image.size.height * image.scale).rounded()))
-    guard targetWidth > 0, targetHeight > 0 else {
+  /// Renders any `CGImage` into a standard 8-bit sRGB RGBA `CGImage` capped at 2048px on its
+  /// longest edge so MediaPipe `MPImage(cgImage:)` always succeeds cleanly.
+  private static func makeNormalizedRGBAImage(from image: CGImage) throws -> CGImage {
+    guard image.width > 0, image.height > 0 else {
       throw HolisticLandmarkerError.invalidImage("Image has empty dimensions.")
     }
-
-    // Preserve up to 2048px on the longest edge so huge camera photos stay responsive while
-    // standard test/sample images retain exact pixel dimensions.
-    let maxDimension: CGFloat = 2048
-    let longest = CGFloat(max(targetWidth, targetHeight))
-    let scaleFactor = longest > maxDimension ? maxDimension / longest : 1.0
-    let renderSize = CGSize(
-      width: max(1, (CGFloat(targetWidth) * scaleFactor).rounded()),
-      height: max(1, (CGFloat(targetHeight) * scaleFactor).rounded())
-    )
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    format.preferredRange = .standard
-
-    let renderer = UIGraphicsImageRenderer(size: renderSize, format: format)
-    let normalized = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: renderSize))
-    }
-    guard normalized.cgImage != nil else {
-      throw HolisticLandmarkerError.invalidImage("Could not extract CGImage from input image.")
+    guard let normalized = SampleImageIO.normalizeCGImage(image, maxDimension: 2048) else {
+      throw HolisticLandmarkerError.invalidImage("Could not normalize input image.")
     }
     return normalized
+  }
+
+  private nonisolated static func makeLiveStreamMPImage(
+    pixelBuffer: CVPixelBuffer,
+    orientation: CGImagePropertyOrientation,
+    maxDimension: Int
+  ) throws -> (mpImage: MPImage, imageSize: CGSize) {
+    let width = CVPixelBufferGetWidth(pixelBuffer)
+    let height = CVPixelBufferGetHeight(pixelBuffer)
+    let orientedSize: CGSize
+    switch orientation {
+    case .left, .right, .leftMirrored, .rightMirrored:
+      orientedSize = CGSize(width: height, height: width)
+    default:
+      orientedSize = CGSize(width: width, height: height)
+    }
+
+    if orientation == .up,
+      CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_32BGRA,
+      max(width, height) > maxDimension,
+      maxDimension > 0
+    {
+      let scale = Double(maxDimension) / Double(max(width, height))
+      let targetWidth = max(1, Int((Double(width) * scale).rounded()))
+      let targetHeight = max(1, Int((Double(height) * scale).rounded()))
+      CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
+      defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+
+      if let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) {
+        let srcStride = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        let dstStride = targetWidth * 4
+        let byteCount = targetHeight * dstStride
+        var scaledBGRA = [UInt8](repeating: 0, count: byteCount)
+        var rgba = [UInt8](repeating: 0, count: byteCount)
+
+        let vImageError: vImage_Error = scaledBGRA.withUnsafeMutableBytes { scaledRaw in
+          rgba.withUnsafeMutableBytes { rgbaRaw in
+            var srcBuf = vImage_Buffer(
+              data: baseAddress,
+              height: vImagePixelCount(height),
+              width: vImagePixelCount(width),
+              rowBytes: srcStride
+            )
+            var scaledBuf = vImage_Buffer(
+              data: scaledRaw.baseAddress,
+              height: vImagePixelCount(targetHeight),
+              width: vImagePixelCount(targetWidth),
+              rowBytes: dstStride
+            )
+            let scaleStatus = vImageScale_ARGB8888(
+              &srcBuf,
+              &scaledBuf,
+              nil,
+              vImage_Flags(kvImageNoFlags)
+            )
+            guard scaleStatus == kvImageNoError else { return scaleStatus }
+
+            var rgbaBuf = vImage_Buffer(
+              data: rgbaRaw.baseAddress,
+              height: vImagePixelCount(targetHeight),
+              width: vImagePixelCount(targetWidth),
+              rowBytes: dstStride
+            )
+            let permuteStatus = vImagePermuteChannels_ARGB8888(
+              &scaledBuf,
+              &rgbaBuf,
+              [2, 1, 0, 3],
+              vImage_Flags(kvImageNoFlags)
+            )
+            guard permuteStatus == kvImageNoError else { return permuteStatus }
+            return vImageUnpremultiplyData_RGBA8888(
+              &rgbaBuf,
+              &rgbaBuf,
+              vImage_Flags(kvImageNoFlags)
+            )
+          }
+        }
+        if vImageError == kvImageNoError {
+          do {
+            let mpImage = try MPImage(rgbaData: rgba, width: targetWidth, height: targetHeight)
+            return (mpImage, CGSize(width: targetWidth, height: targetHeight))
+          } catch {
+            throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
+          }
+        }
+      }
+    }
+
+    do {
+      let mpImage = try MPImage(
+        pixelBuffer: pixelBuffer,
+        orientation: mpImageOrientation(from: orientation)
+      )
+      return (mpImage, orientedSize)
+    } catch {
+      throw HolisticLandmarkerError.invalidImage(error.localizedDescription)
+    }
+  }
+
+  private nonisolated static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 
   fileprivate static func convert(
@@ -1081,45 +1181,49 @@ public actor HolisticLandmarkerHelper {
     switch mask.dataType {
     case .float32:
       let elements = mask.float32Elements
-      for y in 0..<height {
-        let rowOffset = y * width
-        let normY = (Double(y) + 0.5) * invH
-        for x in 0..<width {
-          let index = rowOffset + x
-          let raw = elements[index]
-          let value: Float
-          if raw.isFinite {
-            if raw < minVal { minVal = raw }
-            if raw > maxVal { maxVal = raw }
-            value = max(0.0, min(1.0, raw))
-          } else {
-            nonFiniteCount += 1
-            value = 0.0
-          }
-          alphaBytes[index] = UInt8((value * 255.0).rounded())
-          if value >= 0.5 {
-            foregroundCount += 1
-            sumX += (Double(x) + 0.5) * invW
-            sumY += normY
+      alphaBytes.withUnsafeMutableBufferPointer { alphaPtr in
+        for y in 0..<height {
+          let rowOffset = y * width
+          let normY = (Double(y) + 0.5) * invH
+          for x in 0..<width {
+            let index = rowOffset + x
+            let raw = elements[index]
+            let value: Float
+            if raw.isFinite {
+              if raw < minVal { minVal = raw }
+              if raw > maxVal { maxVal = raw }
+              value = max(0.0, min(1.0, raw))
+            } else {
+              nonFiniteCount += 1
+              value = 0.0
+            }
+            alphaPtr[index] = UInt8((value * 255.0).rounded())
+            if value >= 0.5 {
+              foregroundCount += 1
+              sumX += (Double(x) + 0.5) * invW
+              sumY += normY
+            }
           }
         }
       }
     case .uInt8:
       let elements = mask.uint8Elements
-      for y in 0..<height {
-        let rowOffset = y * width
-        let normY = (Double(y) + 0.5) * invH
-        for x in 0..<width {
-          let index = rowOffset + x
-          let value = elements[index]
-          let normalized = Float(value) / 255.0
-          if normalized < minVal { minVal = normalized }
-          if normalized > maxVal { maxVal = normalized }
-          alphaBytes[index] = value
-          if value >= 128 {
-            foregroundCount += 1
-            sumX += (Double(x) + 0.5) * invW
-            sumY += normY
+      alphaBytes.withUnsafeMutableBufferPointer { alphaPtr in
+        for y in 0..<height {
+          let rowOffset = y * width
+          let normY = (Double(y) + 0.5) * invH
+          for x in 0..<width {
+            let index = rowOffset + x
+            let value = elements[index]
+            let normalized = Float(value) / 255.0
+            if normalized < minVal { minVal = normalized }
+            if normalized > maxVal { maxVal = normalized }
+            alphaPtr[index] = value
+            if value >= 128 {
+              foregroundCount += 1
+              sumX += (Double(x) + 0.5) * invW
+              sumY += normY
+            }
           }
         }
       }

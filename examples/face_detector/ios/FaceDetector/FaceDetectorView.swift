@@ -20,6 +20,7 @@ import UniformTypeIdentifiers
 
 /// Sleek SwiftUI interface for the MediaPipe Face Detector sample app.
 public struct FaceDetectorView: View {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var viewModel: FaceDetectorViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -76,19 +77,11 @@ public struct FaceDetectorView: View {
         .animation(.snappy(duration: 0.24), value: viewModel.selectedTab)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Face Detector",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Face Detector",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         FaceDetectorSettingsSheet(viewModel: viewModel)
@@ -107,6 +100,25 @@ public struct FaceDetectorView: View {
       }
       .onDisappear {
         viewModel.stopCameraSession()
+      }
+      .onChange(of: scenePhase) { _, phase in
+        switch phase {
+        case .active:
+          if viewModel.selectedTab == .camera {
+            viewModel.startCameraIfNeeded()
+          }
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.stopCameraSession()
+        #else
+        case .background:
+          viewModel.stopCameraSession()
+        case .inactive:
+          break
+        #endif
+        @unknown default:
+          break
+        }
       }
     }
   }
@@ -132,8 +144,8 @@ public struct FaceDetectorView: View {
   // MARK: - Gallery Stage
 
   private var galleryStageHeight: CGFloat {
-    if let image = viewModel.displayedImage, image.size.width > 0, image.size.height > 0 {
-      let aspect = image.size.height / image.size.width
+    if let image = viewModel.displayedImage, image.width > 0, image.height > 0 {
+      let aspect = CGFloat(image.height) / CGFloat(image.width)
       if aspect <= 0.85 {
         return min(max(370.0 * aspect, 236), 310)
       }
@@ -144,12 +156,17 @@ public struct FaceDetectorView: View {
 
   private var galleryStageCard: some View {
     Group {
-      if let player = viewModel.videoPlayer {
-        VideoLayerView(player: player)
-          .frame(maxWidth: .infinity)
-          .frame(height: 320)
+      if let videoURL = viewModel.galleryVideoURL {
+        MediaPipeVideoPlayerView(
+          url: videoURL,
+          onPlaybackTimeMs: { ms in
+            viewModel.updateVideoPlaybackTime(milliseconds: ms)
+          }
+        )
+        .frame(maxWidth: .infinity)
+        .frame(height: 320)
       } else if let image = viewModel.displayedImage {
-        Image(uiImage: image)
+        Image(sampleCGImage: image)
           .resizable()
           .scaledToFit()
           .frame(maxWidth: .infinity)
@@ -179,27 +196,6 @@ public struct FaceDetectorView: View {
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .overlay(alignment: .bottomLeading) {
-      if viewModel.videoPlayer != nil && !viewModel.isDetecting {
-        Button {
-          viewModel.toggleVideoPlayback()
-        } label: {
-          HStack(spacing: 6) {
-            Image(systemName: viewModel.isVideoPlaying ? "pause.fill" : "play.fill")
-              .font(.caption.weight(.semibold))
-            Text(viewModel.isVideoPlaying ? "Pause" : "Play")
-              .font(.caption.weight(.semibold))
-          }
-          .foregroundStyle(.primary)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 7)
-          .mediaPipeGlassPill(tint: MediaPipePalette.tealPrimary)
-        }
-        .buttonStyle(.plain)
-        .padding(12)
-        .accessibilityIdentifier("video_playback_toggle")
-      }
-    }
     .overlay(alignment: .bottom) {
       if viewModel.isDetecting {
         HStack(spacing: 6) {
@@ -243,8 +239,11 @@ public struct FaceDetectorView: View {
 
       switch viewModel.cameraStatus {
       case .running:
-        CameraPreviewLayerView(session: viewModel.captureSession)
-          .ignoresSafeArea(.container, edges: [])
+        MediaPipeCameraPreviewView(
+          session: viewModel.captureSession,
+          isMirrored: viewModel.isVideoMirrored
+        )
+        .ignoresSafeArea(.container, edges: [])
 
         if let result = viewModel.liveResult, !result.faces.isEmpty {
           FaceDetectionOverlayCanvas(
@@ -261,7 +260,7 @@ public struct FaceDetectorView: View {
           Label("Camera Unavailable", systemImage: "camera.fill")
         } description: {
           Text(
-            "Live camera face detection requires an iPhone or iPad with a physical camera. Use Gallery to test bundled photos or your photo library."
+            "Live camera face detection requires a device with a camera. Use Gallery to test bundled photos or your photo library."
           )
         } actions: {
           Button("Open Gallery") {
@@ -279,11 +278,11 @@ public struct FaceDetectorView: View {
         } description: {
           Text("Enable camera access in Settings to run real-time on-device face detection.")
         } actions: {
-          if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
-            Link("Open Settings", destination: settingsURL)
-              .buttonStyle(.borderedProminent)
-              .tint(MediaPipePalette.tealPrimary)
+          Button("Open Settings") {
+            MediaPipePlatform.openPrivacySettings(pane: .camera)
           }
+          .buttonStyle(.borderedProminent)
+          .tint(MediaPipePalette.tealPrimary)
         }
         .padding(16)
 
@@ -427,7 +426,7 @@ public struct FaceDetectorView: View {
                 .frame(height: 64)
                 .overlay(alignment: photo.prefersTopCrop ? .top : .center) {
                   if let thumb = viewModel.thumbnail(for: photo) {
-                    Image(uiImage: thumb)
+                    Image(sampleCGImage: thumb)
                       .resizable()
                       .scaledToFill()
                   } else {
@@ -733,7 +732,7 @@ private struct FaceDetectorSettingsSheet: View {
         if viewModel.availableUIDelegates.count > 1 {
           Text("Choose CPU or Metal GPU execution for BlazeFace inference.")
         } else {
-          Text("BlazeFace runs on CPU for reliable cross-device execution on iOS.")
+          Text("BlazeFace runs on CPU for reliable cross-device execution.")
         }
       }
 
@@ -831,60 +830,6 @@ private struct FaceDetectorSettingsSheet: View {
     }
     .onChange(of: viewModel.minSuppressionThreshold) { _, newValue in
       draftSuppression = Double(newValue)
-    }
-  }
-}
-
-// MARK: - UIKit Camera & Video Preview Bridges
-
-private struct CameraPreviewLayerView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  final class PreviewContainerView: UIView {
-    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-
-    var previewLayer: AVCaptureVideoPreviewLayer {
-      layer as! AVCaptureVideoPreviewLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PreviewContainerView {
-    let view = PreviewContainerView()
-    view.backgroundColor = .clear
-    view.previewLayer.videoGravity = .resizeAspectFill
-    view.previewLayer.session = session
-    return view
-  }
-
-  func updateUIView(_ uiView: PreviewContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-  }
-}
-
-private struct VideoLayerView: UIViewRepresentable {
-  let player: AVPlayer
-
-  final class PlayerContainerView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-
-    var playerLayer: AVPlayerLayer {
-      layer as! AVPlayerLayer
-    }
-  }
-
-  func makeUIView(context: Context) -> PlayerContainerView {
-    let view = PlayerContainerView()
-    view.backgroundColor = .clear
-    view.playerLayer.videoGravity = .resizeAspect
-    view.playerLayer.player = player
-    return view
-  }
-
-  func updateUIView(_ uiView: PlayerContainerView, context: Context) {
-    if uiView.playerLayer.player !== player {
-      uiView.playerLayer.player = player
     }
   }
 }

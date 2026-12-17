@@ -17,12 +17,23 @@ import SwiftUI
 
 @main
 struct HandLandmarkerApp: App {
-  @State private var viewModel = HandLandmarkerViewModel(autoDetectOnInitialLoad: true)
+  @State private var viewModel: HandLandmarkerViewModel
+
+  init() {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    _viewModel = State(
+      initialValue: HandLandmarkerViewModel(
+        autoLoad: shouldAutoStart,
+        autoDetectOnInitialLoad: shouldAutoStart
+      )
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       HandLandmarkerView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

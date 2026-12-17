@@ -17,12 +17,21 @@ import SwiftUI
 
 @main
 struct HolisticLandmarkerApp: App {
-  @State private var viewModel = HolisticLandmarkerViewModel(autoDetectOnInitialLoad: true)
+  @State private var viewModel = HolisticLandmarkerApp.makeViewModel()
+
+  private static func makeViewModel() -> HolisticLandmarkerViewModel {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    return HolisticLandmarkerViewModel(
+      autoLoad: shouldAutoStart,
+      autoDetectOnInitialLoad: shouldAutoStart
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       HolisticLandmarkerView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow(width: 540, height: 820)
   }
 }

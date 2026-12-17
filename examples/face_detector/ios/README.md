@@ -1,8 +1,9 @@
-# MediaPipe Tasks Face Detector iOS Demo
+# MediaPipe Tasks Face Detector iOS & macOS Demo
 
 ### Overview
 
-This iOS app detects human faces and 6 facial keypoints (right eye, left eye,
+This multiplatform SwiftUI app (iOS 18.0+ and macOS 14.0+ on Apple Silicon)
+detects human faces and 6 facial keypoints (right eye, left eye,
 nose tip, mouth center, right ear, left ear) on-device using the MediaPipe
 `FaceDetector` task, with a choice of:
 
@@ -12,8 +13,8 @@ nose tip, mouth center, right ear, left ear) on-device using the MediaPipe
   (optimized for smaller and farther faces up to ~5 m)
 
 It supports both **Gallery** mode (bundled sample photos plus `PhotosPicker` for
-photos and videos) and **Live Camera** mode (`AVCaptureSession` with front/back
-camera switching on physical devices), configurable confidence and suppression
+photos and videos) and **Live Camera** mode (`AVCaptureSession` with camera
+switching on iPhone/iPad and macOS), configurable confidence and suppression
 thresholds, and CPU or Metal GPU execution.
 
 ![Face Detector iOS Demo](facedetector.png?raw=true "Face Detector iOS Demo")
@@ -43,17 +44,18 @@ both standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone/iPad running iOS 18.0+ (required for live camera feed) or an
-  iOS 18+ Simulator (for Gallery photos, videos, and XCTests).
+  built with; iOS 18.0+ and macOS 14.0+ Apple Silicon deployment targets).
+- An iPhone/iPad running iOS 18.0+, an iOS 18+ Simulator, or an Apple Silicon
+  Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/face_detector/ios/FaceDetector.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the
    local `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and
-   verifies both BlazeFace model assets on the first build.
+3. Choose an iOS destination or **My Mac** (Apple Silicon) and press **Run**
+   (`⌘R`). The **Download Models** build phase fetches and verifies both
+   BlazeFace model assets on the first build.
 
 ### Building and testing from the command line
 
@@ -62,6 +64,13 @@ cd examples/face_detector/ios
 
 # Download and verify model SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests natively on Apple Silicon macOS
+xcodebuild test \
+  -project FaceDetector.xcodeproj \
+  -scheme FaceDetector \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

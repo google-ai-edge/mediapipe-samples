@@ -13,10 +13,14 @@
 // limitations under the License.
 
 @preconcurrency import AVFoundation
+import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Supported MediaPipe image embedding models bundled with this sample.
 public enum ImageEmbedderModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -370,7 +374,7 @@ public actor ImageEmbedderHelper {
 
   /// Computes a single image embedding in `IMAGE` mode.
   public func embed(
-    image: UIImage,
+    image: CGImage,
     regionOfInterest: CGRect? = nil
   ) throws -> ImageEmbeddingVector {
     let embedder = try ensureImageEmbedder()
@@ -389,7 +393,7 @@ public actor ImageEmbedderHelper {
 
   /// Decodes raw image bytes and computes a single embedding in `IMAGE` mode.
   public func embed(imageData: Data) throws -> ImageEmbeddingVector {
-    guard let image = UIImage(data: imageData) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(from: imageData) else {
       throw ImageEmbedderError.invalidImage("Could not decode image data.")
     }
     return try embed(image: image)
@@ -397,18 +401,18 @@ public actor ImageEmbedderHelper {
 
   /// Loads an image file from disk and computes a single embedding in `IMAGE` mode.
   public func embed(imageURL: URL) throws -> ImageEmbeddingVector {
-    guard let data = try? Data(contentsOf: imageURL) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(at: imageURL) else {
       throw ImageEmbedderError.invalidImage(
         "Could not read image at '\(imageURL.lastPathComponent)'."
       )
     }
-    return try embed(imageData: data)
+    return try embed(image: image)
   }
 
-  /// Compares two `UIImage` inputs using MediaPipe's `ImageEmbedder.cosineSimilarity`.
+  /// Compares two `CGImage` inputs using MediaPipe's `ImageEmbedder.cosineSimilarity`.
   public func compare(
-    firstImage: UIImage,
-    secondImage: UIImage
+    firstImage: CGImage,
+    secondImage: CGImage
   ) throws -> ImageComparisonResult {
     let embedder = try ensureImageEmbedder()
     let totalStart = ContinuousClock.now
@@ -441,8 +445,8 @@ public actor ImageEmbedderHelper {
     _ first: ImageEmbedderInput,
     _ second: ImageEmbedderInput
   ) async throws -> ImageComparisonResult {
-    let firstImage = try await resolveUIImage(for: first)
-    let secondImage = try await resolveUIImage(for: second)
+    let firstImage = try await resolveCGImage(for: first)
+    let secondImage = try await resolveCGImage(for: second)
 
     if first.isVideo || second.isVideo {
       return try compareVideoPair(
@@ -458,7 +462,7 @@ public actor ImageEmbedderHelper {
   /// Computes a single video-frame embedding at a monotonically increasing timestamp in `VIDEO`
   /// mode.
   public func embedVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int,
     regionOfInterest: CGRect? = nil
   ) throws -> ImageEmbeddingVector {
@@ -499,8 +503,8 @@ public actor ImageEmbedderHelper {
   /// Embeds two frames sequentially in `VIDEO` mode (monotonically increasing timestamps) and
   /// computes their cosine similarity.
   public func compareVideoPair(
-    firstImage: UIImage,
-    secondImage: UIImage,
+    firstImage: CGImage,
+    secondImage: CGImage,
     firstTimestampMs: Int = 0,
     secondTimestampMs: Int = 100
   ) throws -> ImageComparisonResult {
@@ -598,8 +602,7 @@ public actor ImageEmbedderHelper {
       }
     }
 
-    let uiImage = UIImage(cgImage: cgImage)
-    guard let jpegData = uiImage.jpegData(compressionQuality: 0.9) else {
+    guard let jpegData = SampleImageIO.encodeJPEG(cgImage, quality: 0.9) else {
       throw ImageEmbedderError.videoLoadFailed("Could not encode extracted video frame.")
     }
     return ExtractedVideoFrame(
@@ -619,7 +622,7 @@ public actor ImageEmbedderHelper {
     delegate: ImageEmbedderDelegateOption = .cpu,
     l2Normalize: Bool = true,
     quantize: Bool = false,
-    referenceImage: UIImage,
+    referenceImage: CGImage,
     onEvent: @escaping @Sendable (LiveEmbeddingComparisonEvent) -> Void
   ) throws -> Double {
     liveStreamBox.reset()
@@ -679,7 +682,7 @@ public actor ImageEmbedderHelper {
 
   /// Updates the reference photo compared against incoming live camera frames without tearing down
   /// the active `LIVE_STREAM` session.
-  public func updateLiveReference(image: UIImage) throws {
+  public func updateLiveReference(image: CGImage) throws {
     let refEmbedder = try ensureImageEmbedder()
     let (referenceEmbedding, referenceMs) = try runImageEmbed(
       embedder: refEmbedder,
@@ -701,14 +704,14 @@ public actor ImageEmbedderHelper {
   /// Drops the incoming frame if an earlier live frame is still being embedded.
   public nonisolated func submitLiveSampleBuffer(
     _ sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation
+    orientation: CGImagePropertyOrientation = .up
   ) {
     liveStreamBox.submit(sampleBuffer: sampleBuffer, orientation: orientation)
   }
 
-  /// Submits a `UIImage` frame to an active `LIVE_STREAM` embedder (for tests and validation).
+  /// Submits a `CGImage` frame to an active `LIVE_STREAM` embedder (for tests and validation).
   public func embedLiveStreamFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) throws {
     let mpImage = try Self.makeMPImage(from: image)
@@ -760,7 +763,7 @@ public actor ImageEmbedderHelper {
 
   private func runImageEmbed(
     embedder: ImageEmbedder,
-    image: UIImage,
+    image: CGImage,
     regionOfInterest: CGRect?
   ) throws -> (Embedding, Double) {
     let mpImage = try Self.makeMPImage(from: image)
@@ -785,15 +788,15 @@ public actor ImageEmbedderHelper {
     return (embedding, elapsedMs)
   }
 
-  private func resolveUIImage(for input: ImageEmbedderInput) async throws -> UIImage {
+  private func resolveCGImage(for input: ImageEmbedderInput) async throws -> CGImage {
     switch input {
     case .imageData(let data, _):
-      guard !data.isEmpty, let image = UIImage(data: data) else {
+      guard !data.isEmpty, let image = SampleImageIO.decodeUprightCGImage(from: data) else {
         throw ImageEmbedderError.invalidImage("Could not decode image data.")
       }
       return image
     case .imageURL(let url, _):
-      guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else {
+      guard let image = SampleImageIO.decodeUprightCGImage(at: url) else {
         throw ImageEmbedderError.invalidImage(
           "Could not load image at '\(url.lastPathComponent)'."
         )
@@ -807,10 +810,9 @@ public actor ImageEmbedderHelper {
       generator.requestedTimeToleranceBefore = CMTime(value: 100, timescale: 1000)
       generator.requestedTimeToleranceAfter = CMTime(value: 100, timescale: 1000)
       do {
-        let cgImage = try await generator.image(
+        return try await generator.image(
           at: CMTime(value: Int64(max(0, timestampMs)), timescale: 1000)
         ).image
-        return UIImage(cgImage: cgImage)
       } catch {
         throw ImageEmbedderError.videoLoadFailed(
           "Could not decode video frame at \(timestampMs) ms: \(error.localizedDescription)"
@@ -843,10 +845,13 @@ public actor ImageEmbedderHelper {
     }
   }
 
-  fileprivate static func makeMPImage(from image: UIImage) throws -> MPImage {
-    // Ensure a valid RGB+Alpha CGImage if the source image lacks CGImage or uses a non-RGB space.
-    if let cgImage = image.cgImage, cgImage.colorSpace?.model == .rgb {
-      if let mpImage = try? MPImage(uiImage: image) {
+  fileprivate static func makeMPImage(from image: CGImage) throws -> MPImage {
+    guard image.width > 0, image.height > 0 else {
+      throw ImageEmbedderError.invalidImage("Input image has zero dimensions.")
+    }
+    // Ensure a valid RGB+Alpha CGImage if the source uses a non-RGB color space.
+    if image.colorSpace?.model == .rgb {
+      if let mpImage = try? MPImage(cgImage: image) {
         return mpImage
       }
     }
@@ -856,22 +861,53 @@ public actor ImageEmbedderHelper {
       )
     }
     do {
-      return try MPImage(uiImage: normalized)
+      return try MPImage(cgImage: normalized)
     } catch {
       throw ImageEmbedderError.invalidImage(error.localizedDescription)
     }
   }
 
-  private static func normalizeToRGBA(_ image: UIImage) -> UIImage? {
-    let size = image.size
-    guard size.width > 0, size.height > 0 else { return nil }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    let renderer = UIGraphicsImageRenderer(size: size, format: format)
-    return renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: size))
+  private static func normalizeToRGBA(_ image: CGImage) -> CGImage? {
+    let width = image.width
+    let height = image.height
+    guard width > 0, height > 0 else { return nil }
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo =
+      CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
+      return nil
     }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return context.makeImage()
+  }
+
+  fileprivate static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 
   fileprivate static func mapEmbedding(
@@ -1025,7 +1061,7 @@ private final class LiveStreamBox: @unchecked Sendable {
     lock.unlock()
   }
 
-  func submit(sampleBuffer: CMSampleBuffer, orientation: UIImage.Orientation) {
+  func submit(sampleBuffer: CMSampleBuffer, orientation: CGImagePropertyOrientation) {
     lock.lock()
     guard let activeEmbedder = embedder, !isFrameInFlight else {
       lock.unlock()
@@ -1040,7 +1076,10 @@ private final class LiveStreamBox: @unchecked Sendable {
     lock.unlock()
 
     do {
-      let mpImage = try MPImage(sampleBuffer: sampleBuffer, orientation: orientation)
+      let mpImage = try MPImage(
+        sampleBuffer: sampleBuffer,
+        orientation: ImageEmbedderHelper.mpImageOrientation(from: orientation)
+      )
       try activeEmbedder.embedAsync(image: mpImage, timestampInMilliseconds: timestampMs)
     } catch {
       lock.lock()

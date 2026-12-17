@@ -17,12 +17,23 @@ import SwiftUI
 
 @main
 struct ImageEmbedderApp: App {
-  @State private var viewModel = ImageEmbedderViewModel(autoCompareOnInitialLoad: true)
+  @State private var viewModel: ImageEmbedderViewModel
+
+  init() {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    _viewModel = State(
+      initialValue: ImageEmbedderViewModel(
+        autoLoad: shouldAutoStart,
+        autoCompareOnInitialLoad: shouldAutoStart
+      )
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       ImageEmbedderView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

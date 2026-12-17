@@ -13,10 +13,14 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 import os
 
 /// Supported MediaPipe BlazeFace detection models bundled with this sample.
@@ -266,12 +270,12 @@ public struct FaceDetectionVideoResult: Equatable, Sendable {
 /// Sendable wrapper carrying an immutable `CMSampleBuffer` camera frame into ``FaceDetectorHelper``.
 public struct LiveCameraFrame: @unchecked Sendable {
   public let sampleBuffer: CMSampleBuffer
-  public let orientation: UIImage.Orientation
+  public let orientation: CGImagePropertyOrientation
   public let timestampMs: Int
 
   public init(
     sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation = .up,
+    orientation: CGImagePropertyOrientation = .up,
     timestampMs: Int
   ) {
     self.sampleBuffer = sampleBuffer
@@ -399,16 +403,16 @@ public actor FaceDetectorHelper {
   }
 
   /// Detects faces in a single still image (`runningMode == .image`).
-  public func detect(image: UIImage) throws -> FaceDetectionResult {
+  public func detect(image: CGImage) throws -> FaceDetectionResult {
     guard let detector else { throw FaceDetectorError.notInitialized }
     guard currentRunningMode == .image else {
       throw FaceDetectorError.wrongRunningMode(expected: .image, actual: currentRunningMode)
     }
 
-    let (uprightImage, pixelSize) = try Self.prepareUprightImage(image)
+    let (preparedImage, pixelSize) = try Self.prepareCGImage(image)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: uprightImage)
+      mpImage = try MPImage(cgImage: preparedImage)
     } catch {
       throw FaceDetectorError.invalidImage(error.localizedDescription)
     }
@@ -431,16 +435,16 @@ public actor FaceDetectorHelper {
   }
 
   /// Detects faces in a single decoded video frame (`runningMode == .video`).
-  public func detect(videoFrame image: UIImage, timestampMs: Int) throws -> FaceDetectionResult {
+  public func detect(videoFrame image: CGImage, timestampMs: Int) throws -> FaceDetectionResult {
     guard let detector else { throw FaceDetectorError.notInitialized }
     guard currentRunningMode == .video else {
       throw FaceDetectorError.wrongRunningMode(expected: .video, actual: currentRunningMode)
     }
 
-    let (uprightImage, pixelSize) = try Self.prepareUprightImage(image)
+    let (preparedImage, pixelSize) = try Self.prepareCGImage(image)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: uprightImage)
+      mpImage = try MPImage(cgImage: preparedImage)
     } catch {
       throw FaceDetectorError.invalidImage(error.localizedDescription)
     }
@@ -535,8 +539,7 @@ public actor FaceDetectorHelper {
         )
       }
 
-      let frameImage = UIImage(cgImage: cgImage)
-      let frameResult = try detect(videoFrame: frameImage, timestampMs: timestampMs)
+      let frameResult = try detect(videoFrame: cgImage, timestampMs: timestampMs)
       if videoSize == .zero {
         videoSize = frameResult.imageSize
       }
@@ -558,19 +561,19 @@ public actor FaceDetectorHelper {
     )
   }
 
-  /// Submits a `UIImage` frame asynchronously in `.liveStream` mode.
+  /// Submits a `CGImage` frame asynchronously in `.liveStream` mode.
   ///
   /// Results are delivered to the `onLiveStreamResult` closure passed to ``load(...)``.
-  public func detectLiveStream(image: UIImage, timestampMs: Int) throws {
+  public func detectLiveStream(image: CGImage, timestampMs: Int) throws {
     guard let detector else { throw FaceDetectorError.notInitialized }
     guard currentRunningMode == .liveStream else {
       throw FaceDetectorError.wrongRunningMode(expected: .liveStream, actual: currentRunningMode)
     }
 
-    let (uprightImage, pixelSize) = try Self.prepareUprightImage(image)
+    let (preparedImage, pixelSize) = try Self.prepareCGImage(image)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: uprightImage)
+      mpImage = try MPImage(cgImage: preparedImage)
     } catch {
       throw FaceDetectorError.invalidImage(error.localizedDescription)
     }
@@ -607,7 +610,10 @@ public actor FaceDetectorHelper {
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(sampleBuffer: frame.sampleBuffer, orientation: frame.orientation)
+      mpImage = try MPImage(
+        sampleBuffer: frame.sampleBuffer,
+        orientation: Self.mpImageOrientation(from: frame.orientation)
+      )
     } catch {
       throw FaceDetectorError.invalidImage(error.localizedDescription)
     }
@@ -629,40 +635,57 @@ public actor FaceDetectorHelper {
 
   // MARK: - Helpers
 
-  /// Ensures `image` has `.up` orientation and a valid `CGImage` so MediaPipe pixel coordinates
-  /// align 1:1 with SwiftUI display coordinates.
-  static func prepareUprightImage(_ image: UIImage) throws -> (UIImage, CGSize) {
-    if image.imageOrientation == .up, let cgImage = image.cgImage,
-      cgImage.width > 0, cgImage.height > 0
-    {
-      return (
-        image,
-        CGSize(width: CGFloat(cgImage.width), height: CGFloat(cgImage.height))
-      )
-    }
-
-    let targetSize = CGSize(
-      width: (image.size.width * image.scale).rounded(),
-      height: (image.size.height * image.scale).rounded()
-    )
-    guard targetSize.width > 0, targetSize.height > 0 else {
+  /// Validates `image` and normalizes non-RGB color spaces into 8-bit sRGB RGBA so MediaPipe
+  /// pixel coordinates align 1:1 with SwiftUI display coordinates.
+  static func prepareCGImage(_ image: CGImage) throws -> (CGImage, CGSize) {
+    guard image.width > 0, image.height > 0 else {
       throw FaceDetectorError.invalidImage("Image has zero width or height.")
     }
+    let pixelSize = CGSize(width: CGFloat(image.width), height: CGFloat(image.height))
+    if image.colorSpace?.model == .rgb {
+      return (image, pixelSize)
+    }
 
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo =
+      CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: image.width,
+        height: image.height,
+        bitsPerComponent: 8,
+        bytesPerRow: image.width * 4,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
+      throw FaceDetectorError.invalidImage("Unable to create RGBA context for input CGImage.")
     }
-    guard let cgImage = rendered.cgImage else {
-      throw FaceDetectorError.invalidImage("Unable to create CGImage from input UIImage.")
+    context.draw(image, in: CGRect(origin: .zero, size: pixelSize))
+    guard let normalized = context.makeImage() else {
+      throw FaceDetectorError.invalidImage("Unable to normalize CGImage to RGBA.")
     }
-    return (
-      rendered,
-      CGSize(width: CGFloat(cgImage.width), height: CGFloat(cgImage.height))
-    )
+    return (normalized, pixelSize)
+  }
+
+  private static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 
   fileprivate static func convert(

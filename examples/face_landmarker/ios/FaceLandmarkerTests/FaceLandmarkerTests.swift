@@ -12,20 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 
 @testable import FaceLandmarker
 
 final class FaceLandmarkerTests: XCTestCase {
 
-  private func loadSpecImage() throws -> UIImage {
+  private func loadSpecImage() throws -> CGImage {
     let testBundle = Bundle(for: FaceLandmarkerTests.self)
     guard
       let url = testBundle.url(forResource: "business-person", withExtension: "png"),
-      let image = UIImage(contentsOfFile: url.path)
+      let image = SampleImageIO.decodeUprightCGImage(at: url)
     else {
       throw XCTSkip("business-person.png was not found in FaceLandmarkerTests bundle.")
     }
@@ -348,13 +348,13 @@ final class FaceLandmarkerTests: XCTestCase {
     XCTAssertEqual(videoOutput?.faces.first?.blendshapes.count, 0)
     XCTAssertNil(videoOutput?.faces.first?.transformationMatrix)
 
+    #if targetEnvironment(simulator)
     // Switching to Camera tab on Simulator must never crash and sets unavailableOnSimulator.
     viewModel.selectSource(.camera)
     try await Task.sleep(for: .milliseconds(150))
-    #if targetEnvironment(simulator)
     XCTAssertEqual(viewModel.cameraStatus, .unavailableOnSimulator)
-    #endif
     viewModel.selectSource(.gallery)
+    #endif
   }
 
   // MARK: - 8. GPU (Metal) Delegate Verification Across Modes & Options

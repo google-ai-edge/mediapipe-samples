@@ -1,15 +1,15 @@
-# MediaPipe Tasks Pose Landmarker iOS Demo
+# MediaPipe Tasks Pose Landmarker Apple (iOS & macOS) Demo
 
 ### Overview
 
-This iOS app demonstrates real-time, on-device 33-point full-body pose landmark detection
+This multiplatform SwiftUI app (iOS 18+ and macOS 14+ Apple Silicon) demonstrates real-time, on-device 33-point full-body pose landmark detection
 and optional body segmentation masking using the MediaPipe `PoseLandmarker` task
 (`MediaPipeTasksVision`).
 
 It supports **Gallery** mode (default) with 3 bundled sample photos (`Warrior Pose`,
 `Seated Stretch`, and `Two Walkers`) plus `PhotosPicker` for picking photos and videos
 from your library, and **Live Camera** mode (`AVCaptureSession` with front/back switching
-on physical devices and a graceful `ContentUnavailableView` fallback on Simulator).
+where supported and a graceful `ContentUnavailableView` fallback when unavailable).
 
 ![Pose Landmarker iOS Demo](poselandmarker.png?raw=true "Pose Landmarker iOS Demo")
 
@@ -57,17 +57,16 @@ standalone execution and shared validation harnesses:
 ### Prerequisites
 
 - **Xcode 27 or newer** (Swift 6.4, which the MediaPipe Tasks frameworks are
-  built with; iOS 18.0+ deployment target).
-- An iPhone or iPad running iOS 18.0+ (required for Live Camera) or an iOS 18+ Simulator
-  (full Gallery photo/video and test support).
+  built with; iOS 18.0+ / macOS 14.0+ `arm64` deployment targets).
+- An iPhone or iPad running iOS 18.0+, an iOS 18+ Simulator (full Gallery photo/video and test support), or an Apple Silicon Mac running macOS 14.0+.
 
 ### Building from Xcode
 
 1. Open `examples/pose_landmarker/ios/PoseLandmarker.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve `MediaPipeTasksVision` and the local
    `ios-common` package.
-3. Press **Run** (`⌘R`). The **Download Models** build phase fetches and verifies the
-   `.task` model files on the first build.
+3. Choose either an iOS destination or **My Mac** (`arm64`) and press **Run** (`⌘R`). The
+   **Download Models** build phase fetches and verifies the `.task` model files on the first build.
 
 ### Building and testing from the command line
 
@@ -76,6 +75,13 @@ cd examples/pose_landmarker/ios
 
 # Download and verify model SHA-256 checksums
 ./RunScripts/download_models.sh --verify
+
+# Run real-model XCTests on macOS (Apple Silicon)
+xcodebuild test \
+  -project PoseLandmarker.xcodeproj \
+  -scheme PoseLandmarker \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
 
 # Run real-model XCTests on an iOS Simulator
 xcodebuild test \

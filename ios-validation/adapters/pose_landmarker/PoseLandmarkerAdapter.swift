@@ -97,7 +97,7 @@ public struct PoseLandmarkerAdapter: TaskAdapter {
       let frame: PoseLandmarkerDetectionResult?
       switch runningMode {
       case .image:
-        let image = try session.inputImage(imageName)
+        let image = try session.inputCGImage(imageName)
         frame = await viewModel.detect(image: image)
       case .video:
         let videoURL = try await session.inputVideoURL(imageName)

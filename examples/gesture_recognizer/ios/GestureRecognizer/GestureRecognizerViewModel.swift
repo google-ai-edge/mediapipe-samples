@@ -13,12 +13,12 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import Foundation
 import ImageIO
 import MediaPipeSampleUI
 import Observation
 import os
-import UIKit
 
 /// Active workspace mode in the Gesture Recognizer sample.
 public enum GestureWorkspaceTab: String, CaseIterable, Identifiable, Equatable, Sendable {
@@ -172,33 +172,45 @@ final class LiveCameraSessionController: NSObject, AVCaptureVideoDataOutputSampl
   private struct CallbackState {
     var onFrame: (@Sendable (SendableSampleBuffer, Int) -> Void)?
     var lastTimestampMs: Int = 0
+    var isProcessingFrame: Bool = false
+  }
+
+  struct CameraOutcome: Sendable {
+    let state: CameraSessionState
+    let position: CameraPositionOption
+    let isMirrored: Bool
   }
 
   private let callbackState = OSAllocatedUnfairLock(initialState: CallbackState())
+  private var currentDeviceUniqueID: String?
+  private var currentPosition: AVCaptureDevice.Position = .front
+  private var isConfigured: Bool = false
 
   static var isCameraHardwareAvailable: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    let discovery = AVCaptureDevice.DiscoverySession(
-      deviceTypes: [.builtInWideAngleCamera, .builtInDualCamera, .builtInTrueDepthCamera],
-      mediaType: .video,
-      position: .unspecified
-    )
-    return !discovery.devices.isEmpty
-    #endif
+    MediaPipeCameraSupport.isCameraHardwareAvailable
   }
 
   func setFrameHandler(_ handler: (@Sendable (SendableSampleBuffer, Int) -> Void)?) {
     callbackState.withLock { state in
       state.onFrame = handler
       state.lastTimestampMs = 0
+      state.isProcessingFrame = false
     }
   }
 
-  func start(position: CameraPositionOption) async -> CameraSessionState {
+  func markFrameComplete() {
+    callbackState.withLock { state in
+      state.isProcessingFrame = false
+    }
+  }
+
+  func start(position: CameraPositionOption) async -> CameraOutcome {
     guard Self.isCameraHardwareAvailable else {
-      return .unavailableOnSimulator
+      return CameraOutcome(
+        state: .unavailableOnSimulator,
+        position: position,
+        isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+      )
     }
 
     let status = AVCaptureDevice.authorizationStatus(for: .video)
@@ -208,37 +220,65 @@ final class LiveCameraSessionController: NSObject, AVCaptureVideoDataOutputSampl
     case .notDetermined:
       let granted = await AVCaptureDevice.requestAccess(for: .video)
       if !granted {
-        return .permissionDenied
+        return CameraOutcome(
+          state: .permissionDenied,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+        )
       }
     case .denied, .restricted:
-      return .permissionDenied
+      return CameraOutcome(
+        state: .permissionDenied,
+        position: position,
+        isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+      )
     @unknown default:
-      return .permissionDenied
+      return CameraOutcome(
+        state: .permissionDenied,
+        position: position,
+        isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+      )
     }
 
     return await withCheckedContinuation { continuation in
       sessionQueue.async { [weak self] in
         guard let self else {
-          continuation.resume(returning: .idle)
+          continuation.resume(
+            returning: CameraOutcome(
+              state: .idle,
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+            )
+          )
           return
         }
-        let result = self.configureAndStartOnSessionQueue(position: position)
+        let result = self.configureAndStartOnSessionQueue(position: position, isSwitch: false)
         continuation.resume(returning: result)
       }
     }
   }
 
-  func switchCamera(to position: CameraPositionOption) async -> CameraSessionState {
+  func switchCamera(to position: CameraPositionOption) async -> CameraOutcome {
     guard Self.isCameraHardwareAvailable else {
-      return .unavailableOnSimulator
+      return CameraOutcome(
+        state: .unavailableOnSimulator,
+        position: position,
+        isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+      )
     }
     return await withCheckedContinuation { continuation in
       sessionQueue.async { [weak self] in
         guard let self else {
-          continuation.resume(returning: .idle)
+          continuation.resume(
+            returning: CameraOutcome(
+              state: .idle,
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+            )
+          )
           return
         }
-        let result = self.configureAndStartOnSessionQueue(position: position)
+        let result = self.configureAndStartOnSessionQueue(position: position, isSwitch: true)
         continuation.resume(returning: result)
       }
     }
@@ -247,6 +287,7 @@ final class LiveCameraSessionController: NSObject, AVCaptureVideoDataOutputSampl
   func stop() async {
     callbackState.withLock { state in
       state.onFrame = nil
+      state.isProcessingFrame = false
     }
     await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
       sessionQueue.async { [weak self] in
@@ -259,64 +300,111 @@ final class LiveCameraSessionController: NSObject, AVCaptureVideoDataOutputSampl
   }
 
   private func configureAndStartOnSessionQueue(
-    position: CameraPositionOption
-  ) -> CameraSessionState {
-    let device =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position.avPosition)
-      ?? AVCaptureDevice.default(for: .video)
-
-    guard let device else {
-      return .unavailableOnSimulator
+    position: CameraPositionOption,
+    isSwitch: Bool
+  ) -> CameraOutcome {
+    let preferred = position.avPosition
+    let shouldReuseExisting: Bool
+    if isConfigured && !isSwitch && !session.inputs.isEmpty {
+      #if os(macOS)
+      shouldReuseExisting = true
+      #else
+      shouldReuseExisting = (currentPosition == preferred)
+      #endif
+    } else {
+      shouldReuseExisting = false
     }
 
-    let input: AVCaptureDeviceInput
-    do {
-      input = try AVCaptureDeviceInput(device: device)
-    } catch {
-      return .failed("Unable to access camera input: \(error.localizedDescription)")
-    }
+    if !shouldReuseExisting {
+      let chosenCamera: AVCaptureDevice?
+      if isSwitch {
+        chosenCamera = MediaPipeCameraSupport.nextCameraDevice(
+          after: currentDeviceUniqueID,
+          preferredPosition: preferred
+        )
+      } else {
+        chosenCamera = MediaPipeCameraSupport.cameraDevice(for: preferred)
+      }
 
-    session.beginConfiguration()
-    session.sessionPreset = .hd1280x720
+      guard let device = chosenCamera else {
+        return CameraOutcome(
+          state: .unavailableOnSimulator,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: preferred)
+        )
+      }
 
-    for existingInput in session.inputs {
-      session.removeInput(existingInput)
-    }
+      if !(isConfigured && !session.inputs.isEmpty && currentDeviceUniqueID == device.uniqueID) {
+        let input: AVCaptureDeviceInput
+        do {
+          input = try AVCaptureDeviceInput(device: device)
+        } catch {
+          return CameraOutcome(
+            state: .failed("Unable to access camera input: \(error.localizedDescription)"),
+            position: position,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: currentPosition)
+          )
+        }
 
-    guard session.canAddInput(input) else {
-      session.commitConfiguration()
-      return .failed("Unable to attach camera input to capture session.")
-    }
-    session.addInput(input)
+        session.beginConfiguration()
+        session.sessionPreset = .hd1280x720
 
-    if !session.outputs.contains(videoOutput) {
-      videoOutput.alwaysDiscardsLateVideoFrames = true
-      videoOutput.videoSettings = [
-        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-      ]
-      videoOutput.setSampleBufferDelegate(self, queue: outputQueue)
-      guard session.canAddOutput(videoOutput) else {
+        for existingInput in session.inputs {
+          session.removeInput(existingInput)
+        }
+
+        guard session.canAddInput(input) else {
+          session.commitConfiguration()
+          return CameraOutcome(
+            state: .failed("Unable to attach camera input to capture session."),
+            position: position,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: currentPosition)
+          )
+        }
+        session.addInput(input)
+
+        if !session.outputs.contains(videoOutput) {
+          videoOutput.alwaysDiscardsLateVideoFrames = true
+          videoOutput.videoSettings = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+          ]
+          videoOutput.setSampleBufferDelegate(self, queue: outputQueue)
+          guard session.canAddOutput(videoOutput) else {
+            session.commitConfiguration()
+            return CameraOutcome(
+              state: .failed("Unable to attach video output to capture session."),
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: currentPosition)
+            )
+          }
+          session.addOutput(videoOutput)
+        }
+
+        currentDeviceUniqueID = device.uniqueID
+        currentPosition = device.position
+        MediaPipeCameraSupport.configureVideoConnection(
+          videoOutput.connection(with: .video),
+          position: currentPosition
+        )
         session.commitConfiguration()
-        return .failed("Unable to attach video output to capture session.")
-      }
-      session.addOutput(videoOutput)
-    }
-
-    if let connection = videoOutput.connection(with: .video) {
-      if connection.isVideoRotationAngleSupported(90) {
-        connection.videoRotationAngle = 90
-      }
-      if connection.isVideoMirroringSupported {
-        connection.isVideoMirrored = (position == .front)
+        isConfigured = true
       }
     }
-
-    session.commitConfiguration()
 
     if !session.isRunning {
       session.startRunning()
     }
-    return .running
+    MediaPipeCameraSupport.configureVideoConnection(
+      videoOutput.connection(with: .video),
+      position: currentPosition
+    )
+
+    let resolvedOption: CameraPositionOption = currentPosition == .back ? .back : .front
+    return CameraOutcome(
+      state: .running,
+      position: resolvedOption,
+      isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: currentPosition)
+    )
   }
 
   func captureOutput(
@@ -327,7 +415,8 @@ final class LiveCameraSessionController: NSObject, AVCaptureVideoDataOutputSampl
     let nowMs = Int(Date().timeIntervalSince1970 * 1_000)
     let dispatch: ((@Sendable (SendableSampleBuffer, Int) -> Void), Int)? = callbackState.withLock {
       state in
-      guard let onFrame = state.onFrame else { return nil }
+      guard !state.isProcessingFrame, let onFrame = state.onFrame else { return nil }
+      state.isProcessingFrame = true
       let monotonicTimestamp = max(nowMs, state.lastTimestampMs + 1)
       state.lastTimestampMs = monotonicTimestamp
       return (onFrame, monotonicTimestamp)
@@ -352,17 +441,15 @@ public final class GestureRecognizerViewModel {
   public private(set) var activeTab: GestureWorkspaceTab = .gallery
   public private(set) var galleryMediaKind: GalleryMediaKind = .photo
   public private(set) var selectedSample: BundledGestureSample? = .thumbsUp
-  public private(set) var activeImage: UIImage?
+  public private(set) var activeImage: CGImage?
   public private(set) var activeMediaLabel: String = BundledGestureSample.thumbsUp.label
 
   // MARK: - Video Playback State
 
   public private(set) var activeVideoURL: URL?
-  public private(set) var videoPlayer: AVPlayer?
   public private(set) var videoSummary: GestureVideoRecognitionSummary?
   public private(set) var videoProgressCompleted: Int = 0
   public private(set) var videoProgressTotal: Int = 0
-  public private(set) var isVideoPlaying: Bool = false
   public private(set) var videoCurrentTimeMs: Int = 0
   public private(set) var videoDurationMs: Double = 0
 
@@ -391,6 +478,13 @@ public final class GestureRecognizerViewModel {
 
   public private(set) var cameraPosition: CameraPositionOption = .front
   public private(set) var cameraState: CameraSessionState = .idle
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .front
+  )
+
+  public var canSwitchCamera: Bool {
+    MediaPipeCameraSupport.canSwitchCamera
+  }
 
   var captureSession: AVCaptureSession {
     cameraController.session
@@ -402,14 +496,11 @@ public final class GestureRecognizerViewModel {
   private let resourceBundle: Bundle
   private let autoRecognizeOnInitialLoad: Bool
   private let cameraController = LiveCameraSessionController()
-  private let frameInFlightLock = OSAllocatedUnfairLock(initialState: false)
 
   private var hasStarted: Bool = false
-  private var imageCache: [String: UIImage] = [:]
+  private var imageCache: [String: CGImage] = [:]
   private var activeWorkTask: Task<Void, Never>?
   private var liveStreamTask: Task<Void, Never>?
-  private var videoTimeObserverToken: Any?
-  private var videoEndObserver: NSObjectProtocol?
   private var ownedTemporaryVideoURL: URL?
   private var generation: UInt64 = 0
 
@@ -521,26 +612,33 @@ public final class GestureRecognizerViewModel {
     await runDefaultSampleRecognition()
   }
 
-  /// Pauses active camera or video resources when the view disappears.
+  /// Pauses active camera resources when the view disappears or enters background.
   public func handleDisappear() async {
-    pauseVideo()
     if activeTab == .camera {
       await stopLiveCamera()
     }
   }
 
+  /// Restarts live camera capture if returning to foreground while Live Camera is active.
+  public func handleSceneActive() async {
+    guard activeTab == .camera, cameraState == .idle || cameraState == .permissionDenied else {
+      return
+    }
+    await startLiveCamera()
+  }
+
   // MARK: - Sample Image Access
 
-  public func image(for sample: BundledGestureSample) -> UIImage? {
+  public func image(for sample: BundledGestureSample) -> CGImage? {
     loadBundledImage(for: sample)
   }
 
-  private func loadBundledImage(for sample: BundledGestureSample) -> UIImage? {
+  private func loadBundledImage(for sample: BundledGestureSample) -> CGImage? {
     if let cached = imageCache[sample.id] {
       return cached
     }
     guard let url = sample.url(in: resourceBundle),
-      let rawImage = UIImage(contentsOfFile: url.path)
+      let rawImage = SampleImageIO.decodeUprightCGImage(at: url)
     else {
       return nil
     }
@@ -662,10 +760,10 @@ public final class GestureRecognizerViewModel {
     return await recognizeImage(image, label: sample.label, keepSampleSelection: true)
   }
 
-  /// Recognizes gestures in an arbitrary `UIImage` (`IMAGE` mode).
+  /// Recognizes gestures in an arbitrary `CGImage` (`IMAGE` mode).
   @discardableResult
   public func recognizeImage(
-    _ image: UIImage,
+    _ image: CGImage,
     label: String = "Photo Library",
     keepSampleSelection: Bool = false
   ) async -> GestureRecognitionResult? {
@@ -676,7 +774,7 @@ public final class GestureRecognizerViewModel {
     }
     activeMediaLabel = label
 
-    let normalized: UIImage
+    let normalized: CGImage
     do {
       normalized = try GestureRecognizerHelper.normalizeImage(image)
     } catch {
@@ -717,15 +815,15 @@ public final class GestureRecognizerViewModel {
     _ data: Data,
     label: String = "Photo Library"
   ) async -> GestureRecognitionResult? {
-    guard let image = UIImage(data: data) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(from: data) else {
       errorMessage = "Unable to decode selected image."
       return nil
     }
     return await recognizeImage(image, label: label)
   }
 
-  /// Analyzes a local video file in `VIDEO` running mode and binds an `AVPlayer` with synchronized
-  /// frame-level hand landmark & gesture overlays.
+  /// Analyzes a local video file in `VIDEO` running mode with frame-level hand landmark & gesture
+  /// overlays synchronized to playback time.
   @discardableResult
   public func recognizeVideo(
     at url: URL,
@@ -746,11 +844,6 @@ public final class GestureRecognizerViewModel {
     videoSummary = nil
     videoProgressCompleted = 0
     videoProgressTotal = 0
-
-    let player = AVPlayer(url: url)
-    player.actionAtItemEnd = .pause
-    videoPlayer = player
-    attachVideoObservers(to: player)
 
     // Always reload a fresh `.video` instance so timestamps restart cleanly from 0 ms.
     guard await loadRecognizer(for: .video, forceReload: true) else {
@@ -794,7 +887,7 @@ public final class GestureRecognizerViewModel {
   /// Runs single-frame video recognition directly (for validation harnesses & tests).
   @discardableResult
   public func recognizeVideoFrame(
-    _ image: UIImage,
+    _ image: CGImage,
     timestampMs: Int
   ) async -> GestureRecognitionResult? {
     guard await loadRecognizer(for: .video) else {
@@ -812,35 +905,14 @@ public final class GestureRecognizerViewModel {
     }
   }
 
-  // MARK: - Video Playback Controls
+  // MARK: - Video Playback Sync
 
-  public func toggleVideoPlayback() {
-    guard let videoPlayer else { return }
-    if isVideoPlaying {
-      pauseVideo()
-    } else {
-      if videoDurationMs > 0 && Double(videoCurrentTimeMs) >= videoDurationMs - 100 {
-        videoPlayer.seek(to: .zero)
-        videoCurrentTimeMs = 0
-        galleryResult = videoSummary?.result(at: 0)
-      }
-      videoPlayer.play()
-      isVideoPlaying = true
-    }
-  }
-
-  public func pauseVideo() {
-    videoPlayer?.pause()
-    isVideoPlaying = false
-  }
-
-  public func seekVideo(toMs timestampMs: Int) {
-    guard let videoPlayer else { return }
-    let clamped = max(0, min(timestampMs, Int(videoDurationMs)))
-    let target = CMTime(value: Int64(clamped), timescale: 1_000)
-    videoPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+  public func updateVideoPlaybackTime(milliseconds: Int) {
+    let clamped = max(0, milliseconds)
     videoCurrentTimeMs = clamped
-    galleryResult = videoSummary?.result(at: clamped)
+    if let frameResult = videoSummary?.result(at: clamped) {
+      galleryResult = frameResult
+    }
   }
 
   // MARK: - Interactive UI Triggers (Immediate Zero-Extra-Click Actions)
@@ -887,7 +959,6 @@ public final class GestureRecognizerViewModel {
         }
       }
     case .camera:
-      pauseVideo()
       await startLiveCamera()
     }
   }
@@ -905,7 +976,10 @@ public final class GestureRecognizerViewModel {
       cameraState = .unavailableOnSimulator
       return
     }
-    cameraState = await cameraController.switchCamera(to: cameraPosition)
+    let outcome = await cameraController.switchCamera(to: cameraPosition)
+    cameraState = outcome.state
+    cameraPosition = outcome.position
+    isVideoMirrored = outcome.isMirrored
   }
 
   public func triggerUpdateSettings(
@@ -927,6 +1001,7 @@ public final class GestureRecognizerViewModel {
       )
       if loaded && self.activeTab == .camera {
         await self.attachLiveStreamConsumer()
+        self.cameraController.markFrameComplete()
       }
     }
   }
@@ -973,28 +1048,25 @@ public final class GestureRecognizerViewModel {
 
     await attachLiveStreamConsumer()
 
-    let state = await cameraController.start(position: cameraPosition)
-    cameraState = state
+    let outcome = await cameraController.start(position: cameraPosition)
+    cameraState = outcome.state
+    cameraPosition = outcome.position
+    isVideoMirrored = outcome.isMirrored
 
-    if state == .running {
+    if outcome.state == .running {
       let helperRef = helper
-      let inFlightLock = frameInFlightLock
+      let cameraControllerRef = cameraController
       cameraController.setFrameHandler { sampleBuffer, timestampMs in
-        let shouldDispatch = inFlightLock.withLock { isInFlight -> Bool in
-          if isInFlight { return false }
-          isInFlight = true
-          return true
-        }
-        guard shouldDispatch else { return }
         Task {
-          defer {
-            inFlightLock.withLock { $0 = false }
+          do {
+            try await helperRef.recognizeAsync(
+              sampleBuffer: sampleBuffer,
+              orientation: .up,
+              timestampMs: timestampMs
+            )
+          } catch {
+            cameraControllerRef.markFrameComplete()
           }
-          try? await helperRef.recognizeAsync(
-            sampleBuffer: sampleBuffer,
-            orientation: .up,
-            timestampMs: timestampMs
-          )
         }
       }
     } else {
@@ -1006,10 +1078,12 @@ public final class GestureRecognizerViewModel {
   private func attachLiveStreamConsumer() async {
     liveStreamTask?.cancel()
     liveStreamTask = nil
+    let cameraControllerRef = cameraController
     do {
       let stream = try await helper.liveStreamResults()
       liveStreamTask = Task { @MainActor [weak self] in
         for await item in stream {
+          defer { cameraControllerRef.markFrameComplete() }
           guard let self, !Task.isCancelled else { break }
           switch item {
           case .success(let result):
@@ -1068,47 +1142,7 @@ public final class GestureRecognizerViewModel {
     }
   }
 
-  private func attachVideoObservers(to player: AVPlayer) {
-    let interval = CMTime(value: 1, timescale: 20)
-    videoTimeObserverToken = player.addPeriodicTimeObserver(
-      forInterval: interval,
-      queue: .main
-    ) { [weak self] time in
-      Task { @MainActor [weak self] in
-        guard let self else { return }
-        let seconds = CMTimeGetSeconds(time)
-        guard seconds.isFinite else { return }
-        let ms = max(0, Int((seconds * 1_000.0).rounded()))
-        self.videoCurrentTimeMs = ms
-        if let frameResult = self.videoSummary?.result(at: ms) {
-          self.galleryResult = frameResult
-        }
-      }
-    }
-
-    videoEndObserver = NotificationCenter.default.addObserver(
-      forName: .AVPlayerItemDidPlayToEndTime,
-      object: player.currentItem,
-      queue: .main
-    ) { [weak self] _ in
-      Task { @MainActor [weak self] in
-        self?.isVideoPlaying = false
-      }
-    }
-  }
-
   private func clearVideoState() {
-    if let token = videoTimeObserverToken, let player = videoPlayer {
-      player.removeTimeObserver(token)
-    }
-    videoTimeObserverToken = nil
-    if let observer = videoEndObserver {
-      NotificationCenter.default.removeObserver(observer)
-    }
-    videoEndObserver = nil
-    videoPlayer?.pause()
-    videoPlayer = nil
-    isVideoPlaying = false
     videoSummary = nil
     videoProgressCompleted = 0
     videoProgressTotal = 0

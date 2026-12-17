@@ -15,9 +15,12 @@
 @preconcurrency import AVFoundation
 import CoreGraphics
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 private import MediaPipeTasksVision
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Supported MediaPipe hand landmarker models bundled with this sample.
 public enum HandLandmarkerModelOption: String, CaseIterable, Identifiable, Sendable {
@@ -368,19 +371,35 @@ public typealias HandLandmarkerLiveStreamHandler =
 private final class LiveStreamResultBridge: @unchecked Sendable {
   private let lock = NSLock()
   private var pendingSubmissions: [Int: (start: ContinuousClock.Instant, imageSize: CGSize)] = [:]
+  private var isInvalidated = false
   private let handler: HandLandmarkerLiveStreamHandler
 
   init(handler: @escaping HandLandmarkerLiveStreamHandler) {
     self.handler = handler
   }
 
+  func invalidate() {
+    lock.lock()
+    isInvalidated = true
+    pendingSubmissions.removeAll(keepingCapacity: false)
+    lock.unlock()
+  }
+
   func recordSubmission(timestampMs: Int, start: ContinuousClock.Instant, imageSize: CGSize) {
     lock.lock()
-    pendingSubmissions[timestampMs] = (start, imageSize)
-    if pendingSubmissions.count > 64 {
-      let cutoff = timestampMs - 10_000
-      pendingSubmissions = pendingSubmissions.filter { $0.key >= cutoff }
+    if !isInvalidated {
+      pendingSubmissions[timestampMs] = (start, imageSize)
+      if pendingSubmissions.count > 64 {
+        let cutoff = timestampMs - 10_000
+        pendingSubmissions = pendingSubmissions.filter { $0.key >= cutoff }
+      }
     }
+    lock.unlock()
+  }
+
+  func removeSubmission(timestampMs: Int) {
+    lock.lock()
+    pendingSubmissions.removeValue(forKey: timestampMs)
     lock.unlock()
   }
 
@@ -389,9 +408,13 @@ private final class LiveStreamResultBridge: @unchecked Sendable {
     timestampInMilliseconds: Int
   ) {
     let submission: (start: ContinuousClock.Instant, imageSize: CGSize)?
+    let invalidated: Bool
     lock.lock()
-    submission = pendingSubmissions.removeValue(forKey: timestampInMilliseconds)
+    invalidated = isInvalidated
+    submission = invalidated ? nil : pendingSubmissions.removeValue(forKey: timestampInMilliseconds)
     lock.unlock()
+
+    guard !invalidated else { return }
 
     let result: HandLandmarkerResult
     switch outcome {
@@ -418,10 +441,13 @@ private final class LiveStreamSubmissionBox: @unchecked Sendable {
   private let lock = NSLock()
   private var landmarker: HandLandmarker?
   private var bridge: LiveStreamResultBridge?
+  private var generation: UInt64 = 0
   private var lastTimestampMs: Int = -1
 
   func install(landmarker: HandLandmarker?, bridge: LiveStreamResultBridge?) {
     lock.lock()
+    self.generation &+= 1
+    self.bridge?.invalidate()
     self.landmarker = landmarker
     self.bridge = bridge
     self.lastTimestampMs = -1
@@ -434,7 +460,7 @@ private final class LiveStreamSubmissionBox: @unchecked Sendable {
 
   func submit(
     sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation,
+    orientation: CGImagePropertyOrientation,
     timestampMs: Int?
   ) throws {
     let imageSize: CGSize
@@ -453,7 +479,10 @@ private final class LiveStreamSubmissionBox: @unchecked Sendable {
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(sampleBuffer: sampleBuffer, orientation: orientation)
+      mpImage = try MPImage(
+        sampleBuffer: sampleBuffer,
+        orientation: HandLandmarkerHelper.mpImageOrientation(from: orientation)
+      )
     } catch {
       throw HandLandmarkerError.invalidInput(error.localizedDescription)
     }
@@ -461,15 +490,19 @@ private final class LiveStreamSubmissionBox: @unchecked Sendable {
     try submitMPImage(mpImage, imageSize: imageSize, timestampMs: timestampMs)
   }
 
-  func submit(image: UIImage, timestampMs: Int?) throws {
+  func submit(image: CGImage, timestampMs: Int?) throws {
     let normalized = try HandLandmarkerHelper.normalizedRGBAImage(from: image)
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: normalized)
+      mpImage = try MPImage(cgImage: normalized)
     } catch {
       throw HandLandmarkerError.invalidInput(error.localizedDescription)
     }
-    try submitMPImage(mpImage, imageSize: normalized.size, timestampMs: timestampMs)
+    try submitMPImage(
+      mpImage,
+      imageSize: CGSize(width: normalized.width, height: normalized.height),
+      timestampMs: timestampMs
+    )
   }
 
   private func submitMPImage(_ mpImage: MPImage, imageSize: CGSize, timestampMs: Int?) throws {
@@ -478,7 +511,7 @@ private final class LiveStreamSubmissionBox: @unchecked Sendable {
       lock.unlock()
       throw HandLandmarkerError.notInitialized
     }
-    let candidateMs = timestampMs ?? Int(Date().timeIntervalSince1970 * 1_000.0)
+    let candidateMs = timestampMs ?? Int(ProcessInfo.processInfo.systemUptime * 1_000.0)
     let resolvedMs = max(candidateMs, lastTimestampMs + 1)
     lastTimestampMs = resolvedMs
     let bridge = self.bridge
@@ -488,6 +521,7 @@ private final class LiveStreamSubmissionBox: @unchecked Sendable {
       try landmarker.detectAsync(image: mpImage, timestampInMilliseconds: resolvedMs)
       lock.unlock()
     } catch {
+      bridge?.removeSubmission(timestampMs: resolvedMs)
       lock.unlock()
       throw HandLandmarkerError.inferenceFailed(error.localizedDescription)
     }
@@ -619,14 +653,14 @@ public actor HandLandmarkerHelper {
 
   // MARK: - IMAGE Mode
 
-  /// Runs synchronous hand landmarking on a single `UIImage` (`.image` running mode).
-  public func detect(image: UIImage) throws -> HandLandmarkerFrameResult {
+  /// Runs synchronous hand landmarking on a single `CGImage` (`.image` running mode).
+  public func detect(image: CGImage) throws -> HandLandmarkerFrameResult {
     let landmarker = try requireLandmarker(for: .image)
     let normalized = try Self.normalizedRGBAImage(from: image)
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: normalized)
+      mpImage = try MPImage(cgImage: normalized)
     } catch {
       throw HandLandmarkerError.invalidInput(error.localizedDescription)
     }
@@ -643,13 +677,13 @@ public actor HandLandmarkerHelper {
       result: result,
       inferenceTimeMs: Self.elapsedMilliseconds(since: start),
       timestampMs: 0,
-      imageSize: normalized.size
+      imageSize: CGSize(width: normalized.width, height: normalized.height)
     )
   }
 
   /// Decodes raw image bytes and runs hand landmarking in `.image` mode.
   public func detect(imageData: Data) throws -> HandLandmarkerFrameResult {
-    guard let image = UIImage(data: imageData) else {
+    guard let image = SampleImageIO.decodeUprightCGImage(from: imageData) else {
       throw HandLandmarkerError.invalidInput("Unable to decode image data.")
     }
     return try detect(image: image)
@@ -670,7 +704,7 @@ public actor HandLandmarkerHelper {
 
   /// Runs hand landmarking on a single video frame with a monotonically increasing timestamp.
   public func detectVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) throws -> HandLandmarkerFrameResult {
     let landmarker = try requireLandmarker(for: .video)
@@ -678,7 +712,7 @@ public actor HandLandmarkerHelper {
 
     let mpImage: MPImage
     do {
-      mpImage = try MPImage(uiImage: normalized)
+      mpImage = try MPImage(cgImage: normalized)
     } catch {
       throw HandLandmarkerError.invalidInput(error.localizedDescription)
     }
@@ -701,7 +735,7 @@ public actor HandLandmarkerHelper {
       result: result,
       inferenceTimeMs: Self.elapsedMilliseconds(since: start),
       timestampMs: resolvedTimestampMs,
-      imageSize: normalized.size
+      imageSize: CGSize(width: normalized.width, height: normalized.height)
     )
   }
 
@@ -749,10 +783,9 @@ public actor HandLandmarkerHelper {
         continue
       }
 
-      let frameImage = UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
-      videoSize = frameImage.size
+      videoSize = CGSize(width: cgImage.width, height: cgImage.height)
 
-      let frameResult = try detectVideoFrame(image: frameImage, timestampMs: timestampMs)
+      let frameResult = try detectVideoFrame(image: cgImage, timestampMs: timestampMs)
       frames.append(frameResult)
       totalInferenceMs += frameResult.inferenceTimeMs
       progressHandler?(index + 1, frameCount)
@@ -773,8 +806,8 @@ public actor HandLandmarkerHelper {
 
   // MARK: - LIVE_STREAM Mode
 
-  /// Submits a still `UIImage` frame asynchronously in `.liveStream` mode.
-  public func detectLiveStream(image: UIImage, timestampMs: Int? = nil) throws {
+  /// Submits a still `CGImage` frame asynchronously in `.liveStream` mode.
+  public func detectLiveStream(image: CGImage, timestampMs: Int? = nil) throws {
     _ = try requireLandmarker(for: .liveStream)
     try liveStreamBox.submit(image: image, timestampMs: timestampMs)
   }
@@ -783,7 +816,7 @@ public actor HandLandmarkerHelper {
   /// the sample buffer across actor hops.
   public nonisolated func detectLiveStreamSampleBuffer(
     _ sampleBuffer: CMSampleBuffer,
-    orientation: UIImage.Orientation = .up,
+    orientation: CGImagePropertyOrientation = .up,
     timestampMs: Int? = nil
   ) throws {
     try liveStreamBox.submit(
@@ -810,41 +843,63 @@ public actor HandLandmarkerHelper {
     return handLandmarker
   }
 
-  /// Normalizes any `UIImage` (including EXIF-rotated or non-RGBA Photos library images) into an
-  /// upright `.up` 32-bit sRGB RGBA image so MediaPipe inference and SwiftUI overlays share exact
-  /// pixel coordinates.
-  public static func normalizedRGBAImage(from image: UIImage) throws -> UIImage {
-    if image.imageOrientation == .up,
-      let cgImage = image.cgImage,
-      cgImage.bitsPerComponent == 8,
-      cgImage.bitsPerPixel == 32,
-      cgImage.colorSpace?.model == .rgb,
-      isSupportedAlpha(cgImage.alphaInfo)
+  /// Normalizes any `CGImage` into an 8-bit sRGB RGBA image so MediaPipe inference and SwiftUI
+  /// overlays share exact pixel coordinates.
+  public static func normalizedRGBAImage(from image: CGImage) throws -> CGImage {
+    guard image.width > 0, image.height > 0 else {
+      throw HandLandmarkerError.invalidInput("Input image has zero dimensions.")
+    }
+    if image.bitsPerComponent == 8,
+      image.bitsPerPixel == 32,
+      image.colorSpace?.model == .rgb,
+      isSupportedAlpha(image.alphaInfo)
     {
-      if image.scale == 1.0 {
-        return image
-      }
-      return UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
+      return image
     }
 
-    let pixelWidth = max(1, Int((image.size.width * image.scale).rounded()))
-    let pixelHeight = max(1, Int((image.size.height * image.scale).rounded()))
-    let targetSize = CGSize(width: pixelWidth, height: pixelHeight)
-
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1.0
-    format.opaque = false
-    format.preferredRange = .standard
-
-    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-    let rendered = renderer.image { _ in
-      image.draw(in: CGRect(origin: .zero, size: targetSize))
-    }
-
-    guard let cgImage = rendered.cgImage else {
+    let pixelWidth = image.width
+    let pixelHeight = image.height
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo =
+      CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: pixelWidth,
+        height: pixelHeight,
+        bitsPerComponent: 8,
+        bytesPerRow: pixelWidth * 4,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
       throw HandLandmarkerError.invalidInput("Unable to render upright RGBA bitmap from image.")
     }
-    return UIImage(cgImage: cgImage, scale: 1.0, orientation: .up)
+    context.draw(image, in: CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
+
+    guard let rendered = context.makeImage() else {
+      throw HandLandmarkerError.invalidInput("Unable to render upright RGBA bitmap from image.")
+    }
+    return rendered
+  }
+
+  fileprivate nonisolated static func mpImageOrientation(
+    from orientation: CGImagePropertyOrientation
+  ) -> MPImageOrientation {
+    #if canImport(UIKit)
+    switch orientation {
+    case .up: return .up
+    case .upMirrored: return .upMirrored
+    case .down: return .down
+    case .downMirrored: return .downMirrored
+    case .left: return .left
+    case .leftMirrored: return .leftMirrored
+    case .right: return .right
+    case .rightMirrored: return .rightMirrored
+    }
+    #else
+    return orientation
+    #endif
   }
 
   private static func isSupportedAlpha(_ alphaInfo: CGImageAlphaInfo) -> Bool {

@@ -13,12 +13,13 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import Foundation
 import ImageIO
 import MediaPipeSampleUI
 import Observation
+import os
 import QuartzCore
-import UIKit
 
 // MARK: - Bundled Samples & Workspace State
 
@@ -147,6 +148,18 @@ public struct PoseRegionVisibility: Identifiable, Equatable, Sendable {
 private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   @unchecked Sendable
 {
+  struct CameraOutcome: Sendable {
+    let state: PoseCameraState
+    let position: PoseCameraPosition
+    let isMirrored: Bool
+  }
+
+  private struct CallbackState {
+    var lastTimestampMs: Int = 0
+    var isReceivingFrames: Bool = false
+    var isProcessingFrame: Bool = false
+  }
+
   let session = AVCaptureSession()
   private let sessionQueue = DispatchQueue(
     label: "com.google.mediapipe.poselandmarker.camera.session"
@@ -157,10 +170,11 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
   )
   private let videoOutput = AVCaptureVideoDataOutput()
   private let helper: PoseLandmarkerHelper
-  private var lastTimestampMs: Int = 0
+  private let callbackLock = OSAllocatedUnfairLock(initialState: CallbackState())
   private var isConfigured = false
+  private var currentDeviceUniqueID: String?
   private var activePosition: PoseCameraPosition = .back
-  private var isReceivingFrames = false
+  private var resolvedPosition: AVCaptureDevice.Position = .back
 
   init(helper: PoseLandmarkerHelper) {
     self.helper = helper
@@ -168,34 +182,31 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
   }
 
   static var isCameraHardwareAvailable: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    let discovery = AVCaptureDevice.DiscoverySession(
-      deviceTypes: [.builtInWideAngleCamera, .builtInDualCamera, .builtInTripleCamera],
-      mediaType: .video,
-      position: .unspecified
-    )
-    return !discovery.devices.isEmpty
-    #endif
+    MediaPipeCameraSupport.isCameraHardwareAvailable
   }
 
   static var canFlipCamera: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    let front = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
-    let back = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
-    return front != nil && back != nil
-    #endif
+    MediaPipeCameraSupport.canSwitchCamera
+  }
+
+  func markFrameComplete() {
+    callbackLock.withLock { state in
+      state.isProcessingFrame = false
+    }
   }
 
   func start(
     position: PoseCameraPosition,
-    completion: @escaping @Sendable (PoseCameraState) -> Void
+    completion: @escaping @Sendable (CameraOutcome) -> Void
   ) {
     guard Self.isCameraHardwareAvailable else {
-      completion(.simulatorUnavailable)
+      completion(
+        CameraOutcome(
+          state: .simulatorUnavailable,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+        )
+      )
       return
     }
 
@@ -209,43 +220,90 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
         if granted {
           self.startAuthorizedSession(position: position, completion: completion)
         } else {
-          completion(.permissionDenied)
+          completion(
+            CameraOutcome(
+              state: .permissionDenied,
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+            )
+          )
         }
       }
     case .denied, .restricted:
-      completion(.permissionDenied)
+      completion(
+        CameraOutcome(
+          state: .permissionDenied,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+        )
+      )
     @unknown default:
-      completion(.permissionDenied)
+      completion(
+        CameraOutcome(
+          state: .permissionDenied,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+        )
+      )
     }
   }
 
   func switchPosition(
     to position: PoseCameraPosition,
-    completion: @escaping @Sendable (PoseCameraState) -> Void
+    completion: @escaping @Sendable (CameraOutcome) -> Void
   ) {
     guard Self.isCameraHardwareAvailable else {
-      completion(.simulatorUnavailable)
+      completion(
+        CameraOutcome(
+          state: .simulatorUnavailable,
+          position: position,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+        )
+      )
       return
     }
     sessionQueue.async { [weak self] in
       guard let self else { return }
       self.activePosition = position
-      if self.configureSessionInput(position: position) {
+      if self.configureSessionInput(position: position, isSwitch: true) {
         if !self.session.isRunning {
           self.session.startRunning()
         }
-        self.isReceivingFrames = true
-        completion(.running)
+        MediaPipeCameraSupport.configureVideoConnection(
+          self.videoOutput.connection(with: .video),
+          position: self.resolvedPosition
+        )
+        self.callbackLock.withLock { state in
+          state.isReceivingFrames = true
+          state.isProcessingFrame = false
+        }
+        let resolvedOption: PoseCameraPosition = self.resolvedPosition == .front ? .front : .back
+        completion(
+          CameraOutcome(
+            state: .running,
+            position: resolvedOption,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.resolvedPosition)
+          )
+        )
       } else {
-        completion(.failed("Unable to switch to the \(position.rawValue) camera."))
+        completion(
+          CameraOutcome(
+            state: .failed("Unable to switch to the \(position.rawValue) camera."),
+            position: position,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.resolvedPosition)
+          )
+        )
       }
     }
   }
 
   func stop() {
+    callbackLock.withLock { state in
+      state.isReceivingFrames = false
+      state.isProcessingFrame = false
+    }
     sessionQueue.async { [weak self] in
       guard let self else { return }
-      self.isReceivingFrames = false
       if self.session.isRunning {
         self.session.stopRunning()
       }
@@ -254,7 +312,7 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
 
   private func startAuthorizedSession(
     position: PoseCameraPosition,
-    completion: @escaping @Sendable (PoseCameraState) -> Void
+    completion: @escaping @Sendable (CameraOutcome) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
@@ -264,9 +322,15 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
         self.session.beginConfiguration()
         self.session.sessionPreset = .hd1280x720
 
-        guard self.attachInputLocked(position: position) else {
+        guard self.attachInputLocked(position: position, isSwitch: false) else {
           self.session.commitConfiguration()
-          completion(.failed("Could not access the device camera."))
+          completion(
+            CameraOutcome(
+              state: .failed("Could not access the device camera."),
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: position.avPosition)
+            )
+          )
           return
         }
 
@@ -278,42 +342,107 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
 
         guard self.session.canAddOutput(self.videoOutput) else {
           self.session.commitConfiguration()
-          completion(.failed("Could not configure camera video output."))
+          completion(
+            CameraOutcome(
+              state: .failed("Could not configure camera video output."),
+              position: position,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.resolvedPosition)
+            )
+          )
           return
         }
         self.session.addOutput(self.videoOutput)
-        self.configureOutputConnectionLocked(position: position)
+        MediaPipeCameraSupport.configureVideoConnection(
+          self.videoOutput.connection(with: .video),
+          position: self.resolvedPosition
+        )
         self.session.commitConfiguration()
         self.isConfigured = true
       } else {
-        _ = self.configureSessionInput(position: position)
+        _ = self.configureSessionInput(position: position, isSwitch: false)
       }
 
-      self.isReceivingFrames = true
+      self.callbackLock.withLock { state in
+        state.isReceivingFrames = true
+        state.isProcessingFrame = false
+      }
       if !self.session.isRunning {
         self.session.startRunning()
       }
-      completion(.running)
+      MediaPipeCameraSupport.configureVideoConnection(
+        self.videoOutput.connection(with: .video),
+        position: self.resolvedPosition
+      )
+      let resolvedOption: PoseCameraPosition = self.resolvedPosition == .front ? .front : .back
+      completion(
+        CameraOutcome(
+          state: .running,
+          position: resolvedOption,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.resolvedPosition)
+        )
+      )
     }
   }
 
-  private func configureSessionInput(position: PoseCameraPosition) -> Bool {
+  private func configureSessionInput(position: PoseCameraPosition, isSwitch: Bool) -> Bool {
+    if isConfigured && !isSwitch && !session.inputs.isEmpty {
+      #if os(macOS)
+      return true
+      #else
+      if resolvedPosition == position.avPosition {
+        return true
+      }
+      #endif
+    }
+
+    let device: AVCaptureDevice?
+    if isSwitch {
+      device = MediaPipeCameraSupport.nextCameraDevice(
+        after: currentDeviceUniqueID,
+        preferredPosition: position.avPosition
+      )
+    } else {
+      device = MediaPipeCameraSupport.cameraDevice(for: position.avPosition)
+    }
+    guard let device else { return false }
+
+    if isConfigured && !session.inputs.isEmpty && currentDeviceUniqueID == device.uniqueID {
+      return true
+    }
+
+    guard let input = try? AVCaptureDeviceInput(device: device) else {
+      return false
+    }
+
     session.beginConfiguration()
     for existingInput in session.inputs {
       session.removeInput(existingInput)
     }
-    let attached = attachInputLocked(position: position)
-    if attached {
-      configureOutputConnectionLocked(position: position)
+    guard session.canAddInput(input) else {
+      session.commitConfiguration()
+      return false
     }
+    session.addInput(input)
+    currentDeviceUniqueID = device.uniqueID
+    resolvedPosition = device.position
+    MediaPipeCameraSupport.configureVideoConnection(
+      videoOutput.connection(with: .video),
+      position: resolvedPosition
+    )
     session.commitConfiguration()
-    return attached
+    return true
   }
 
-  private func attachInputLocked(position: PoseCameraPosition) -> Bool {
-    let device =
-      AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position.avPosition)
-      ?? AVCaptureDevice.default(for: .video)
+  private func attachInputLocked(position: PoseCameraPosition, isSwitch: Bool) -> Bool {
+    let device: AVCaptureDevice?
+    if isSwitch {
+      device = MediaPipeCameraSupport.nextCameraDevice(
+        after: currentDeviceUniqueID,
+        preferredPosition: position.avPosition
+      )
+    } else {
+      device = MediaPipeCameraSupport.cameraDevice(for: position.avPosition)
+    }
     guard let device, let input = try? AVCaptureDeviceInput(device: device) else {
       return false
     }
@@ -321,18 +450,9 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
       return false
     }
     session.addInput(input)
+    currentDeviceUniqueID = device.uniqueID
+    resolvedPosition = device.position
     return true
-  }
-
-  private func configureOutputConnectionLocked(position: PoseCameraPosition) {
-    guard let connection = videoOutput.connection(with: .video) else { return }
-    if connection.isVideoRotationAngleSupported(90) {
-      connection.videoRotationAngle = 90
-    }
-    if connection.isVideoMirroringSupported {
-      connection.automaticallyAdjustsVideoMirroring = false
-      connection.isVideoMirrored = (position == .front)
-    }
   }
 
   func captureOutput(
@@ -340,15 +460,25 @@ private final class PoseCameraController: NSObject, AVCaptureVideoDataOutputSamp
     didOutput sampleBuffer: CMSampleBuffer,
     from connection: AVCaptureConnection
   ) {
-    guard isReceivingFrames else { return }
     let nowMs = Int((CACurrentMediaTime() * 1000.0).rounded())
-    let timestampMs = max(lastTimestampMs + 1, nowMs)
-    lastTimestampMs = timestampMs
-    try? helper.submitLiveStreamFrame(
-      sampleBuffer: sampleBuffer,
-      orientation: .up,
-      timestampMs: timestampMs
-    )
+    let timestampMs: Int? = callbackLock.withLock { state in
+      guard state.isReceivingFrames, !state.isProcessingFrame else { return nil }
+      state.isProcessingFrame = true
+      let nextTimestamp = max(state.lastTimestampMs + 1, nowMs)
+      state.lastTimestampMs = nextTimestamp
+      return nextTimestamp
+    }
+    guard let timestampMs else { return }
+
+    do {
+      try helper.submitLiveStreamFrame(
+        sampleBuffer: sampleBuffer,
+        orientation: .up,
+        timestampMs: timestampMs
+      )
+    } catch {
+      markFrameComplete()
+    }
   }
 }
 
@@ -373,7 +503,7 @@ public final class PoseLandmarkerViewModel {
   // MARK: Gallery Media & Detection State
 
   public private(set) var selectedSample: BundledPoseSample? = .warriorPose
-  public private(set) var galleryImage: UIImage?
+  public private(set) var galleryImage: CGImage?
   public private(set) var galleryMediaLabel: String = BundledPoseSample.warriorPose.label
   public private(set) var galleryMediaSubtitle: String = BundledPoseSample.warriorPose.subtitle
   public private(set) var isUsingCustomMedia: Bool = false
@@ -385,12 +515,15 @@ public final class PoseLandmarkerViewModel {
 
   public private(set) var detectionResult: PoseLandmarkerDetectionResult?
   public private(set) var liveResult: PoseLandmarkerDetectionResult?
-  public private(set) var segmentationOverlayImages: [UIImage] = []
+  public private(set) var segmentationOverlayImages: [CGImage] = []
 
   // MARK: Camera State
 
   public private(set) var cameraState: PoseCameraState = .idle
   public private(set) var cameraPosition: PoseCameraPosition = .back
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .back
+  )
 
   // MARK: Runtime Status
 
@@ -411,7 +544,7 @@ public final class PoseLandmarkerViewModel {
   private var hasCompletedInitialDetection = false
   private var activeTask: Task<Void, Never>?
   private var generation: UInt64 = 0
-  private var thumbnailCache: [String: UIImage] = [:]
+  private var thumbnailCache: [String: CGImage] = [:]
   private var liveStreamTestContinuation:
     CheckedContinuation<Result<PoseLandmarkerDetectionResult, PoseLandmarkerError>, Never>?
 
@@ -605,9 +738,11 @@ public final class PoseLandmarkerViewModel {
         guard let self else { return }
         let loaded = await self.loadLandmarker(runningMode: .liveStream)
         guard loaded, self.workspaceMode == .camera else { return }
-        self.cameraController.start(position: self.cameraPosition) { [weak self] state in
+        self.cameraController.start(position: self.cameraPosition) { [weak self] outcome in
           Task { @MainActor [weak self] in
-            self?.cameraState = state
+            self?.cameraState = outcome.state
+            self?.cameraPosition = outcome.position
+            self?.isVideoMirrored = outcome.isMirrored
           }
         }
       }
@@ -618,16 +753,18 @@ public final class PoseLandmarkerViewModel {
     guard workspaceMode == .camera, canFlipCamera else { return }
     cameraPosition = cameraPosition.toggled
     liveResult = nil
-    cameraController.switchPosition(to: cameraPosition) { [weak self] state in
+    cameraController.switchPosition(to: cameraPosition) { [weak self] outcome in
       Task { @MainActor [weak self] in
-        self?.cameraState = state
+        self?.cameraState = outcome.state
+        self?.cameraPosition = outcome.position
+        self?.isVideoMirrored = outcome.isMirrored
       }
     }
   }
 
   public func stopCameraIfNeeded() {
     cameraController.stop()
-    if workspaceMode == .camera && cameraState == .running {
+    if workspaceMode == .camera && (cameraState == .running || cameraState == .starting) {
       cameraState = .idle
     }
   }
@@ -645,9 +782,11 @@ public final class PoseLandmarkerViewModel {
       guard let self else { return }
       let loaded = await self.loadLandmarker(runningMode: .liveStream)
       guard loaded, self.workspaceMode == .camera else { return }
-      self.cameraController.start(position: self.cameraPosition) { [weak self] state in
+      self.cameraController.start(position: self.cameraPosition) { [weak self] outcome in
         Task { @MainActor [weak self] in
-          self?.cameraState = state
+          self?.cameraState = outcome.state
+          self?.cameraPosition = outcome.position
+          self?.isVideoMirrored = outcome.isMirrored
         }
       }
     }
@@ -673,7 +812,7 @@ public final class PoseLandmarkerViewModel {
 
   @discardableResult
   public func loadPickedImageData(_ data: Data, label: String = "Photo Library") -> Bool {
-    guard let rawImage = UIImage(data: data),
+    guard let rawImage = SampleImageIO.decodeUprightCGImage(from: data, maxDimension: 1440),
       let normalized = PoseLandmarkerHelper.normalizedRGBAImage(from: rawImage, maxDimension: 1440)
     else {
       errorMessage = "Could not decode the selected photo."
@@ -685,7 +824,7 @@ public final class PoseLandmarkerViewModel {
     clearVideoState()
     galleryImage = normalized
     galleryMediaLabel = label
-    galleryMediaSubtitle = "\(Int(normalized.size.width))×\(Int(normalized.size.height))"
+    galleryMediaSubtitle = "\(normalized.width)×\(normalized.height)"
     errorMessage = nil
     segmentationOverlayImages = []
 
@@ -797,21 +936,22 @@ public final class PoseLandmarkerViewModel {
 
   // MARK: - Thumbnails
 
-  public func thumbnail(for sample: BundledPoseSample) -> UIImage? {
+  public func thumbnail(for sample: BundledPoseSample) -> CGImage? {
     if let cached = thumbnailCache[sample.id] {
       return cached
     }
     guard let url = sample.url(in: resourceBundle) else { return nil }
-    let image = Self.downsampledImage(at: url, maxPixelSize: 240) ?? UIImage(contentsOfFile: url.path)
+    let image = SampleImageIO.downsample(at: url, maxPixelSize: 240)
+      ?? SampleImageIO.decodeUprightCGImage(at: url)
     if let image {
       thumbnailCache[sample.id] = image
     }
     return image
   }
 
-  public func loadBundledImage(_ sample: BundledPoseSample) -> UIImage? {
+  public func loadBundledImage(_ sample: BundledPoseSample) -> CGImage? {
     guard let url = sample.url(in: resourceBundle),
-      let image = UIImage(contentsOfFile: url.path)
+      let image = SampleImageIO.decodeUprightCGImage(at: url)
     else {
       return nil
     }
@@ -858,6 +998,9 @@ public final class PoseLandmarkerViewModel {
       modelLoadTimeMs = loadMs
       isModelLoading = false
       isReady = true
+      if config.runningMode == .liveStream {
+        cameraController.markFrameComplete()
+      }
       return true
     } catch let error as PoseLandmarkerError {
       guard generation == currentGen else { return false }
@@ -925,7 +1068,7 @@ public final class PoseLandmarkerViewModel {
 
   /// Runs pose detection on an explicit still image (`.image` mode).
   @discardableResult
-  public func detect(image: UIImage) async -> PoseLandmarkerDetectionResult? {
+  public func detect(image: CGImage) async -> PoseLandmarkerDetectionResult? {
     guard isReady, !isModelLoading else { return nil }
     galleryImage = image
     activeVideoURL = nil
@@ -965,7 +1108,7 @@ public final class PoseLandmarkerViewModel {
   /// Runs pose detection on a single video frame with a monotonic timestamp (`.video` mode).
   @discardableResult
   public func detectVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) async -> PoseLandmarkerDetectionResult? {
     guard isReady, !isModelLoading else { return nil }
@@ -1060,7 +1203,7 @@ public final class PoseLandmarkerViewModel {
   /// tests and validation harnesses).
   @discardableResult
   public func detectLiveStreamFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) async -> PoseLandmarkerDetectionResult? {
     guard isReady, !isModelLoading, runningMode == .liveStream else { return nil }
@@ -1113,6 +1256,7 @@ public final class PoseLandmarkerViewModel {
   private func handleLiveStreamOutcome(
     _ outcome: Result<PoseLandmarkerDetectionResult, PoseLandmarkerError>
   ) {
+    defer { cameraController.markFrameComplete() }
     switch outcome {
     case .success(let result):
       liveResult = result
@@ -1193,20 +1337,5 @@ public final class PoseLandmarkerViewModel {
   private static func roundedConfidence(_ value: Float) -> Float {
     let clamped = min(max(value, 0.05), 0.95)
     return (clamped * 20.0).rounded() / 20.0
-  }
-
-  private static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
   }
 }

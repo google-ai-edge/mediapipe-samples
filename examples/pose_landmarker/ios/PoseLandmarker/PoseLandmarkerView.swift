@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import MediaPipeSampleUI
 import PhotosUI
 import SwiftUI
@@ -20,6 +21,7 @@ import UniformTypeIdentifiers
 
 /// Sleek SwiftUI screen for the MediaPipe Pose Landmarker sample app.
 public struct PoseLandmarkerView: View {
+  @Environment(\.scenePhase) private var scenePhase
   private let viewModel: PoseLandmarkerViewModel
   @State private var showSettings = false
   @State private var pickedMediaItem: PhotosPickerItem?
@@ -69,19 +71,11 @@ public struct PoseLandmarkerView: View {
         .animation(.snappy(duration: 0.24), value: viewModel.errorMessage != nil)
       }
       .background(MediaPipePalette.canvasBackground.ignoresSafeArea())
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          MediaPipeNavigationTitle(
-            title: "Pose Landmarker",
-            subtitle: viewModel.headerSubtitle
-          )
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          MediaPipeSettingsButton {
-            showSettings = true
-          }
-        }
+      .mediaPipeNavigationBar(
+        title: "Pose Landmarker",
+        subtitle: viewModel.headerSubtitle
+      ) {
+        showSettings = true
       }
       .sheet(isPresented: $showSettings) {
         PoseLandmarkerSettingsSheet(viewModel: viewModel)
@@ -95,6 +89,21 @@ public struct PoseLandmarkerView: View {
       }
       .onDisappear {
         viewModel.stopCameraIfNeeded()
+      }
+      .onChange(of: scenePhase) { _, newPhase in
+        switch newPhase {
+        case .active:
+          viewModel.resumeCameraIfNeeded()
+        #if os(iOS)
+        case .inactive, .background:
+          viewModel.stopCameraIfNeeded()
+        #else
+        case .background:
+          viewModel.stopCameraIfNeeded()
+        #endif
+        @unknown default:
+          break
+        }
       }
     }
   }
@@ -167,14 +176,15 @@ public struct PoseLandmarkerView: View {
           }
         )
       } else if let image = viewModel.galleryImage {
+        let imageSize = CGSize(width: image.width, height: image.height)
         GeometryReader { proxy in
           let fitRect = PoseOverlayGeometry.aspectRect(
-            contentSize: image.size,
+            contentSize: imageSize,
             in: proxy.size,
             contentMode: .fit
           )
           ZStack {
-            Image(uiImage: image)
+            Image(sampleCGImage: image)
               .resizable()
               .scaledToFit()
               .frame(width: proxy.size.width, height: proxy.size.height)
@@ -184,7 +194,7 @@ public struct PoseLandmarkerView: View {
                 Array(viewModel.segmentationOverlayImages.enumerated()),
                 id: \.offset
               ) { _, overlayImage in
-                Image(uiImage: overlayImage)
+                Image(sampleCGImage: overlayImage)
                   .resizable()
                   .frame(width: fitRect.width, height: fitRect.height)
                   .position(x: fitRect.midX, y: fitRect.midY)
@@ -195,7 +205,7 @@ public struct PoseLandmarkerView: View {
             if let result = viewModel.activeResult, !result.poses.isEmpty {
               PoseSkeletonCanvas(
                 poses: result.poses,
-                imageSize: image.size,
+                imageSize: imageSize,
                 contentMode: .fit
               )
               .allowsHitTesting(false)
@@ -312,7 +322,7 @@ public struct PoseLandmarkerView: View {
                   .frame(height: 56)
                   .overlay(alignment: .top) {
                     if let thumb = viewModel.thumbnail(for: sample) {
-                      Image(uiImage: thumb)
+                      Image(sampleCGImage: thumb)
                         .resizable()
                         .scaledToFill()
                     } else {
@@ -366,14 +376,15 @@ public struct PoseLandmarkerView: View {
             title: "Camera Unavailable",
             systemImage: "camera.fill",
             description:
-              "Live camera pose tracking requires a physical iPhone or iPad. Switch to Gallery to explore bundled poses or pick photos and videos."
+              "No live camera hardware is available on this device. Switch to Gallery to explore bundled poses or pick photos and videos."
           )
         case .permissionDenied:
           cameraUnavailableCard(
             title: "Camera Access Needed",
             systemImage: "camera.metering.unknown",
             description:
-              "Enable camera permissions in Settings to run real-time pose landmarking, or switch to Gallery to analyze photos and videos."
+              "Enable camera permissions in Settings to run real-time pose landmarking, or switch to Gallery to analyze photos and videos.",
+            showOpenSettings: true
           )
         case .failed(let message):
           cameraUnavailableCard(
@@ -402,7 +413,11 @@ public struct PoseLandmarkerView: View {
     ZStack {
       Color.black
 
-      CameraPreviewLayerView(session: viewModel.captureSession)
+      MediaPipeCameraPreviewView(
+        session: viewModel.captureSession,
+        videoGravity: .resizeAspectFill,
+        isMirrored: viewModel.isVideoMirrored
+      )
 
       if let liveResult = viewModel.liveResult, !liveResult.poses.isEmpty {
         PoseSkeletonCanvas(
@@ -474,7 +489,8 @@ public struct PoseLandmarkerView: View {
   private func cameraUnavailableCard(
     title: String,
     systemImage: String,
-    description: String
+    description: String,
+    showOpenSettings: Bool = false
   ) -> some View {
     VStack(spacing: 14) {
       ContentUnavailableView(
@@ -483,6 +499,15 @@ public struct PoseLandmarkerView: View {
         description: Text(description)
       )
       .frame(minHeight: 240)
+
+      if showOpenSettings {
+        MediaPipePrimaryButton(
+          title: "Open Settings",
+          systemImage: "gear"
+        ) {
+          MediaPipePlatform.openPrivacySettings(pane: .camera)
+        }
+      }
 
       MediaPipePrimaryButton(
         title: "Open Gallery",
@@ -832,15 +857,9 @@ private struct PoseTelemetryCard: View {
 private struct PoseVideoStageView: View {
   let videoURL: URL
   let result: PoseLandmarkerDetectionResult?
-  let segmentationOverlays: [UIImage]
+  let segmentationOverlays: [CGImage]
   let videoSize: CGSize
   let onTimeUpdate: (Double) -> Void
-
-  @State private var player: AVPlayer?
-  @State private var isPlaying = false
-  @State private var currentTime: Double = 0
-  @State private var duration: Double = 0
-  @State private var timeObserverToken: Any?
 
   var body: some View {
     GeometryReader { proxy in
@@ -852,12 +871,15 @@ private struct PoseVideoStageView: View {
       )
 
       ZStack {
-        if let player {
-          AVPlayerLayerRepresentable(player: player)
+        MediaPipeVideoPlayerView(
+          url: videoURL,
+          videoGravity: .resizeAspect
+        ) { milliseconds in
+          onTimeUpdate(Double(milliseconds) / 1_000.0)
         }
 
         ForEach(Array(segmentationOverlays.enumerated()), id: \.offset) { _, overlay in
-          Image(uiImage: overlay)
+          Image(sampleCGImage: overlay)
             .resizable()
             .frame(width: fitRect.width, height: fitRect.height)
             .position(x: fitRect.midX, y: fitRect.midY)
@@ -873,147 +895,6 @@ private struct PoseVideoStageView: View {
           .allowsHitTesting(false)
         }
       }
-      .overlay(alignment: .bottom) {
-        HStack(spacing: 10) {
-          Button {
-            togglePlayback()
-          } label: {
-            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-              .font(.caption.weight(.bold))
-              .foregroundStyle(.primary)
-              .frame(width: 28, height: 28)
-          }
-          .buttonStyle(.plain)
-
-          Slider(
-            value: Binding(
-              get: { currentTime },
-              set: { newValue in
-                currentTime = newValue
-                seek(to: newValue)
-              }
-            ),
-            in: 0...max(duration, 0.1)
-          )
-          .tint(MediaPipePalette.tealPrimary)
-
-          Text(String(format: "%.1fs", currentTime))
-            .font(.caption2.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.primary)
-            .frame(width: 34, alignment: .trailing)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .mediaPipeGlassPill()
-        .padding(10)
-      }
-    }
-    .task(id: videoURL) {
-      await configurePlayer(for: videoURL)
-    }
-    .onDisappear {
-      tearDownPlayer()
-    }
-  }
-
-  private func configurePlayer(for url: URL) async {
-    tearDownPlayer()
-    let asset = AVURLAsset(url: url)
-    let loadedDuration = (try? await asset.load(.duration)).map(CMTimeGetSeconds) ?? 0
-    duration = loadedDuration.isFinite ? max(loadedDuration, 0) : 0
-    currentTime = 0
-
-    let newPlayer = AVPlayer(url: url)
-    let interval = CMTime(seconds: 0.1, preferredTimescale: 600)
-    timeObserverToken = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) {
-      time in
-      let seconds = CMTimeGetSeconds(time)
-      guard seconds.isFinite else { return }
-      Task { @MainActor in
-        currentTime = seconds
-        onTimeUpdate(seconds)
-        if duration > 0, seconds >= duration - 0.05 {
-          isPlaying = false
-          newPlayer.pause()
-        }
-      }
-    }
-    player = newPlayer
-  }
-
-  private func togglePlayback() {
-    guard let player else { return }
-    if isPlaying {
-      player.pause()
-      isPlaying = false
-    } else {
-      if duration > 0, currentTime >= duration - 0.1 {
-        seek(to: 0)
-      }
-      player.play()
-      isPlaying = true
-    }
-  }
-
-  private func seek(to seconds: Double) {
-    let target = CMTime(seconds: seconds, preferredTimescale: 600)
-    player?.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
-    onTimeUpdate(seconds)
-  }
-
-  private func tearDownPlayer() {
-    if let player, let token = timeObserverToken {
-      player.removeTimeObserver(token)
-    }
-    timeObserverToken = nil
-    player?.pause()
-    player = nil
-    isPlaying = false
-  }
-}
-
-private struct AVPlayerLayerRepresentable: UIViewRepresentable {
-  let player: AVPlayer
-
-  final class PlayerContainerView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-  }
-
-  func makeUIView(context: Context) -> PlayerContainerView {
-    let view = PlayerContainerView()
-    view.playerLayer.videoGravity = .resizeAspect
-    view.playerLayer.player = player
-    return view
-  }
-
-  func updateUIView(_ uiView: PlayerContainerView, context: Context) {
-    if uiView.playerLayer.player !== player {
-      uiView.playerLayer.player = player
-    }
-  }
-}
-
-// MARK: - Camera Preview Representable
-
-private struct CameraPreviewLayerView: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  final class CameraContainerView: UIView {
-    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-    var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
-  }
-
-  func makeUIView(context: Context) -> CameraContainerView {
-    let view = CameraContainerView()
-    view.previewLayer.videoGravity = .resizeAspectFill
-    view.previewLayer.session = session
-    return view
-  }
-
-  func updateUIView(_ uiView: CameraContainerView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
     }
   }
 }

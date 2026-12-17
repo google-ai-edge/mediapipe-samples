@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import CoreGraphics
 import MediaPipeSampleTesting
 import MediaPipeSampleUI
-import UIKit
 import XCTest
 @testable import ImageEmbedder
 
@@ -26,10 +26,10 @@ final class ImageEmbedderTests: XCTestCase {
     )
   }
 
-  private static func bundledImage(for photo: BundledSamplePhoto) throws -> UIImage {
+  private static func bundledImage(for photo: BundledSamplePhoto) throws -> CGImage {
     let url = try bundledURL(for: photo)
     return try XCTUnwrap(
-      UIImage(contentsOfFile: url.path),
+      SampleImageIO.decodeUprightCGImage(at: url),
       "Failed to decode bundled image \(photo.id)"
     )
   }
@@ -545,14 +545,14 @@ final class ImageEmbedderTests: XCTestCase {
     XCTAssertFalse(viewModel.slotA.isUsingCustomMedia)
     XCTAssertEqual(viewModel.slotA.samplePhoto, .coffeeMug)
 
+    #if targetEnvironment(simulator)
     // Switching to Camera tab on Simulator reports unavailable without crashing.
     viewModel.selectTab(.camera)
-    #if targetEnvironment(simulator)
     XCTAssertEqual(viewModel.cameraAuthorization, .unavailable)
     XCTAssertFalse(viewModel.isCameraRunning)
-    #endif
     viewModel.selectTab(.compare)
     XCTAssertEqual(viewModel.selectedTab, .compare)
+    #endif
   }
 }
 

@@ -13,11 +13,13 @@
 // limitations under the License.
 
 import AVFoundation
+import CoreGraphics
 import CoreMedia
 import Foundation
+import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
+import os
 
 /// Active workspace mode in the Face Landmarker app.
 public enum FaceLandmarkerSourceMode: String, CaseIterable, Identifiable, Sendable {
@@ -67,14 +69,14 @@ public enum BundledFaceSample: String, CaseIterable, Identifiable, Sendable {
 
   public var filename: String { "\(rawValue).jpg" }
 
-  public func loadImage(in bundle: Bundle = .main) -> UIImage? {
+  public func loadImage(in bundle: Bundle = .main) -> CGImage? {
     if let url = bundle.url(forResource: rawValue, withExtension: "jpg", subdirectory: "images"),
-      let image = UIImage(contentsOfFile: url.path)
+      let image = SampleImageIO.decodeUprightCGImage(at: url)
     {
       return FaceLandmarkerHelper.normalizedUpImage(image)
     }
     if let url = bundle.url(forResource: rawValue, withExtension: "jpg"),
-      let image = UIImage(contentsOfFile: url.path)
+      let image = SampleImageIO.decodeUprightCGImage(at: url)
     {
       return FaceLandmarkerHelper.normalizedUpImage(image)
     }
@@ -104,7 +106,7 @@ public final class FaceLandmarkerViewModel {
 
   public var selectedSource: FaceLandmarkerSourceMode = .gallery
   public var selectedSample: BundledFaceSample? = .smilingPortrait
-  public var currentImage: UIImage?
+  public var currentImage: CGImage?
   public var currentMediaLabel: String = BundledFaceSample.smilingPortrait.caption
   public var isUsingCustomMedia = false
 
@@ -147,6 +149,13 @@ public final class FaceLandmarkerViewModel {
   public private(set) var cameraPosition: AVCaptureDevice.Position = .front
   public private(set) var cameraStatus: CameraFeedStatus = .idle
   public private(set) var cameraSession: AVCaptureSession?
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .front
+  )
+
+  public var canSwitchCamera: Bool {
+    MediaPipeCameraSupport.canSwitchCamera
+  }
 
   // MARK: - Private Internals
 
@@ -154,9 +163,9 @@ public final class FaceLandmarkerViewModel {
   private let autoDetectOnInitialLoad: Bool
   private let resourceBundle: Bundle
   private var hasStartedInitialLoad = false
-  private var sampleImageCache: [BundledFaceSample: UIImage] = [:]
+  private var sampleImageCache: [BundledFaceSample: CGImage] = [:]
   private var pendingWorkTask: Task<Void, Never>?
-  private var cameraController: LiveCameraController?
+  private let cameraController = LiveCameraController()
 
   public init(
     autoDetectOnInitialLoad: Bool = false,
@@ -236,7 +245,7 @@ public final class FaceLandmarkerViewModel {
     isModelLoading || isRunningInference || videoProcessingProgress != nil
   }
 
-  public func thumbnail(for sample: BundledFaceSample) -> UIImage? {
+  public func thumbnail(for sample: BundledFaceSample) -> CGImage? {
     if let cached = sampleImageCache[sample] {
       return cached
     }
@@ -261,12 +270,20 @@ public final class FaceLandmarkerViewModel {
 
   /// Stops camera capture when the view disappears.
   public func stopLiveCamera() {
-    cameraController?.stop()
-    cameraController = nil
+    cameraController.stop()
+    cameraController.markFrameComplete()
     cameraSession = nil
-    if cameraStatus == .running {
+    if cameraStatus == .running || cameraStatus == .requestingPermission {
       cameraStatus = .idle
     }
+  }
+
+  /// Resumes live camera capture when returning to active foreground on Live Camera workspace.
+  public func handleSceneActive() async {
+    guard selectedSource == .camera,
+      cameraStatus == .idle || cameraStatus == .permissionDenied
+    else { return }
+    await startLiveCamera()
   }
 
   // MARK: - Awaitable Programmatic Operations (Tests & Validation Harness)
@@ -296,6 +313,9 @@ public final class FaceLandmarkerViewModel {
       )
       modelLoadTimeMs = loadMs
       isReady = true
+      if runningMode == .liveStream {
+        cameraController.markFrameComplete()
+      }
     } catch {
       isReady = false
       errorMessage = error.localizedDescription
@@ -341,9 +361,9 @@ public final class FaceLandmarkerViewModel {
     await loadLandmarker(runningMode: targetMode)
   }
 
-  /// Runs single-image inference on an explicit `UIImage`.
+  /// Runs single-image inference on an explicit `CGImage`.
   @discardableResult
-  public func detect(image: UIImage) async -> FaceLandmarkerOutput? {
+  public func detect(image: CGImage) async -> FaceLandmarkerOutput? {
     if !isReady || activeRunningMode != .image {
       await loadLandmarker(runningMode: .image)
       guard isReady else { return nil }
@@ -369,7 +389,7 @@ public final class FaceLandmarkerViewModel {
 
   /// Runs `.video` mode inference on a single video frame with a monotonic timestamp.
   @discardableResult
-  public func detectVideoFrame(image: UIImage, timestampMs: Int) async -> FaceLandmarkerOutput? {
+  public func detectVideoFrame(image: CGImage, timestampMs: Int) async -> FaceLandmarkerOutput? {
     if !isReady || activeRunningMode != .video {
       await loadLandmarker(runningMode: .video)
       guard isReady else { return nil }
@@ -452,7 +472,7 @@ public final class FaceLandmarkerViewModel {
 
   @discardableResult
   public func setCustomImageData(_ data: Data) -> Bool {
-    guard let rawImage = UIImage(data: data) else {
+    guard let rawImage = SampleImageIO.decodeUprightCGImage(from: data) else {
       errorMessage = "Could not decode the selected photo."
       return false
     }
@@ -566,7 +586,7 @@ public final class FaceLandmarkerViewModel {
     pendingWorkTask?.cancel()
     pendingWorkTask = Task { [weak self] in
       guard let self else { return }
-      await self.startLiveCamera()
+      await self.startLiveCamera(isSwitch: true)
     }
   }
 
@@ -638,12 +658,13 @@ public final class FaceLandmarkerViewModel {
     _ = await detectVideo(at: url)
   }
 
-  private func startLiveCamera() async {
-    #if targetEnvironment(simulator)
-    cameraStatus = .unavailableOnSimulator
-    cameraSession = nil
-    return
-    #else
+  private func startLiveCamera(isSwitch: Bool = false) async {
+    guard MediaPipeCameraSupport.isCameraHardwareAvailable else {
+      cameraStatus = .unavailableOnSimulator
+      cameraSession = nil
+      return
+    }
+
     let authStatus = AVCaptureDevice.authorizationStatus(for: .video)
     switch authStatus {
     case .authorized:
@@ -663,30 +684,39 @@ public final class FaceLandmarkerViewModel {
       return
     }
 
-    await loadLandmarker(runningMode: .liveStream)
-    guard isReady else { return }
+    if !isReady || activeRunningMode != .liveStream {
+      await loadLandmarker(runningMode: .liveStream)
+      guard isReady else { return }
+    }
 
-    stopLiveCamera()
     let helperRef = self.helper
-    let controller = LiveCameraController(position: cameraPosition) { frame in
-      let _ = Task {
-        try? await helperRef.detectLiveStream(frame: frame)
+    let controllerRef = self.cameraController
+    controllerRef.setFrameHandler { frame in
+      Task {
+        do {
+          try await helperRef.detectLiveStream(frame: frame)
+        } catch {
+          controllerRef.markFrameComplete()
+        }
       }
     }
 
     do {
-      let session = try await controller.start()
-      cameraController = controller
-      cameraSession = session
+      let outcome = try await controllerRef.start(position: cameraPosition, isSwitch: isSwitch)
+      cameraSession = outcome.session
+      cameraPosition = outcome.position
+      isVideoMirrored = outcome.isMirrored
       cameraStatus = .running
     } catch {
+      controllerRef.setFrameHandler(nil)
+      cameraSession = nil
       cameraStatus = .failed(error.localizedDescription)
       errorMessage = error.localizedDescription
     }
-    #endif
   }
 
   private func handleLiveStreamOutcome(_ outcome: Result<FaceLandmarkerOutput, Error>) {
+    defer { cameraController.markFrameComplete() }
     guard selectedSource == .camera else { return }
     switch outcome {
     case .success(let output):
@@ -710,30 +740,62 @@ public final class FaceLandmarkerViewModel {
 private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   @unchecked Sendable
 {
-  private let position: AVCaptureDevice.Position
-  private let onFrame: @Sendable (LiveCameraFrame) -> Void
+  private struct CallbackState {
+    var onFrame: (@Sendable (LiveCameraFrame) -> Void)?
+    var lastTimestampMs = 0
+    var isProcessingFrame = false
+  }
+
+  struct StartOutcome: @unchecked Sendable {
+    let session: AVCaptureSession
+    let position: AVCaptureDevice.Position
+    let isMirrored: Bool
+  }
+
   private let session = AVCaptureSession()
   private let sessionQueue = DispatchQueue(label: "com.google.mediapipe.facelandmarker.camera.session")
   private let outputQueue = DispatchQueue(label: "com.google.mediapipe.facelandmarker.camera.frames")
-  private let timestampLock = NSLock()
-  private var lastTimestampMs = 0
+  private let videoOutput = AVCaptureVideoDataOutput()
+  private let callbackLock = OSAllocatedUnfairLock(initialState: CallbackState())
+  private var currentDeviceUniqueID: String?
+  private var currentPosition: AVCaptureDevice.Position = .front
+  private var isConfigured = false
 
-  init(
-    position: AVCaptureDevice.Position,
-    onFrame: @escaping @Sendable (LiveCameraFrame) -> Void
-  ) {
-    self.position = position
-    self.onFrame = onFrame
-    super.init()
+  func setFrameHandler(_ handler: (@Sendable (LiveCameraFrame) -> Void)?) {
+    callbackLock.withLock { state in
+      state.onFrame = handler
+      state.isProcessingFrame = false
+    }
   }
 
-  func start() async throws -> AVCaptureSession {
+  func markFrameComplete() {
+    callbackLock.withLock { state in
+      state.isProcessingFrame = false
+    }
+  }
+
+  func start(
+    position: AVCaptureDevice.Position,
+    isSwitch: Bool
+  ) async throws -> StartOutcome {
     try await withCheckedThrowingContinuation { continuation in
       sessionQueue.async {
         do {
-          try self.configureSession()
-          self.session.startRunning()
-          continuation.resume(returning: self.session)
+          try self.configureSession(position: position, isSwitch: isSwitch)
+          if !self.session.isRunning {
+            self.session.startRunning()
+          }
+          MediaPipeCameraSupport.configureVideoConnection(
+            self.videoOutput.connection(with: .video),
+            position: self.currentPosition
+          )
+          continuation.resume(
+            returning: StartOutcome(
+              session: self.session,
+              position: self.currentPosition,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.currentPosition)
+            )
+          )
         } catch {
           continuation.resume(throwing: error)
         }
@@ -742,6 +804,7 @@ private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSamp
   }
 
   func stop() {
+    setFrameHandler(nil)
     sessionQueue.async {
       if self.session.isRunning {
         self.session.stopRunning()
@@ -749,48 +812,73 @@ private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSamp
     }
   }
 
-  private func configureSession() throws {
-    session.beginConfiguration()
-    defer { session.commitConfiguration() }
+  private func configureSession(
+    position: AVCaptureDevice.Position,
+    isSwitch: Bool
+  ) throws {
+    if isConfigured && !isSwitch && !session.inputs.isEmpty {
+      #if os(macOS)
+      return
+      #else
+      if currentPosition == position {
+        return
+      }
+      #endif
+    }
 
-    session.sessionPreset = .high
-
-    guard
-      let device = AVCaptureDevice.default(
-        .builtInWideAngleCamera,
-        for: .video,
-        position: position
+    let chosenDevice: AVCaptureDevice?
+    if isSwitch {
+      chosenDevice = MediaPipeCameraSupport.nextCameraDevice(
+        after: currentDeviceUniqueID,
+        preferredPosition: position
       )
-    else {
+    } else {
+      chosenDevice = MediaPipeCameraSupport.cameraDevice(for: position)
+    }
+
+    guard let device = chosenDevice else {
       throw FaceLandmarkerError.inferenceFailed("Camera device is unavailable.")
     }
 
+    if isConfigured && !session.inputs.isEmpty && currentDeviceUniqueID == device.uniqueID {
+      return
+    }
+
     let input = try AVCaptureDeviceInput(device: device)
+
+    session.beginConfiguration()
+    defer { session.commitConfiguration() }
+    session.sessionPreset = .high
+
+    for existingInput in session.inputs {
+      session.removeInput(existingInput)
+    }
+
     guard session.canAddInput(input) else {
       throw FaceLandmarkerError.inferenceFailed("Unable to attach camera input to capture session.")
     }
     session.addInput(input)
 
-    let output = AVCaptureVideoDataOutput()
-    output.alwaysDiscardsLateVideoFrames = true
-    output.videoSettings = [
-      String(kCVPixelBufferPixelFormatTypeKey): kCVPixelFormatType_32BGRA
-    ]
-    output.setSampleBufferDelegate(self, queue: outputQueue)
+    if !session.outputs.contains(videoOutput) {
+      videoOutput.alwaysDiscardsLateVideoFrames = true
+      videoOutput.videoSettings = [
+        String(kCVPixelBufferPixelFormatTypeKey): kCVPixelFormatType_32BGRA
+      ]
+      videoOutput.setSampleBufferDelegate(self, queue: outputQueue)
 
-    guard session.canAddOutput(output) else {
-      throw FaceLandmarkerError.inferenceFailed("Unable to attach video output to capture session.")
+      guard session.canAddOutput(videoOutput) else {
+        throw FaceLandmarkerError.inferenceFailed("Unable to attach video output to capture session.")
+      }
+      session.addOutput(videoOutput)
     }
-    session.addOutput(output)
 
-    if let connection = output.connection(with: .video) {
-      if connection.isVideoRotationAngleSupported(90) {
-        connection.videoRotationAngle = 90
-      }
-      if connection.isVideoMirroringSupported {
-        connection.isVideoMirrored = (position == .front)
-      }
-    }
+    currentDeviceUniqueID = device.uniqueID
+    currentPosition = device.position
+    MediaPipeCameraSupport.configureVideoConnection(
+      videoOutput.connection(with: .video),
+      position: currentPosition
+    )
+    isConfigured = true
   }
 
   func captureOutput(
@@ -803,10 +891,14 @@ private final class LiveCameraController: NSObject, AVCaptureVideoDataOutputSamp
     let height = CVPixelBufferGetHeight(pixelBuffer)
 
     let nowMs = Int(Date().timeIntervalSince1970 * 1_000.0)
-    timestampLock.lock()
-    let timestampMs = max(nowMs, lastTimestampMs + 1)
-    lastTimestampMs = timestampMs
-    timestampLock.unlock()
+    let dispatch: ((@Sendable (LiveCameraFrame) -> Void), Int)? = callbackLock.withLock { state in
+      guard !state.isProcessingFrame, let onFrame = state.onFrame else { return nil }
+      state.isProcessingFrame = true
+      let timestampMs = max(nowMs, state.lastTimestampMs + 1)
+      state.lastTimestampMs = timestampMs
+      return (onFrame, timestampMs)
+    }
+    guard let (onFrame, timestampMs) = dispatch else { return }
 
     let frame = LiveCameraFrame(
       sampleBuffer: sampleBuffer,

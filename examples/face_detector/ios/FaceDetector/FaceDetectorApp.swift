@@ -17,12 +17,23 @@ import SwiftUI
 
 @main
 struct FaceDetectorApp: App {
-  @State private var viewModel = FaceDetectorViewModel(autoDetectOnInitialLoad: true)
+  @State private var viewModel: FaceDetectorViewModel
+
+  init() {
+    let shouldAutoStart = !MediaPipePlatform.isRunningUnitTests
+    _viewModel = State(
+      initialValue: FaceDetectorViewModel(
+        autoLoad: shouldAutoStart,
+        autoDetectOnInitialLoad: shouldAutoStart
+      )
+    )
+  }
 
   var body: some Scene {
     WindowGroup {
       FaceDetectorView(viewModel: viewModel)
         .tint(MediaPipePalette.tealPrimary)
     }
+    .mediaPipeSampleWindow()
   }
 }

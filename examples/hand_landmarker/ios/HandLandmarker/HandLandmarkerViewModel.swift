@@ -13,11 +13,12 @@
 // limitations under the License.
 
 @preconcurrency import AVFoundation
+import CoreGraphics
 import Foundation
 import ImageIO
 import MediaPipeSampleUI
 import Observation
-import UIKit
+import os
 
 /// A bundled sample photo located under `images/*.jpg` inside the app bundle.
 public struct BundledHandPhoto: Identifiable, Equatable, Hashable, Sendable {
@@ -116,8 +117,14 @@ public enum CameraAvailabilityState: Equatable, Sendable {
 
 // MARK: - Live Camera Session Controller
 
-/// Manages `AVCaptureSession` off the main thread and forwards upright portrait `CMSampleBuffer`
-/// frames directly to MediaPipe without crossing actor hops.
+struct HandCameraOutcome: Sendable {
+  let state: CameraAvailabilityState
+  let position: AVCaptureDevice.Position
+  let isMirrored: Bool
+}
+
+/// Manages `AVCaptureSession` off the main thread and forwards `CMSampleBuffer` frames directly
+/// to MediaPipe without crossing actor hops.
 final class LiveCameraController: NSObject, @unchecked Sendable {
   let session = AVCaptureSession()
 
@@ -127,70 +134,107 @@ final class LiveCameraController: NSObject, @unchecked Sendable {
     qos: .userInteractive
   )
   private let videoOutput = AVCaptureVideoDataOutput()
-  private let frameLock = NSLock()
-  private var onSampleBuffer: (@Sendable (CMSampleBuffer) -> Void)?
+
+  private struct CallbackState: Sendable {
+    var onSampleBuffer: (@Sendable (CMSampleBuffer) -> Void)?
+    var isProcessingFrame: Bool = false
+  }
+
+  private let callbackLock = OSAllocatedUnfairLock(initialState: CallbackState())
   private var isConfigured = false
-  private var activePosition: CameraPositionOption = .front
+  private var activePosition: AVCaptureDevice.Position = .front
+  private var currentDeviceUniqueID: String?
 
   static var hasAnyCameraDevice: Bool {
-    #if targetEnvironment(simulator)
-    return false
-    #else
-    let discovery = AVCaptureDevice.DiscoverySession(
-      deviceTypes: [.builtInWideAngleCamera, .builtInDualCamera, .builtInTrueDepthCamera],
-      mediaType: .video,
-      position: .unspecified
-    )
-    return !discovery.devices.isEmpty
-    #endif
+    MediaPipeCameraSupport.isCameraHardwareAvailable
   }
 
   func setSampleBufferHandler(_ handler: (@Sendable (CMSampleBuffer) -> Void)?) {
-    frameLock.lock()
-    onSampleBuffer = handler
-    frameLock.unlock()
+    callbackLock.withLock { state in
+      state.onSampleBuffer = handler
+      state.isProcessingFrame = false
+    }
+  }
+
+  func markFrameComplete() {
+    callbackLock.withLock { state in
+      state.isProcessingFrame = false
+    }
   }
 
   func start(
     position: CameraPositionOption,
-    completion: @escaping @Sendable (CameraAvailabilityState) -> Void
+    completion: @escaping @Sendable (HandCameraOutcome) -> Void
   ) {
+    let preferred = position.avPosition
     guard Self.hasAnyCameraDevice else {
-      completion(.unavailable)
+      completion(
+        HandCameraOutcome(
+          state: .unavailable,
+          position: preferred,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: preferred)
+        )
+      )
       return
     }
 
     switch AVCaptureDevice.authorizationStatus(for: .video) {
     case .authorized:
-      configureAndStart(position: position, completion: completion)
+      configureAndStart(position: preferred, isSwitch: false, completion: completion)
     case .notDetermined:
       AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
         guard let self else { return }
         if granted {
-          self.configureAndStart(position: position, completion: completion)
+          self.configureAndStart(position: preferred, isSwitch: false, completion: completion)
         } else {
-          completion(.permissionDenied)
+          completion(
+            HandCameraOutcome(
+              state: .permissionDenied,
+              position: preferred,
+              isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: preferred)
+            )
+          )
         }
       }
     case .denied, .restricted:
-      completion(.permissionDenied)
+      completion(
+        HandCameraOutcome(
+          state: .permissionDenied,
+          position: preferred,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: preferred)
+        )
+      )
     @unknown default:
-      completion(.failed("Camera authorization status is unavailable."))
+      completion(
+        HandCameraOutcome(
+          state: .failed("Camera authorization status is unavailable."),
+          position: preferred,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: preferred)
+        )
+      )
     }
   }
 
   func switchCamera(
     to position: CameraPositionOption,
-    completion: @escaping @Sendable (CameraAvailabilityState) -> Void
+    completion: @escaping @Sendable (HandCameraOutcome) -> Void
   ) {
+    let preferred = position.avPosition
     guard Self.hasAnyCameraDevice else {
-      completion(.unavailable)
+      completion(
+        HandCameraOutcome(
+          state: .unavailable,
+          position: preferred,
+          isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: preferred)
+        )
+      )
       return
     }
-    configureAndStart(position: position, completion: completion)
+    configureAndStart(position: preferred, isSwitch: true, completion: completion)
   }
 
   func stop() {
+    setSampleBufferHandler(nil)
     sessionQueue.async { [weak self] in
       guard let self else { return }
       if self.session.isRunning {
@@ -200,21 +244,44 @@ final class LiveCameraController: NSObject, @unchecked Sendable {
   }
 
   private func configureAndStart(
-    position: CameraPositionOption,
-    completion: @escaping @Sendable (CameraAvailabilityState) -> Void
+    position: AVCaptureDevice.Position,
+    isSwitch: Bool,
+    completion: @escaping @Sendable (HandCameraOutcome) -> Void
   ) {
     sessionQueue.async { [weak self] in
       guard let self else { return }
       do {
-        try self.configureSessionIfNeeded(position: position)
+        try self.configureSessionIfNeeded(position: position, isSwitch: isSwitch)
         if !self.session.isRunning {
           self.session.startRunning()
         }
-        completion(.running)
+        MediaPipeCameraSupport.configureVideoConnection(
+          self.videoOutput.connection(with: .video),
+          position: self.activePosition
+        )
+        completion(
+          HandCameraOutcome(
+            state: .running,
+            position: self.activePosition,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.activePosition)
+          )
+        )
       } catch let error as CameraConfigurationError {
-        completion(error.availabilityState)
+        completion(
+          HandCameraOutcome(
+            state: error.availabilityState,
+            position: self.activePosition,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.activePosition)
+          )
+        )
       } catch {
-        completion(.failed(error.localizedDescription))
+        completion(
+          HandCameraOutcome(
+            state: .failed(error.localizedDescription),
+            position: self.activePosition,
+            isMirrored: MediaPipeCameraSupport.shouldMirrorVideo(for: self.activePosition)
+          )
+        )
       }
     }
   }
@@ -231,13 +298,36 @@ final class LiveCameraController: NSObject, @unchecked Sendable {
     }
   }
 
-  private func configureSessionIfNeeded(position: CameraPositionOption) throws {
-    if isConfigured && activePosition == position {
+  private func configureSessionIfNeeded(
+    position: AVCaptureDevice.Position,
+    isSwitch: Bool
+  ) throws {
+    if isConfigured && !isSwitch && !session.inputs.isEmpty {
+      #if os(macOS)
       return
+      #else
+      if activePosition == position {
+        return
+      }
+      #endif
     }
 
-    guard let camera = Self.bestCamera(for: position.avPosition) else {
+    let chosenCamera: AVCaptureDevice?
+    if isSwitch {
+      chosenCamera = MediaPipeCameraSupport.nextCameraDevice(
+        after: currentDeviceUniqueID,
+        preferredPosition: position
+      )
+    } else {
+      chosenCamera = MediaPipeCameraSupport.cameraDevice(for: position)
+    }
+
+    guard let camera = chosenCamera else {
       throw CameraConfigurationError.unavailable
+    }
+
+    if isConfigured && !session.inputs.isEmpty && currentDeviceUniqueID == camera.uniqueID {
+      return
     }
 
     let input: AVCaptureDeviceInput
@@ -250,7 +340,11 @@ final class LiveCameraController: NSObject, @unchecked Sendable {
     session.beginConfiguration()
     defer { session.commitConfiguration() }
 
-    session.sessionPreset = .high
+    if session.canSetSessionPreset(.hd1280x720) {
+      session.sessionPreset = .hd1280x720
+    } else if session.canSetSessionPreset(.high) {
+      session.sessionPreset = .high
+    }
 
     for existingInput in session.inputs {
       session.removeInput(existingInput)
@@ -273,26 +367,14 @@ final class LiveCameraController: NSObject, @unchecked Sendable {
       session.addOutput(videoOutput)
     }
 
-    if let connection = videoOutput.connection(with: .video) {
-      if connection.isVideoRotationAngleSupported(90) {
-        connection.videoRotationAngle = 90
-      }
-      if connection.isVideoMirroringSupported {
-        connection.automaticallyAdjustsVideoMirroring = false
-        connection.isVideoMirrored = (position == .front)
-      }
-    }
+    MediaPipeCameraSupport.configureVideoConnection(
+      videoOutput.connection(with: .video),
+      position: camera.position
+    )
 
-    activePosition = position
+    activePosition = camera.position
+    currentDeviceUniqueID = camera.uniqueID
     isConfigured = true
-  }
-
-  private static func bestCamera(for position: AVCaptureDevice.Position) -> AVCaptureDevice? {
-    if let preferred = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) {
-      return preferred
-    }
-    let fallback: AVCaptureDevice.Position = position == .front ? .back : .front
-    return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: fallback)
   }
 }
 
@@ -302,9 +384,13 @@ extension LiveCameraController: AVCaptureVideoDataOutputSampleBufferDelegate {
     didOutput sampleBuffer: CMSampleBuffer,
     from connection: AVCaptureConnection
   ) {
-    frameLock.lock()
-    let handler = onSampleBuffer
-    frameLock.unlock()
+    let handler: (@Sendable (CMSampleBuffer) -> Void)? = callbackLock.withLock { state in
+      guard !state.isProcessingFrame, let callback = state.onSampleBuffer else {
+        return nil
+      }
+      state.isProcessingFrame = true
+      return callback
+    }
     handler?(sampleBuffer)
   }
 }
@@ -332,9 +418,16 @@ public final class HandLandmarkerViewModel {
   public private(set) var isUsingCustomPhoto: Bool = false
   public private(set) var activeVideoURL: URL?
   public private(set) var activeMediaLabel: String = BundledHandPhoto.twoHands.label
-  public private(set) var displayImage: UIImage?
+  public private(set) var displayImage: CGImage?
   public private(set) var cameraPosition: CameraPositionOption = .front
+  public private(set) var isVideoMirrored: Bool = MediaPipeCameraSupport.shouldMirrorVideo(
+    for: .front
+  )
   public private(set) var cameraState: CameraAvailabilityState = .idle
+
+  public var canSwitchCamera: Bool {
+    MediaPipeCameraSupport.canSwitchCamera
+  }
 
   // MARK: Runtime & Result State
 
@@ -359,7 +452,7 @@ public final class HandLandmarkerViewModel {
   private var hasCompletedInitialDetection: Bool = false
   private var activeTask: Task<Void, Never>?
   private var generation: UInt64 = 0
-  private var thumbnailCache: [BundledHandPhoto: UIImage] = [:]
+  private var thumbnailCache: [BundledHandPhoto: CGImage] = [:]
 
   // MARK: Computed Properties
 
@@ -483,12 +576,12 @@ public final class HandLandmarkerViewModel {
 
   // MARK: - Synchronous UI Actions
 
-  public func thumbnail(for photo: BundledHandPhoto) -> UIImage? {
+  public func thumbnail(for photo: BundledHandPhoto) -> CGImage? {
     if let cached = thumbnailCache[photo] {
       return cached
     }
     guard let url = photo.url(in: resourceBundle),
-      let image = Self.downsampledImage(at: url, maxPixelSize: 220)
+      let image = SampleImageIO.downsample(at: url, maxPixelSize: 220)
     else {
       return nil
     }
@@ -519,8 +612,8 @@ public final class HandLandmarkerViewModel {
   /// Loads raw picked photo data from `PhotosPicker` and immediately runs hand landmarking.
   @discardableResult
   public func selectCustomImageData(_ data: Data, label: String = "Photo Library") -> Bool {
-    guard let raw = UIImage(data: data),
-      let normalized = try? HandLandmarkerHelper.normalizedRGBAImage(from: raw)
+    guard let decoded = SampleImageIO.decodeUprightCGImage(from: data),
+      let normalized = try? HandLandmarkerHelper.normalizedRGBAImage(from: decoded)
     else {
       errorMessage = "The selected photo could not be decoded."
       return false
@@ -590,16 +683,19 @@ public final class HandLandmarkerViewModel {
     }
   }
 
-  /// Switches between front and back camera lenses while in Live Camera mode.
+  /// Switches between front and back camera lenses (or connected cameras on macOS).
   public func toggleCameraPosition() {
-    guard inputSource == .camera else { return }
+    guard inputSource == .camera, canSwitchCamera else { return }
     let nextPosition = cameraPosition.toggled
     cameraPosition = nextPosition
     frameResult = nil
     cameraState = .starting
-    cameraController.switchCamera(to: nextPosition) { [weak self] state in
+    cameraController.switchCamera(to: nextPosition) { [weak self] outcome in
       Task { @MainActor [weak self] in
-        self?.cameraState = state
+        guard let self, self.inputSource == .camera else { return }
+        self.cameraPosition = (outcome.position == .back) ? .back : .front
+        self.isVideoMirrored = outcome.isMirrored
+        self.cameraState = outcome.state
       }
     }
   }
@@ -613,7 +709,7 @@ public final class HandLandmarkerViewModel {
 
   /// Resumes the camera session if returning while in Camera mode.
   public func handleViewAppear() {
-    if inputSource == .camera && cameraState != .running {
+    if inputSource == .camera && cameraState != .running && cameraState != .starting {
       startCameraMode()
     }
   }
@@ -693,9 +789,13 @@ public final class HandLandmarkerViewModel {
     errorMessage = nil
     isGpuError = false
 
+    let cameraControllerRef = cameraController
+    cameraControllerRef.markFrameComplete()
+
     let liveHandler: HandLandmarkerLiveStreamHandler?
     if config.runningMode == .liveStream {
       liveHandler = { [weak self] outcome in
+        defer { cameraControllerRef.markFrameComplete() }
         Task { @MainActor [weak self] in
           guard let self, self.inputSource == .camera else { return }
           switch outcome {
@@ -781,9 +881,9 @@ public final class HandLandmarkerViewModel {
     return await detect(image: image)
   }
 
-  /// Runs hand landmarking on a single `UIImage` (reloading `.image` mode if needed).
+  /// Runs hand landmarking on a single `CGImage` (reloading `.image` mode if needed).
   @discardableResult
-  public func detect(image: UIImage) async -> HandLandmarkerFrameResult? {
+  public func detect(image: CGImage) async -> HandLandmarkerFrameResult? {
     displayImage = image
     activeVideoURL = nil
     if runningMode != .image || !isReady {
@@ -822,9 +922,8 @@ public final class HandLandmarkerViewModel {
   /// Runs hand landmarking on an image file URL (reloading `.image` mode if needed).
   @discardableResult
   public func detect(imageURL: URL) async -> HandLandmarkerFrameResult? {
-    guard let data = try? Data(contentsOf: imageURL),
-      let raw = UIImage(data: data),
-      let normalized = try? HandLandmarkerHelper.normalizedRGBAImage(from: raw)
+    guard let decoded = SampleImageIO.decodeUprightCGImage(at: imageURL),
+      let normalized = try? HandLandmarkerHelper.normalizedRGBAImage(from: decoded)
     else {
       errorMessage = "Unable to decode image at \(imageURL.lastPathComponent)."
       return nil
@@ -836,7 +935,7 @@ public final class HandLandmarkerViewModel {
   /// Runs `.video` mode detection on a single frame at `timestampMs` (for tests & harnesses).
   @discardableResult
   public func detectVideoFrame(
-    image: UIImage,
+    image: CGImage,
     timestampMs: Int
   ) async -> HandLandmarkerFrameResult? {
     displayImage = image
@@ -988,10 +1087,17 @@ public final class HandLandmarkerViewModel {
       return
     }
 
-    cameraState = .starting
+    if cameraState != .running {
+      cameraState = .starting
+    }
     let helperRef = helper
-    cameraController.setSampleBufferHandler { sampleBuffer in
-      try? helperRef.detectLiveStreamSampleBuffer(sampleBuffer, orientation: .up)
+    let cameraControllerRef = cameraController
+    cameraControllerRef.setSampleBufferHandler { sampleBuffer in
+      do {
+        try helperRef.detectLiveStreamSampleBuffer(sampleBuffer, orientation: .up)
+      } catch {
+        cameraControllerRef.markFrameComplete()
+      }
     }
 
     activeTask?.cancel()
@@ -1001,10 +1107,12 @@ public final class HandLandmarkerViewModel {
       let loaded = await self.loadLandmarker()
       guard loaded, !Task.isCancelled, self.inputSource == .camera else { return }
 
-      self.cameraController.start(position: self.cameraPosition) { [weak self] state in
+      cameraControllerRef.start(position: self.cameraPosition) { [weak self] outcome in
         Task { @MainActor [weak self] in
           guard let self, self.inputSource == .camera else { return }
-          self.cameraState = state
+          self.cameraPosition = (outcome.position == .back) ? .back : .front
+          self.isVideoMirrored = outcome.isMirrored
+          self.cameraState = outcome.state
         }
       }
     }
@@ -1028,31 +1136,12 @@ public final class HandLandmarkerViewModel {
   private static func loadNormalizedBundledImage(
     photo: BundledHandPhoto,
     bundle: Bundle
-  ) -> UIImage? {
+  ) -> CGImage? {
     guard let url = photo.url(in: bundle),
-      let data = try? Data(contentsOf: url),
-      let raw = UIImage(data: data)
+      let decoded = SampleImageIO.decodeUprightCGImage(at: url)
     else {
       return nil
     }
-    return (try? HandLandmarkerHelper.normalizedRGBAImage(from: raw)) ?? raw
-  }
-
-  private static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
-    let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
-      return nil
-    }
-    let downsampleOptions: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-    ]
-    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, downsampleOptions as CFDictionary)
-    else {
-      return nil
-    }
-    return UIImage(cgImage: cgImage)
+    return (try? HandLandmarkerHelper.normalizedRGBAImage(from: decoded)) ?? decoded
   }
 }
