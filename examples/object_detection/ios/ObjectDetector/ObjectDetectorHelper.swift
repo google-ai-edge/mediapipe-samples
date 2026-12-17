@@ -286,18 +286,26 @@ private struct PendingLiveFrameMetadata: Sendable {
   let startedAt: ContinuousClock.Instant
 }
 
+private final class ObjectDetectorLiveStreamHandlerBox: Sendable {
+  let call: @Sendable (Result<ObjectDetectionFrame, ObjectDetectorError>) -> Void
+
+  init(_ call: @escaping @Sendable (Result<ObjectDetectionFrame, ObjectDetectorError>) -> Void) {
+    self.call = call
+  }
+}
+
 /// Bridges MediaPipe's `ObjectDetectorOptions.liveStreamResultHandler` callbacks to the sample's
 /// handler, pairing each result with the metadata of the frame it belongs to.
-private final class LiveStreamResultBridge: Sendable {
-  private let lock = OSAllocatedUnfairLock<
-    (
-      pending: [Int: PendingLiveFrameMetadata],
-      handler: (@Sendable (Result<ObjectDetectionFrame, ObjectDetectorError>) -> Void)?
-    )
-  >(initialState: (pending: [:], handler: nil))
+internal final class ObjectDetectorLiveStreamResultBridge: Sendable {
+  private struct State: Sendable {
+    var pending: [Int: PendingLiveFrameMetadata] = [:]
+    var handler: ObjectDetectorLiveStreamHandlerBox?
+  }
+
+  private let lock = OSAllocatedUnfairLock(initialState: State())
 
   init(handler: (@Sendable (Result<ObjectDetectionFrame, ObjectDetectorError>) -> Void)?) {
-    lock.withLock { $0.handler = handler }
+    lock.withLock { $0.handler = handler.map(ObjectDetectorLiveStreamHandlerBox.init) }
   }
 
   func recordPendingFrame(
@@ -327,26 +335,26 @@ private final class LiveStreamResultBridge: Sendable {
     }
   }
 
-  func didFinishDetection(
+  fileprivate func didFinishDetection(
     _ outcome: Result<ObjectDetectorResult, any Error>,
     timestampInMilliseconds: Int
   ) {
-    let (metadata, handler) = lock.withLock { state -> (
+    let (metadata, handlerBox) = lock.withLock { state -> (
       PendingLiveFrameMetadata?,
-      (@Sendable (Result<ObjectDetectionFrame, ObjectDetectorError>) -> Void)?
+      ObjectDetectorLiveStreamHandlerBox?
     ) in
       let meta = state.pending.removeValue(forKey: timestampInMilliseconds)
       return (meta, state.handler)
     }
 
-    guard let handler else { return }
+    guard let handlerBox else { return }
 
     let result: ObjectDetectorResult
     switch outcome {
     case .success(let value):
       result = value
     case .failure(let error):
-      handler(.failure(.inferenceFailed(error.localizedDescription)))
+      handlerBox.call(.failure(.inferenceFailed(error.localizedDescription)))
       return
     }
 
@@ -366,7 +374,11 @@ private final class LiveStreamResultBridge: Sendable {
       inferenceTimeMs: elapsedMs,
       timestampMs: timestampInMilliseconds
     )
-    handler(.success(frame))
+    handlerBox.call(.success(frame))
+  }
+
+  internal func deliverFailureForTesting(_ error: any Error, timestampInMilliseconds: Int) {
+    didFinishDetection(.failure(error), timestampInMilliseconds: timestampInMilliseconds)
   }
 }
 
@@ -380,7 +392,7 @@ private final class LiveStreamResultBridge: Sendable {
 public actor ObjectDetectorHelper {
   private let locator: SampleModelLocator
   private var detector: ObjectDetector?
-  private var liveStreamBridge: LiveStreamResultBridge?
+  private var liveStreamBridge: ObjectDetectorLiveStreamResultBridge?
   private var currentRunningMode: ObjectDetectorRunningMode?
   private var currentDelegate: ObjectDetectorDelegateOption = .cpu
   private var lastVideoTimestampMs: Int = -1
@@ -424,9 +436,9 @@ public actor ObjectDetectorHelper {
     options.maxResults = clampedMaxResults
     options.scoreThreshold = clampedThreshold
 
-    var bridge: LiveStreamResultBridge?
+    var bridge: ObjectDetectorLiveStreamResultBridge?
     if runningMode == .liveStream {
-      let liveBridge = LiveStreamResultBridge(handler: onLiveStreamResult)
+      let liveBridge = ObjectDetectorLiveStreamResultBridge(handler: onLiveStreamResult)
       // The helper owns the bridge: once it is released, results still in flight are dropped.
       options.liveStreamResultHandler = { [weak liveBridge] outcome, timestampInMilliseconds in
         liveBridge?.didFinishDetection(outcome, timestampInMilliseconds: timestampInMilliseconds)

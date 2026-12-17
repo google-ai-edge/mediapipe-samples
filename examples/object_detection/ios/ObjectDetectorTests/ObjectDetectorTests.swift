@@ -464,4 +464,41 @@ final class ObjectDetectorTests: XCTestCase {
       throw writer.error ?? NSError(domain: "VideoWriteTest", code: -1)
     }
   }
+
+  // MARK: - 8. Live-Stream Bridge Stack Overflow Regression
+
+  func testLiveStreamResultBridgeDoesNotOverflowStackOverManyFrames() {
+    let deliveredCount = OSAllocatedUnfairLock(initialState: 0)
+    let bridge = ObjectDetectorLiveStreamResultBridge { _ in
+      deliveredCount.withLock { $0 += 1 }
+    }
+
+    let queue = DispatchQueue(label: "com.google.mediapipe.objectdetector.tests.soak")
+    let done = DispatchSemaphore(value: 0)
+    let totalIterations = 5_000
+
+    queue.async {
+      for i in 0..<totalIterations {
+        bridge.recordPendingFrame(
+          timestampMs: i,
+          imageSize: CGSize(width: 720, height: 1280),
+          orientation: .up,
+          startedAt: .now
+        )
+        bridge.deliverFailureForTesting(
+          NSError(domain: "ObjectDetectorTests", code: 1),
+          timestampInMilliseconds: i
+        )
+      }
+      done.signal()
+    }
+
+    XCTAssertEqual(done.wait(timeout: .now() + 15), .success)
+    bridge.invalidate()
+    bridge.deliverFailureForTesting(
+      NSError(domain: "ObjectDetectorTests", code: 2),
+      timestampInMilliseconds: totalIterations + 1
+    )
+    XCTAssertEqual(deliveredCount.withLock { $0 }, totalIterations)
+  }
 }

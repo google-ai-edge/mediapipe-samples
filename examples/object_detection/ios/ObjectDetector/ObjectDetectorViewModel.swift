@@ -130,9 +130,23 @@ private struct ActiveCameraInfo: Sendable {
   let isMirrored: Bool
 }
 
+private final class LiveFrameHandlerBox: Sendable {
+  let call: @Sendable (SendableSampleBuffer, Int) -> Void
+
+  init(_ call: @escaping @Sendable (SendableSampleBuffer, Int) -> Void) {
+    self.call = call
+  }
+}
+
 private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   @unchecked Sendable
 {
+  private struct FrameGateState: Sendable {
+    var isConfigured: Bool = false
+    var isProcessingFrame: Bool = false
+    var onFrame: LiveFrameHandlerBox?
+  }
+
   let session = AVCaptureSession()
 
   private let sessionQueue = DispatchQueue(
@@ -141,13 +155,7 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
   private let sampleBufferQueue = DispatchQueue(
     label: "com.google.mediapipe.objectdetector.sampleBuffer"
   )
-  private let frameGate = OSAllocatedUnfairLock<
-    (
-      isConfigured: Bool,
-      isProcessingFrame: Bool,
-      onFrame: (@Sendable (SendableSampleBuffer, Int) -> Void)?
-    )
-  >(initialState: (isConfigured: false, isProcessingFrame: false, onFrame: nil))
+  private let frameGate = OSAllocatedUnfairLock(initialState: FrameGateState())
 
   private var currentInput: AVCaptureDeviceInput?
   private var videoOutput: AVCaptureVideoDataOutput?
@@ -164,7 +172,7 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
 
   func setFrameHandler(_ handler: (@Sendable (SendableSampleBuffer, Int) -> Void)?) {
     frameGate.withLock { state in
-      state.onFrame = handler
+      state.onFrame = handler.map(LiveFrameHandlerBox.init)
       if handler == nil {
         state.isProcessingFrame = false
       }
@@ -337,16 +345,16 @@ private final class LiveCameraCaptureController: NSObject, AVCaptureVideoDataOut
     didOutput sampleBuffer: CMSampleBuffer,
     from connection: AVCaptureConnection
   ) {
-    let handler: (@Sendable (SendableSampleBuffer, Int) -> Void)? = frameGate.withLock { state in
+    let handlerBox: LiveFrameHandlerBox? = frameGate.withLock { state in
       guard !state.isProcessingFrame, let callback = state.onFrame else {
         return nil
       }
       state.isProcessingFrame = true
       return callback
     }
-    guard let handler else { return }
+    guard let handlerBox else { return }
     let timestampMs = Int(ProcessInfo.processInfo.systemUptime * 1_000.0)
-    handler(SendableSampleBuffer(sampleBuffer), timestampMs)
+    handlerBox.call(SendableSampleBuffer(sampleBuffer), timestampMs)
   }
 }
 
