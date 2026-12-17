@@ -20,9 +20,6 @@ import CryptoKit
 import Foundation
 import MediaPipeSampleUI
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// The running sample of a case: its real SwiftUI View mounted in the validation app window and
 /// driven through its ViewModel, as a user of the sample drives it.
@@ -126,34 +123,6 @@ public final class SampleSession {
   public func pixelSize(of image: CGImage) -> (width: Int, height: Int) {
     (image.width, image.height)
   }
-
-  #if canImport(UIKit)
-  /// Loads a pinned input image from `validation/inputs/` as a `UIImage` for iOS adapters that
-  /// have not yet migrated to `inputCGImage(_:)`.
-  public func inputImage(_ asset: String) throws -> UIImage {
-    let url = try inputFile(asset)
-    guard let image = UIImage(contentsOfFile: url.path) else {
-      throw RunnerError("Could not decode the input image '\(asset)'.")
-    }
-    return image
-  }
-
-  /// Returns the exact pixel dimensions of `image`.
-  public func pixelSize(of image: UIImage) -> (width: Int, height: Int) {
-    if let cg = image.cgImage {
-      switch image.imageOrientation {
-      case .left, .leftMirrored, .right, .rightMirrored:
-        return (cg.height, cg.width)
-      default:
-        return (cg.width, cg.height)
-      }
-    }
-    return (
-      Int((image.size.width * image.scale).rounded()),
-      Int((image.size.height * image.scale).rounded())
-    )
-  }
-  #endif
 
   /// Resolves a pinned auxiliary model asset from `cases.json` (for example `listenWith` for TTS
   /// speech round-trip verification) and verifies its SHA-256 against the spec.
