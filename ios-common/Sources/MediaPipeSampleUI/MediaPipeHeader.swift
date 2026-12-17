@@ -103,7 +103,7 @@ public struct MediaPipeStatusStrip: View {
       }
 
       HStack(spacing: 4) {
-        Image(systemName: delegateLabel.localizedCaseInsensitiveContains("GPU") ? "gpu" : "cpu")
+        Image(systemName: Self.delegateSymbolName(for: delegateLabel))
           .font(.caption2)
         Text(delegateLabel)
           .font(.caption2.weight(.medium))
@@ -115,6 +115,10 @@ public struct MediaPipeStatusStrip: View {
       .overlay(Capsule().strokeBorder(MediaPipePalette.cardStroke, lineWidth: 0.75))
       .accessibilityIdentifier("status_delegate_pill")
     }
+  }
+
+  internal static func delegateSymbolName(for delegateLabel: String) -> String {
+    delegateLabel.localizedCaseInsensitiveContains("GPU") ? "cpu.fill" : "cpu"
   }
 
   @ViewBuilder

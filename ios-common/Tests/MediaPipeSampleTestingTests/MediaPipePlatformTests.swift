@@ -19,6 +19,8 @@ import Testing
 
 #if canImport(AppKit)
 import AppKit
+#elseif canImport(UIKit)
+import UIKit
 #endif
 
 @Suite("MediaPipePlatform & Navigation Helpers")
@@ -92,5 +94,23 @@ struct MediaPipePlatformTests {
         hasXCTestCaseClass: false
       ) == true
     )
+  }
+
+  @Test @MainActor func delegateStatusSymbolNamesResolveToValidSystemSymbols() {
+    let cpuSymbol = MediaPipeStatusStrip.delegateSymbolName(for: "CPU")
+    let gpuSymbol = MediaPipeStatusStrip.delegateSymbolName(for: "GPU")
+    let lowercaseGpuSymbol = MediaPipeStatusStrip.delegateSymbolName(for: "Metal gpu")
+
+    #expect(cpuSymbol == "cpu")
+    #expect(gpuSymbol == "cpu.fill")
+    #expect(lowercaseGpuSymbol == "cpu.fill")
+
+    for symbol in [cpuSymbol, gpuSymbol] {
+      #if canImport(AppKit)
+      #expect(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil)
+      #elseif canImport(UIKit)
+      #expect(UIImage(systemName: symbol) != nil)
+      #endif
+    }
   }
 }
