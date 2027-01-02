@@ -23,7 +23,7 @@ agp = "8.13.2"
 kotlin = "2.2.20"
 
 # MediaPipe, LiteRT-LM & AppSearch
-mediapipeTasksRetrieval = "1.4.0"
+mediapipeTasksRetrieval = "1.5.0"
 litertlmAndroid = "0.19.1"
 appsearch = "1.2.0-alpha02"
 
